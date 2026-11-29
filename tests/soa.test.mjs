@@ -171,6 +171,10 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(bad.status, 422);
     assert.equal(bad.data.code, 'INVALID_OUTFIT');
 
+    const unknownIds = await client('/api/stylist/validate-outfit', 'POST', { productIds: ['khong-ton-tai'] });
+    assert.equal(unknownIds.status, 422);
+    assert.equal(unknownIds.data.code, 'INVALID_OUTFIT');
+
     const layered = await client('/api/stylist/validate-outfit', 'POST', {
       productIds: ['navy-blazer', 'blue-jeans', 'black-trouser', 'sage-tee'],
     });
@@ -181,6 +185,51 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     );
     assert.equal(layered.data.orderedItems.at(-1).layer_level, 2);
     assert.ok(layered.data.notifications.length >= 1);
+
+    // K06: Dress overrides top + bottom; top/bottom overrides dress; outer layers over dress
+    const dressOverridesSet = await client('/api/stylist/validate-outfit', 'POST', {
+      productIds: ['sage-tee', 'black-trouser', 'olive-dress'],
+    });
+    assert.equal(dressOverridesSet.status, 200);
+    assert.deepEqual(dressOverridesSet.data.orderedItems.map(i => i.id), ['olive-dress']);
+    assert.ok(dressOverridesSet.data.notifications.some(n => n.includes('thay thế áo và quần')));
+
+    const topOverridesDress = await client('/api/stylist/validate-outfit', 'POST', {
+      productIds: ['olive-dress', 'sage-tee'],
+    });
+    assert.equal(topOverridesDress.status, 200);
+    assert.deepEqual(topOverridesDress.data.orderedItems.map(i => i.id), ['sage-tee']);
+    assert.ok(topOverridesDress.data.notifications.some(n => n.includes('Đã bỏ')));
+
+    const dressWithBlazer = await client('/api/stylist/validate-outfit', 'POST', {
+      productIds: ['navy-blazer', 'olive-dress'],
+    });
+    assert.equal(dressWithBlazer.status, 200);
+    assert.deepEqual(dressWithBlazer.data.orderedItems.map(i => i.id), ['olive-dress', 'navy-blazer']);
+    assert.deepEqual(dressWithBlazer.data.orderedItems.map(i => i.layer_level), [1, 2]);
+
+    // Chat validation, outfit suggestion & conversation history
+    const emptyChat = await client('/api/chat', 'POST', { message: '   ' });
+    assert.equal(emptyChat.status, 422);
+    assert.equal(emptyChat.data.code, 'INVALID_MESSAGE');
+
+    const longChat = await client('/api/chat', 'POST', { message: 'a'.repeat(501) });
+    assert.equal(longChat.status, 422);
+    assert.equal(longChat.data.code, 'INVALID_MESSAGE');
+
+    const chatRes = await client('/api/chat', 'POST', { message: 'Phối set đi làm dưới 1,2 triệu' });
+    assert.equal(chatRes.status, 200);
+    assert.ok(chatRes.data.conversationId);
+    assert.equal(chatRes.data.messages.length, 2);
+    assert.ok(chatRes.data.messages[1].cards.length >= 2);
+
+    const convRes = await client('/api/conversations/' + chatRes.data.conversationId);
+    assert.equal(convRes.status, 200);
+    assert.equal(convRes.data.messages.length, 2);
+
+    const missingConv = await client('/api/conversations/00000000-0000-4000-8000-000000000000');
+    assert.equal(missingConv.status, 404);
+    assert.equal(missingConv.data.code, 'NOT_FOUND');
   });
 
   await t.test('Service 04 & 05 (Thanh + Tri): AI 2-Stage Pipeline (Full/Half/Portrait), Cache Hit & Saved History', async () => {

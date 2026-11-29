@@ -1,8 +1,43 @@
+# Node.js & Frontend
 node_modules/
 dist/
+coverage/
+*.log
+npm-debug.log*
+
+# Runtime & Environment
 .runtime/
 .env
 .env.*
 !.env.example
+
+# Testing (Playwright)
 playwright-report/
 test-results/
+
+# Python & Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+
+# IDE & Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS & Office temp files
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*

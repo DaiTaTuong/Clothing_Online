@@ -24,6 +24,7 @@ export function parseIntent(text) {
   // Nhận diện kiểu dáng (Cut) đa dạng từ khóa
   let cut = '';
   if (find(q, /\b(blazer|ao khoac|khoac ngoai|vest)\b/)) cut = 'blazer';
+  else if (find(q, /\b(shirtdress|dam so mi|vay so mi)\b/)) cut = 'shirtDress';
   else if (find(q, /\b(so mi|shirt)\b/)) cut = 'shirt';
   else if (find(q, /\b(ao thun|ao phong|tee|tshirt|t shirt)\b/)) cut = 'tee';
   else if (find(q, /\b(ao len|det kim|knit)\b/)) cut = 'knit';
@@ -33,7 +34,6 @@ export function parseIntent(text) {
   else if (find(q, /\b(shorts|quan short|quan dui|quan lung)\b/)) cut = 'shorts';
   else if (find(q, /\b(quan tay|quan au|quan suong|quan ong rong|pants|trouser)\b/)) cut = 'pants';
   else if (find(q, /\b(slip|hai day|2 day)\b/)) cut = 'slip';
-  else if (find(q, /\b(shirtdress|dam so mi|vay so mi)\b/)) cut = 'shirtDress';
   else if (find(q, /\b(wrap|vat cheo|dam quan|vay quan)\b/)) cut = 'wrap';
   else if (find(q, /\b(dam midi|vay midi|dam suong|vay suong)\b/)) cut = 'dress';
 
@@ -72,7 +72,7 @@ export function ranked(filters = {}, profile = null, chat = false) {
     // So khớp màu sắc linh hoạt
     if (applyColor) {
       const prodColorNorm = normalize(p.color);
-      let matchesColor = prodColorNorm.includes(color);
+      let matchesColor = new RegExp('(?:^| )' + color + '(?: |$)').test(prodColorNorm);
       if (!matchesColor) {
         if (color === 'trang' && prodColorNorm.includes('kem')) matchesColor = true;
         if (color === 'kem' && prodColorNorm.includes('trang nga')) matchesColor = true;
