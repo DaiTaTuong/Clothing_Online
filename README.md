@@ -59,6 +59,14 @@ Tạo `.env` từ [cấu hình mẫu](.env.example), đặt khóa ở máy chạ
 
 Các adapter đã được viết theo tài liệu nhà cung cấp, chưa chạy với khóa thật. Bản mặc định dùng ảnh minh họa 2D và gắn nhãn trong giao diện. Xem [kiến trúc, kiểm thử và các việc còn lại](docs/Demo.md) trước khi bật từng loại ảnh AI.
 
+### Kết nối AI Vision chạy local
+
+1. Trong terminal thứ nhất, từ thư mục gốc dự án, chạy `python ai-service\app.py` (API mặc định tại `http://127.0.0.1:5001`).
+2. Đảm bảo `.env` ở thư mục gốc có `AI_SERVICE_URL=http://127.0.0.1:5001`.
+3. Trong terminal thứ hai, chạy `npm.cmd start` để backend đọc cấu hình và phục vụ website. Nếu vừa sửa `.env`, hãy khởi động lại backend.
+
+Kiểm tra AI service tại `http://127.0.0.1:5001/health`. Không mở cổng 5001 để dùng website; đó là API được backend gọi.
+
 ```powershell
 npm.cmd test
 npm.cmd run build
