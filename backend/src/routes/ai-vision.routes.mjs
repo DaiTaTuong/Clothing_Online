@@ -170,7 +170,7 @@ export async function handleAiVisionRoutes(ctx) {
     const methodMode = data.method === 'gemini' || data.method === 'lora' ? data.method : 'auto';
     const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY?.trim());
     const personHash = digest(personImage);
-    const cacheKey = digest(JSON.stringify(['ai-v2.5', methodMode, hasGeminiKey ? 'g1' : 'g0', framing, personHash, fittingItems.map(i => `${i.id}:${i.layer_level}`)]));
+    const cacheKey = digest(JSON.stringify(['ai-v2.6', methodMode, hasGeminiKey ? 'g1' : 'g0', framing, personHash, fittingItems.map(i => `${i.id}:${i.layer_level}`)]));
 
     const hit = !data.forceRefresh ? jobs.findAiCache(s.owner, cacheKey) : null;
     if (hit) {
@@ -189,13 +189,23 @@ export async function handleAiVisionRoutes(ctx) {
       return true;
     }
 
+    // Keep the Step 1 image with the result so saved looks can restore a real Before/After comparison.
+    let sourceBuffer;
+    try {
+      if (!/^data:image\/(png|jpeg|webp);base64,/.test(personImage)) throw Error();
+      sourceBuffer = await sharp(Buffer.from(personImage.split(',')[1], 'base64')).png().toBuffer();
+    } catch {
+      throw fail(400, 'INVALID_TRYON', 'Ảnh người mẫu phải là ảnh PNG, JPEG hoặc WebP hợp lệ.');
+    }
+    const source = { buffer: sourceBuffer, framing };
+
     // PHƯƠNG PHÁP 2: Sử dụng trực tiếp Google Gemini Multimodal API (Thay thế Train LoRA)
     if (hasGeminiKey && methodMode !== 'lora' && fittingItems.length > 0) {
       const base64Data = personImage.replace(/^data:image\/\w+;base64,/, '');
       const personBuffer = Buffer.from(base64Data, 'base64');
       const geminiResult = await geminiVirtualTryOn(personBuffer, fittingItems, framing, root);
       if (geminiResult) {
-        const saved = jobs.recordAiTryOn(s.owner, cacheKey, fittingItems, geminiResult.buffer, geminiResult.engine);
+        const saved = jobs.recordAiTryOn(s.owner, cacheKey, fittingItems, geminiResult.buffer, geminiResult.engine, source);
         json(res, {
           success: true,
           cached: false,
@@ -223,7 +233,7 @@ export async function handleAiVisionRoutes(ctx) {
         const result = await aiRes.json();
         if (aiRes.ok && result.success && result.image) {
           const outBuf = Buffer.from(result.image.replace(/^data:image\/\w+;base64,/, ''), 'base64');
-          const saved = jobs.recordAiTryOn(s.owner, cacheKey, sortedItems, outBuf, result.engine || 'ai-service');
+          const saved = jobs.recordAiTryOn(s.owner, cacheKey, fittingItems, outBuf, result.engine || 'ai-service', source);
           json(res, {
             ...result,
             warnings: [...conflictWarnings, ...(Array.isArray(result.warnings) ? result.warnings : [])],
@@ -326,7 +336,7 @@ export async function handleAiVisionRoutes(ctx) {
         }
       }
 
-      const saved = jobs.recordAiTryOn(s.owner, cacheKey, sortedItems, currentBuffer, 'gateway-2d-fallback');
+      const saved = jobs.recordAiTryOn(s.owner, cacheKey, fittingItems, currentBuffer, 'gateway-2d-fallback', source);
       json(res, {
         success: true,
         cached: false,

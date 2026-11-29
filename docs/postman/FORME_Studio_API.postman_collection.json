@@ -232,6 +232,168 @@
           }
         }
       ]
+    },
+    {
+      "name": "03. Tuong - Catalog, Search & Atomic Cart",
+      "item": [
+        {
+          "name": "01. Catalog page 1",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?page=1&limit=8"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, eight products and pagination', () => { pm.response.to.have.status(200); const r=pm.response.json(); pm.expect(r.items.length).to.be.at.most(8); pm.expect(r.limit).to.eql(8); pm.expect(r.total).to.be.at.least(r.items.length); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02. Search budget and size",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/search",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"tops\",\n  \"maxPrice\": 500000,\n  \"size\": \"M\",\n  \"sort\": \"price-asc\",\n  \"page\": 1,\n  \"limit\": 8\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Only tops in budget with size M in stock', () => { pm.response.to.have.status(200); pm.response.json().results.forEach(r => { pm.expect(r.product.category).to.eql('tops'); pm.expect(r.product.price).to.be.at.most(500000); pm.expect(r.product.stock.M).to.be.above(0); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. Invalid pagination",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products?page=1.5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 INVALID_FILTER', () => { pm.response.to.have.status(422); pm.expect(pm.response.json().code).to.eql('INVALID_FILTER'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. Snapshot cart",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cart"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tuongCartBefore', JSON.stringify(pm.response.json()));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. Reject incomplete set",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cart/items",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"rose-knit\",\n      \"size\": \"M\"\n    },\n    {\n      \"productId\": \"black-trouser\",\n      \"size\": \"INVALID\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 INVALID_CART', () => { pm.response.to.have.status(422); pm.expect(pm.response.json().code).to.eql('INVALID_CART'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. Verify cart unchanged",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cart"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Failed set changed nothing', () => { pm.response.to.have.status(200); pm.expect(pm.response.json()).to.eql(JSON.parse(pm.collectionVariables.get('tuongCartBefore'))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07. Add whole outfit",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cart/items",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"rose-knit\",\n      \"size\": \"M\"\n    },\n    {\n      \"productId\": \"black-trouser\",\n      \"size\": \"M\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, correct totals for complete outfit', () => { pm.response.to.have.status(200); const r=pm.response.json(); pm.expect(r.total).to.eql(r.items.reduce((n,i)=>n+i.product.price*i.quantity,0)); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

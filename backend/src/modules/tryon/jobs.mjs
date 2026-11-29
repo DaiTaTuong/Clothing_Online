@@ -57,7 +57,8 @@ export function createJobs(store) {
     const p = JSON.parse(row.payload);
     return { jobId:row.id, type:row.type, profileVersion:p.profileVersion ?? 0, productId:p.productId ?? p.productIds?.[0] ?? null, productIds:p.productIds || (p.productId ? [p.productId] : []), mode:p.mode,
       status:row.status, stage:row.status==='failed'?'failed':p.stage, saved:Boolean(p.saved), createdAt:new Date(row.created).toISOString(),
-      imageUrl:p.imageId?'/api/media/'+p.imageId:null, error:row.status==='failed' ? p.error || 'Tác vụ đã gián đoạn. Hãy thử lại.' : null };
+      imageUrl:p.imageId?'/api/media/'+p.imageId:null, sourceImageUrl:p.sourceImageId?'/api/media/'+p.sourceImageId:null, framing:p.framing || null, engine:p.engine || null,
+      error:row.status==='failed' ? p.error || 'Tác vụ đã gián đoạn. Hãy thử lại.' : null };
   }
   const job = (owner,id) => get('SELECT * FROM jobs WHERE id=? AND owner=? AND expires>?',id,owner,now());
   function create(owner,type,body) {
@@ -129,6 +130,7 @@ export function createJobs(store) {
     store.txn(() => {
       run('UPDATE jobs SET payload=?,expires=? WHERE id=?',JSON.stringify(p),expires,id);
       run('UPDATE media SET expires=? WHERE id=? AND owner=?',expires,p.imageId,owner);
+      if (p.sourceImageId) run('UPDATE media SET expires=? WHERE id=? AND owner=?',expires,p.sourceImageId,owner);
     });
     return view(job(owner,id));
   }
@@ -141,12 +143,13 @@ export function createJobs(store) {
     if (!media) return null;
     return { job: view(row), media, engine: p.engine || 'cache' };
   }
-  function recordAiTryOn(owner, cacheKey, items, pngBuffer, engine = 'local-2d') {
+  function recordAiTryOn(owner, cacheKey, items, pngBuffer, engine = 'local-2d', source = {}) {
     const id = uuid();
     const productIds = items.map(i => i.id).filter(Boolean);
     const state = store.state(owner);
     return store.txn(() => {
       const media = insert(owner, 'try-on', pngBuffer);
+      const sourceImage = source.buffer ? insert(owner, 'try-on-source', source.buffer) : null;
       const p = {
         stage: 'ready',
         profileVersion: state.profileVersion,
@@ -155,6 +158,8 @@ export function createJobs(store) {
         mode: 'ai',
         faceId: null,
         imageId: media.id,
+        sourceImageId: sourceImage?.id || null,
+        framing: source.framing || null,
         engine,
         saved: false
       };

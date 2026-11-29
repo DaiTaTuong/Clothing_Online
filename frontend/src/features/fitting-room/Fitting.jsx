@@ -14,7 +14,7 @@ function pickDefaultSize(product, profile) {
   return Object.entries(product.stock || {}).find(([, qty]) => qty > 0)?.[0] || 'M';
 }
 
-export function Fitting({ session, products, itemId, itemsParam, look, navigate, onCart, addToCart, notify, onItem }) {
+export function Fitting({ session, products, itemId, itemsParam, look, navigate, onCart, addOutfitToCart, notify, onItem }) {
   // --- 1. State Quản lý Ảnh Người dùng & Bước 1 (Kiểm tra & Tách nền) ---
   const [personImage, setPersonImage] = useState(null);
   const [mattedImage, setMattedImage] = useState(null);
@@ -50,16 +50,22 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   const [historyLoading, setHistoryLoading] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [addingSet, setAddingSet] = useState(false);
+  const [cartError, setCartError] = useState('');
+  const [restoreVersion, setRestoreVersion] = useState(0);
+  const addingSetRef = useRef(false);
 
   // Đồng bộ ?item_id=..., ?items=id1,id2 hoặc ?look=jobId từ URL (Shop / Chatbot / Tài khoản)
   useEffect(() => {
     if (!products || Object.keys(products).length === 0) return;
+    const abort = new AbortController();
+    setCartError('');
 
-    function applyProductIdsToSlots(ids, customNotice = '') {
+    async function applyProductIdsToSlots(ids, customNotice = '') {
       const validIds = ids.filter(id => products[id]);
       if (validIds.length === 0) return;
-      api('/stylist/validate-outfit', 'POST', { productIds: validIds })
+      await api('/stylist/validate-outfit', 'POST', { productIds: validIds }, abort.signal)
         .then(res => {
+          if (abort.signal.aborted) return;
           const next = { top: null, bottom: null, outer: null, dress: null };
           for (const item of res.orderedItems || []) {
             if (products[item.id] && item.slot in next) next[item.slot] = products[item.id];
@@ -70,6 +76,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
           else if (res.notifications?.length) setSlotNotification(res.notifications.at(-1));
         })
         .catch(() => {
+          if (abort.signal.aborted) return;
           const next = { top: null, bottom: null, outer: null, dress: null };
           for (const id of validIds) {
             const p = products[id];
@@ -85,29 +92,57 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     }
 
     if (look) {
-      api('/jobs/' + encodeURIComponent(look))
-        .then(job => {
+      setResultImage(null);setResultJobId(null);setMattedImage(null);setPersonImage(null);
+      setOutfit({ top: null, bottom: null, outer: null, dress: null });setSizes({});
+      setDetectedFraming(null);setStep1Status('idle');setStep2Status('idle');setIsSaved(false);
+      api('/jobs/' + encodeURIComponent(look), 'GET', undefined, abort.signal)
+        .then(async job => {
+          let sourceImage = null;
+          if (job.sourceImageUrl) {
+            const response = await fetch(job.sourceImageUrl, { signal: abort.signal });
+            if (!response.ok) throw new Error('Ảnh trước khi thử đã hết hạn hoặc không còn truy cập được.');
+            const blob = await response.blob();
+            sourceImage = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = () => reject(new Error('Không đọc được ảnh trước khi thử.'));
+              reader.readAsDataURL(blob);
+            });
+          }
+          if (abort.signal.aborted) return;
           if (job?.imageUrl) {
             setResultImage(job.imageUrl);
-            setPersonImage(prev => prev || job.imageUrl);
+            setPersonImage(sourceImage || job.imageUrl);
+            setMattedImage(sourceImage);
+            setStep1Status(sourceImage ? 'matted' : 'idle');
+            setDetectedFraming(sourceImage ? {
+              framing: job.framing || 'full_body',
+              label: job.framing === 'half_body' ? 'Nửa người' : job.framing === 'portrait_upper' ? 'Cận mặt & vai' : 'Toàn thân',
+              supportedSlots: !job.framing || job.framing === 'full_body' ? ['top', 'outer', 'bottom', 'dress'] : ['top', 'outer'],
+            } : null);
+            setResultEngine(job.engine || '');
             setResultJobId(job.jobId);
             setIsSaved(Boolean(job.saved));
+            setStep1Error('');setStep2Error('');setTryOnWarnings([]);
             setStep2Status('completed');
             setViewMode('after');
           }
           const jobProducts = (job?.productIds?.length ? job.productIds : (job?.productId ? [job.productId] : []));
+          setOutfit({ top: null, bottom: null, outer: null, dress: null });
+          setSizes({});
           if (jobProducts.length > 0) {
-            applyProductIdsToSlots(jobProducts, `Đã nạp lại bộ phối đã lưu (${jobProducts.length} món).`);
+            await applyProductIdsToSlots(jobProducts, `Đã nạp lại bộ phối đã lưu (${jobProducts.length} món).${sourceImage ? '' : ' Lượt thử cũ chưa lưu ảnh trước khi thử để so sánh.'}`);
           }
         })
-        .catch(() => {});
+        .catch(err => { if (!abort.signal.aborted) setSlotNotification(err.message || 'Không thể mở lượt thử đã lưu.'); });
+      return () => abort.abort();
     }
 
     if (itemsParam) {
       const ids = itemsParam.split(',').map(s => s.trim()).filter(id => products[id]);
       if (ids.length > 0) {
         applyProductIdsToSlots(ids, `Đã nạp sẵn set ${ids.length} món từ Stylist.`);
-        return;
+        return () => abort.abort();
       }
     }
     if (itemId && products[itemId]) {
@@ -115,7 +150,8 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
       onItem?.(p.id);
       handleSelectGarment(p);
     }
-  }, [itemId, itemsParam, look, products]);
+    return () => abort.abort();
+  }, [itemId, itemsParam, look, products, session?.conversationId, restoreVersion]);
 
   // Quản lý Camera Stream + kiểm tra độ sáng realtime
   useEffect(() => {
@@ -406,22 +442,17 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   }
 
   async function handleAddOutfitToCart() {
-    if (selectedItems.length === 0 || addingSet) return;
-    if (!addToCart) {
-      onCart?.(selectedItems[0]);
-      return;
-    }
+    if (selectedItems.length === 0 || addingSetRef.current || !addOutfitToCart) return;
+    addingSetRef.current = true;
     setAddingSet(true);
-    let added = 0;
+    setCartError('');
     try {
-      for (const item of selectedItems) {
-        await addToCart(item, chosenSizeFor(item));
-        added += 1;
-      }
-      notify?.(`Đã thêm trọn bộ ${added} món vào giỏ hàng!`);
+      await addOutfitToCart(selectedItems.map(item => ({ productId: item.id, size: chosenSizeFor(item), quantity: 1 })));
+      notify?.(`Đã thêm trọn bộ ${selectedItems.length} món vào giỏ hàng!`);
     } catch (err) {
-      notify?.(err.message || 'Có sản phẩm không đủ tồn kho cho size đã chọn.');
+      setCartError(err.message || 'Có sản phẩm không đủ tồn kho cho size đã chọn. Giỏ hàng chưa thay đổi.');
     } finally {
+      addingSetRef.current = false;
       setAddingSet(false);
     }
   }
@@ -621,13 +652,13 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
         <section className="fit-stage">
           <div className="stage-tools">
             <div className="segmented">
-              <button className={viewMode === 'before' ? 'current' : ''} onClick={() => setViewMode('before')}>
+              <button className={viewMode === 'before' ? 'current' : ''} disabled={!personImage || (Boolean(resultJobId) && !mattedImage)} onClick={() => setViewMode('before')}>
                 Trước (Gốc)
               </button>
               <button className={viewMode === 'after' ? 'current' : ''} onClick={() => setViewMode('after')}>
                 Sau (Thử đồ)
               </button>
-              <button className={viewMode === 'split' ? 'current' : ''} onClick={() => setViewMode('split')}>
+              <button className={viewMode === 'split' ? 'current' : ''} disabled={!mattedImage || !resultImage} onClick={() => setViewMode('split')}>
                 <ArrowRightLeft size={13} /> So sánh
               </button>
             </div>
@@ -735,11 +766,12 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
               AI giữ 100% gương mặt, màu da và bối cảnh trắng. Quần áo ôm theo tư thế tự nhiên.
             </p>
             {selectedItems.length > 0 && (
-              <button className="btn btn-primary" disabled={addingSet} onClick={handleAddOutfitToCart}>
+              <button className="btn btn-primary" disabled={addingSet || !session} onClick={handleAddOutfitToCart}>
                 <ShoppingBag size={16} /> {addingSet ? 'Đang thêm...' : `Thêm cả bộ (${selectedItems.length})`}
               </button>
             )}
           </div>
+          {cartError && <p className="error" role="alert">{cartError}</p>}
         </section>
 
         {/* ===================== CỘT 3: TỦ ĐỒ & QUẢN LÝ SLOT / LAYERS ===================== */}
@@ -859,16 +891,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
                   <button
                     key={item.jobId}
                     type="button"
-                    onClick={() => {
-                      if (item.imageUrl) {
-                        setResultImage(item.imageUrl);
-                        setPersonImage(prev => prev || item.imageUrl);
-                        setResultJobId(item.jobId);
-                        setIsSaved(true);
-                        setViewMode('after');
-                      }
-                      setHistory(null);
-                    }}
+                    onClick={() => { setHistory(null); if (look === item.jobId) setRestoreVersion(version => version + 1); else navigate(`/fitting-room?look=${encodeURIComponent(item.jobId)}`, false); }}
                     style={{ textAlign: 'left', border: '1px solid var(--line)', borderRadius: '6px', overflow: 'hidden', background: '#fff', padding: 0, cursor: 'pointer' }}
                   >
                     {item.imageUrl && <img src={item.imageUrl} alt={names} style={{ width: '100%', aspectRatio: '3/4', objectFit: 'contain', background: '#fff' }} />}

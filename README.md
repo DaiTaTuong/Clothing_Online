@@ -1,6 +1,6 @@
 # FORME° Studio
 
-Bản demo của [đề tài bán hàng và phối đồ cá nhân hóa](docs/Tasks.md). Dùng React + Vite, Node.js và SQLite; toàn bộ dữ liệu và hình ảnh mẫu chạy được trên máy mà không cần tài khoản dịch vụ ngoài.
+Bản demo của [đề tài bán hàng và phối đồ cá nhân hóa](docs/Tasks_SOA.md). Dùng React + Vite, Node.js và SQLite; toàn bộ dữ liệu và hình ảnh mẫu chạy được trên máy mà không cần tài khoản dịch vụ ngoài.
 
 ## Chạy trên máy
 
@@ -24,6 +24,7 @@ Mở **http://127.0.0.1:5173** (Giao diện web) và **http://127.0.0.1:5173/api
 | Khởi tạo Schema & Dữ liệu mẫu SQLite | `scripts/db-seed.mjs` (`npm.cmd run db:seed`) |
 | Sản phẩm Tuần 12 (Design Review) | `docs/tuan-12/` (Project Brief & Thiết kế `.docx`, Báo cáo tiến độ `.docx`, Slide 7 trang `.pptx`) |
 | Sản phẩm Tuần 13 (Implementation Review) | `docs/tuan-13/` (Báo cáo tiến độ `.docx`, Bằng chứng kiểm thử `.docx`, Slide 6 trang `.pptx`) |
+| Cập nhật phần việc của Tường — Tuần 13 | [Báo cáo thay đổi, kiểm thử và kịch bản demo](docs/tuan-13/03_Bao_cao_Tuong.md) |
 
 ### Phân công nhóm (5 thành viên — 20% / người)
 - **Doãn Duy Lợi:** API Gateway, SQLite Store, Auth/Session, Swagger UI, `01-identity-profile.json`

@@ -156,6 +156,7 @@ export async function createApp({ file = resolve(root, '.runtime', 'forme.sqlite
         if (data.faceId) continue;
         run('UPDATE jobs SET owner=?,cache_key=?,expires=? WHERE id=?', to.owner, digest(row.jobId), now() + 30 * day, row.jobId);
         run('UPDATE media SET owner=?,expires=? WHERE id=?', to.owner, now() + 30 * day, data.imageId);
+        if (data.sourceImageId) run('UPDATE media SET owner=?,expires=? WHERE id=?', to.owner, now() + 30 * day, data.sourceImageId);
       }
       store.put(to.owner, account);
       run('DELETE FROM states WHERE owner=?', from.owner);

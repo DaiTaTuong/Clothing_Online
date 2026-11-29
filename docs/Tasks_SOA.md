@@ -391,6 +391,7 @@ Dự án chia đều cho **5 thành viên (20% khối lượng / người)**. M�
 * **Tu2 (Web Shop & Search):** Đấu nối tìm kiếm, lọc theo vóc dáng/tông da/giá và nút *"Thử ngay"* trên toàn bộ 24 sản phẩm.
 * **Tu3 (Chat → Fitting Set & Cart):** Bổ sung nút *"Phối cả set này"* trong `Chat.jsx` để chuyển nhiều món sang phòng thử cùng lúc; đảm bảo giỏ hàng thêm từng món hoặc cả set chính xác.
 * **Tu4 (Kiểm thử):** Kiểm thử responsive Shop/Cart/Account và test API sản phẩm/giỏ hàng (kể cả vượt tồn kho `422`).
+* **Cập nhật bàn giao Tuần 13 (29/11/2026):** Xem [báo cáo phần Tường](tuan-13/03_Bao_cao_Tuong.md) để biết thay đổi, kết quả kiểm thử và kịch bản demo. Catalog hiện dùng 17 sản phẩm demo; các mốc 24 sản phẩm trong bản kế hoạch ban đầu không phải yêu cầu bổ sung dữ liệu cho lần bàn giao này.
 
 #### 3. Hoàng Lâm Tùng — AI Stylist, Layering API & Dataset 24 Sản phẩm
 * **T1 (API JSON & Router):** Hoàn thiện `docs/api/03-stylist-chat.json` và `backend/src/routes/stylist.routes.mjs` (bao gồm `GET /api/conversations/:id`, `POST /api/chat`, `POST /api/stylist/validate-outfit`).
