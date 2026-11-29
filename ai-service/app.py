@@ -62,7 +62,7 @@ FRAMING_META = {
     },
     "half_body": {
         "label": "Nửa người",
-        "supported_slots": ["top", "outer", "dress"],
+        "supported_slots": ["top", "outer"],
     },
     "portrait_upper": {
         "label": "Cận mặt & vai",
