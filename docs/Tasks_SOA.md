@@ -19,6 +19,14 @@
 3. **Chi phí bên thứ ba = 0 VNĐ**:
    * Tuyệt đối không dùng API trả phí (FASHN.ai).
    * Toàn bộ mô hình AI sử dụng mã nguồn mở SOTA (YOLOv8-pose, BiRefNet/RMBG-1.4, CatVTON) và **tự huấn luyện LoRA trên máy tính có GPU NVIDIA của thành viên An Đức Minh Trí**.
+4. **Cập nhật quy chuẩn Pipeline & Huấn luyện AI VTON (Mới bổ sung)**:
+   * **Siết chặt Framing theo loại đồ (`ai-service/app.py`):** `half_body` chỉ hỗ trợ `top`, `outer`; bắt buộc `full_body` (thấy tới đầu gối/bắp chân) mới được thử `dress` và `bottom`.
+   * **Chuẩn hóa Dataset (`Hoàng Lâm Tùng` & `An Đức Minh Trí`):** Đảm bảo 100% ảnh sản phẩm sạch nền, đúng `slot` (`top`/`bottom`/`dress`/`outer`), không nhầm ảnh quần/váy; cấu trúc `dataset/train/{person,garment,meta.jsonl}` và `dataset/test/`.
+   * **Thử nghiệm & Train LoRA (`An Đức Minh Trí`):** Chạy baseline trên 50–100 cặp test trước; train **LoRA** (không full fine-tune) với `rank=32`, `lr≈5e-5`, `2,000–6,000 steps` (lưu checkpoint mỗi 500 steps), hậu xử lý giữ nguyên khuôn mặt bằng human parsing. Chi tiết xem tại `docs/AI_TRAINING_GUIDE.md`.
+   * **Bàn giao đã hoàn thành cho `An Đức Minh Trí`:**
+     - Đã siết chặt `FRAMING_META` trong `ai-service/app.py` (`half_body` chỉ cho phép `top`/`outer`, bắt buộc `full_body` cho `dress`/`bottom`).
+     - Đã tạo tài liệu `docs/AI_TRAINING_GUIDE.md`, script chuẩn bị dữ liệu `scripts/prepare_vton_dataset.py`, và notebook Colab `notebooks/Train_VTON_LoRA_Colab.ipynb` (đã cấu hình tải 250 cặp từ `SaffalPoosh/VITON-HD-test`, `rank=32`, `lr=5e-5`, `3000 steps`).
+     - **Việc Trí cần làm tiếp:** Upload `notebooks/Train_VTON_LoRA_Colab.ipynb` lên Google Colab (GPU A100/L4) để train, tải `vton_lora_weights` về đặt vào `ai-service/weights/`, sau đó chạy `python ai-service/app.py` và test với `method="lora"`.
 
 ---
 
