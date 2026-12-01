@@ -350,6 +350,8 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     outfit.dress && { ...outfit.dress, slot: 'dress', layer: 1 },
     outfit.outer && { ...outfit.outer, slot: 'outer', layer: 2 },
   ].filter(Boolean);
+  const catvtonMode = session?.settings?.vtonEngine === 'catvton';
+  const vtonSelectionError = catvtonMode && (selectedItems.length !== 1 || !['top', 'outer'].includes(selectedItems[0]?.slot));
 
   function chosenSizeFor(item) {
     return sizes[item.id] || pickDefaultSize(item, session?.profile);
@@ -495,7 +497,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
         <span className="eyebrow"><span /> FORME° AI VIRTUAL TRY-ON STUDIO</span>
         <h1>Phòng Phối Đồ AI Thực Tế</h1>
         <p className="muted">
-          Quy trình 2 bước chuẩn công nghệ: Tách nền trắng thuần #FFFFFF giữ nguyên 100% người thật &rarr; Phối đồ ôm dáng chuẩn theo tư thế đứng.
+          Tải ảnh của bạn, chuẩn bị ảnh ở Bước 1 rồi chọn trang phục và thử ở Bước 2. Kết quả mang tính tham khảo.
         </p>
       </header>
 
@@ -763,7 +765,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginTop: '12px' }}>
             <p className="stage-caption" style={{ margin: 0 }}>
-              AI giữ 100% gương mặt, màu da và bối cảnh trắng. Quần áo ôm theo tư thế tự nhiên.
+              {catvtonMode ? 'Bản thử nghiệm một áo. Cổ áo, tay áo và họa tiết có thể chưa khớp ảnh sản phẩm.' : 'Ảnh thử đồ mang tính tham khảo; không dùng để xác nhận độ vừa size.'}
             </p>
             {selectedItems.length > 0 && (
               <button className="btn btn-primary" disabled={addingSet || !session} onClick={handleAddOutfitToCart}>
@@ -805,11 +807,11 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
                 PHƯƠNG PHÁP PHỐI ĐỒ AI (BƯỚC 2):
               </small>
               <div className="tabs" style={{ gap: '4px', flexWrap: 'wrap' }}>
-                {[
+                {(catvtonMode ? [['auto', 'CatVTON local · LoRA thử nghiệm']] : [
                   ['auto', 'Tự động (Ưu tiên Gemini)'],
                   ['gemini', 'PP2: Gemini API'],
                   ['lora', 'PP1: Local / LoRA'],
-                ].map(([mKey, mLabel]) => (
+                ]).map(([mKey, mLabel]) => (
                   <button
                     key={mKey}
                     type="button"
@@ -821,12 +823,13 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
                   </button>
                 ))}
               </div>
+              {catvtonMode && <p className="muted" style={{fontSize:'11px',marginTop:'6px'}}>Chọn một áo hoặc áo khoác để thử. Bản demo hiện chưa hỗ trợ quần, đầm hoặc nhiều món cùng lượt.</p>}
             </div>
 
             <button
               className="btn btn-primary wide"
               style={{ marginTop: '10px' }}
-              disabled={selectedItems.length === 0 || step1Status !== 'matted' || step2Status === 'fitting'}
+              disabled={selectedItems.length === 0 || vtonSelectionError || step1Status !== 'matted' || step2Status === 'fitting'}
               onClick={runStep2TryOn}
             >
               {step2Status === 'fitting' ? (

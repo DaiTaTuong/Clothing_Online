@@ -2,11 +2,11 @@
 AI Vision Microservice - 2-Stage Outfit Coordination (SOA Architecture)
 Hỗ trợ linh hoạt 3 khung hình có khuôn mặt:
   - full_body      : Toàn thân (đủ đầu -> chân) -> thử tất cả (top, outer, bottom, dress)
-  - half_body      : Nửa người (mặt + vai + thân trên/hông) -> thử áo, áo khoác, đầm
+  - half_body      : Nửa người (mặt + vai + thân trên/hông) -> thử áo, áo khoác
   - portrait_upper : Cận mặt & cổ/vai (chứa khuôn mặt rõ) -> làm trắng nền #FFFFFF & thử áo/áo khoác
 Pipeline 2 bước:
   1. Nhận diện người & khuôn mặt (YOLOv8-Pose + OpenCV Face Fallback), phân loại framing, tách nền trắng #FFFFFF (BiRefNet / Rembg)
-  2. Phối đồ Virtual Try-On thích ứng theo framing & tọa độ vai/mặt (Diffusers/LoRA trên GPU, Pose/Face-Guided trên CPU)
+  2. CatVTON nhận ảnh trang phục khi VTON_ENGINE=catvton; các nhánh legacy còn lại dùng cấu hình cũ.
 """
 
 import os
@@ -172,7 +172,7 @@ def is_valid_safetensors(path: Path) -> bool:
         return False
 
 
-if device == "cuda" and os.environ.get("ENABLE_DIFFUSERS_TRYON", "1") == "1":
+if os.environ.get("VTON_ENGINE") != "catvton" and device == "cuda" and os.environ.get("ENABLE_DIFFUSERS_TRYON", "1") == "1":
     try:
         import torch
         from diffusers import AutoPipelineForInpainting
@@ -397,6 +397,8 @@ def extract_person_to_white_bg(
 @app.get("/api/health")
 def health():
     gemini_configured = bool(os.environ.get("GEMINI_API_KEY", "").strip())
+    from vton.runtime import status as vton_status
+    catvton_status = vton_status()
     return {
         "status": "ok",
         "service": "FORME Fashion AI Vision Microservice",
@@ -407,12 +409,13 @@ def health():
         "capabilities": {
             "pose_validation": "yolov8-pose" if pose_model is not None else "opencv-face-fallback",
             "matting": matting_engine,
-            "tryon_engine": "gemini-api" if gemini_configured else (
+            "tryon_engine": "catvton" if catvton_status["configured"] else "gemini-api" if gemini_configured else (
                 "diffusers-lora" if (diffusers_pipe is not None and lora_loaded) else (
                     "diffusers-base" if diffusers_pipe is not None else "pose-face-guided-2d"
                 )
             ),
-            "lora_loaded": lora_loaded,
+            "lora_loaded": catvton_status["lora_loaded"] if catvton_status["configured"] else lora_loaded,
+            "catvton": catvton_status,
             "gemini_configured": gemini_configured,
         },
     }
@@ -768,6 +771,17 @@ async def try_on(req: TryOnRequest):
                 g_pil = g_pil.convert("RGBA")
             loaded_garments.append((item, g_pil))
 
+        if os.environ.get("VTON_ENGINE") == "catvton":
+            from vton.runtime import render
+            try:
+                output, engine, notes = await render(person_pil, loaded_garments)
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            except Exception as exc:
+                raise HTTPException(status_code=503, detail=f"CatVTON chưa xử lý được ảnh: {exc}") from exc
+            return {"success": True, "image": pil_to_b64(output), "framing": framing,
+                    "warnings": warnings + notes, "engine": engine, "message": "Đã tạo ảnh bằng CatVTON nhận ảnh trang phục đầu vào."}
+
         # --- PHƯƠNG PHÁP 2: Thử bằng Google Gemini Multimodal API nếu có GEMINI_API_KEY ---
         gemini_note = None
         if req.method != "lora" and os.environ.get("GEMINI_API_KEY", "").strip() and loaded_garments:
@@ -854,6 +868,8 @@ async def try_on(req: TryOnRequest):
             "engine": engine_used,
             "message": "Phối đồ AI hoàn tất.",
         }
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"[-] Lỗi Bước 2: {str(e)}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -863,4 +879,4 @@ if __name__ == "__main__":
     import uvicorn
 
     port = int(os.environ.get("AI_PORT", "5001"))
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    uvicorn.run(app, host=os.environ.get("AI_HOST", "127.0.0.1"), port=port)

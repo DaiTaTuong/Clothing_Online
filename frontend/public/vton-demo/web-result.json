@@ -1,0 +1,10 @@
+{
+  "result": "PASS",
+  "engine": "catvton-lora-smoke",
+  "cached": false,
+  "elapsed_seconds": 24.9,
+  "jobId": "4d642f2c-f94f-49ff-8c4e-a8cd345dc13f",
+  "source_saved": true,
+  "multiple_items_status": 422,
+  "pageErrors": []
+}

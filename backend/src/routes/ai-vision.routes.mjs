@@ -6,6 +6,7 @@ import { digest, fail } from '../platform/store.mjs';
 import { geminiVirtualTryOn } from '../modules/tryon/providers.mjs';
 
 const SLOT_ORDER = { bottom: 1, top: 2, dress: 3, outer: 4 };
+const serviceTimeout = () => Math.max(45000, Math.min(600000, Number(process.env.AI_TRYON_TIMEOUT_MS) || 180000));
 
 const FRAMING_META = {
   full_body: {
@@ -14,7 +15,7 @@ const FRAMING_META = {
   },
   half_body: {
     label: 'Nửa người',
-    supportedSlots: ['top', 'outer', 'dress'],
+    supportedSlots: ['top', 'outer'],
   },
   portrait_upper: {
     label: 'Cận mặt & vai',
@@ -168,9 +169,9 @@ export async function handleAiVisionRoutes(ctx) {
     }
 
     const methodMode = data.method === 'gemini' || data.method === 'lora' ? data.method : 'auto';
-    const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY?.trim());
+    const hasGeminiKey = process.env.VTON_ENGINE !== 'catvton' && Boolean(process.env.GEMINI_API_KEY?.trim());
     const personHash = digest(personImage);
-    const cacheKey = digest(JSON.stringify(['ai-v2.6', methodMode, hasGeminiKey ? 'g1' : 'g0', framing, personHash, fittingItems.map(i => `${i.id}:${i.layer_level}`)]));
+    const cacheKey = digest(JSON.stringify(['ai-v2.7', process.env.VTON_ENGINE || 'legacy', process.env.VTON_MODEL_VERSION || '', methodMode, hasGeminiKey ? 'g1' : 'g0', framing, personHash, fittingItems.map(i => `${i.id}:${i.layer_level}`)]));
 
     const hit = !data.forceRefresh ? jobs.findAiCache(s.owner, cacheKey) : null;
     if (hit) {
@@ -228,7 +229,7 @@ export async function handleAiVisionRoutes(ctx) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ person_image: personImage, garments: sortedItems, framing, method: methodMode }),
-          signal: AbortSignal.timeout(45000),
+          signal: AbortSignal.timeout(serviceTimeout()),
         });
         const result = await aiRes.json();
         if (aiRes.ok && result.success && result.image) {
@@ -243,7 +244,14 @@ export async function handleAiVisionRoutes(ctx) {
           });
           return true;
         }
-      } catch {
+        if (process.env.AI_REQUIRE_MODEL === '1' || process.env.VTON_ENGINE === 'catvton') {
+          throw fail(aiRes.status === 422 ? 422 : 503, 'VTON_UNAVAILABLE', result.detail || 'Model VTON chưa sẵn sàng.');
+        }
+      } catch (error) {
+        if (process.env.AI_REQUIRE_MODEL === '1' || process.env.VTON_ENGINE === 'catvton') {
+          if (error.status) throw error;
+          throw fail(503, 'VTON_UNAVAILABLE', 'Chưa nhận được ảnh từ model VTON. Hãy kiểm tra AI service hoặc thử lại sau.');
+        }
         // Fallback sang bộ ghép lớp 2D khi AI Microservice offline
       }
     }

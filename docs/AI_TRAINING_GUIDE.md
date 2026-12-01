@@ -1,5 +1,7 @@
 # Hướng dẫn Train & Tích hợp AI Virtual Try-On (Phi thương mại)
 
+**Cập nhật 30/11/2026:** Đã chạy một thí nghiệm CatVTON + LoRA thật trên GPU 6GB, có adapter và ảnh so sánh trước/sau. Xem [hướng dẫn và kết quả local](VTON_LOCAL.md). Script dùng cặp người–áo là `scripts/train/catvton_experiment.py`; script `train_lora.py` cũ chỉ học ảnh/caption, không nên dùng để xác nhận model đã biết VTON.
+
 > Áp dụng cho đồ án **Clothing_Online (SOA)** — Mục đích học tập / nghiên cứu (phi thương mại).
 
 ---

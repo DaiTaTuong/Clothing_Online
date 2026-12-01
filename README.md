@@ -56,6 +56,8 @@ Sửa danh mục tại `data/catalog.mjs`. Chạy `npm run assets` để tạo l
 
 ## Bật dịch vụ AI
 
+Đã có [demo CatVTON và LoRA train thử chạy local](docs/VTON_LOCAL.md), gồm ảnh so sánh, trọng số adapter, log và cách mở web ở cổng 5174. Trang review: `http://127.0.0.1:5174/vton-demo/index.html` sau khi chạy hai script trong hướng dẫn.
+
 Tạo `.env` từ [cấu hình mẫu](.env.example), đặt khóa ở máy chạy backend rồi khởi động lại. Không cần khóa cho chế độ mặc định. `OPENAI_API_KEY` bật diễn giải bằng LLM; danh sách thẻ sản phẩm vẫn do bộ lọc chọn. `FASHN_API_KEY` và `TRYON_AI_CATEGORIES` bật thử đồ AI theo nhóm hàng. `REPLICATE_API_TOKEN` và `FACE_SWAP_ENABLED=1` bật tùy chọn hoán đổi khuôn mặt. Phòng thử yêu cầu người dùng đồng ý trước khi gửi ảnh sang dịch vụ AI.
 
 Các adapter đã được viết theo tài liệu nhà cung cấp, chưa chạy với khóa thật. Bản mặc định dùng ảnh minh họa 2D và gắn nhãn trong giao diện. Xem [kiến trúc, kiểm thử và các việc còn lại](docs/Demo.md) trước khi bật từng loại ảnh AI.
