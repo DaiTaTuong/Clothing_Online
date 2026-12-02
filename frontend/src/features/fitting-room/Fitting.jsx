@@ -1,11 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Camera, Upload, Check, LoaderCircle, Sparkles, ShoppingBag,
   Download, Bookmark, Trash2, History, Shirt, Layers, AlertCircle,
-  ArrowRightLeft, Eye, Image as ImageIcon, Timer, Sun
+  ArrowRightLeft, Eye, Image as ImageIcon
 } from 'lucide-react';
 import { fitSize, money } from '../../../../shared/contracts/index.mjs';
 import { api } from '../../app/api.js';
+import { CameraGuide } from './CameraGuide.jsx';
 import { Dialog, Empty, IconButton } from '../../components/ui/index.jsx';
 
 function pickDefaultSize(product, profile) {
@@ -24,12 +25,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   const [step1Error, setStep1Error] = useState('');
   const [tryOnWarnings, setTryOnWarnings] = useState([]);
   const [cameraActive, setCameraActive] = useState(false);
-  const [countdown, setCountdown] = useState(0);
-  const [lightStatus, setLightStatus] = useState('checking'); // 'checking' | 'good' | 'low'
-  const videoRef = useRef(null);
-  const streamRef = useRef(null);
   const fileInputRef = useRef(null);
-  const timerRef = useRef(null);
 
   // --- 2. State Quản lý Slot Trang phục, Size & Phân tầng Layer ---
   const [outfit, setOutfit] = useState({ top: null, bottom: null, outer: null, dress: null });
@@ -117,65 +113,23 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     }
   }, [itemId, itemsParam, look, products]);
 
-  // Quản lý Camera Stream + kiểm tra độ sáng realtime
-  useEffect(() => {
-    if (!cameraActive) {
-      clearInterval(timerRef.current);
-      setCountdown(0);
-      setLightStatus('checking');
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop());
-        streamRef.current = null;
-      }
-      return;
-    }
-
-    let cancelled = false;
-    navigator.mediaDevices?.getUserMedia({
-      video: { facingMode: 'user', width: { ideal: 768 }, height: { ideal: 1024 } }
-    })
-      .then(stream => {
-        if (cancelled) {
-          stream.getTracks().forEach(t => t.stop());
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) videoRef.current.srcObject = stream;
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setCameraActive(false);
-          setStep1Error('Không thể mở máy ảnh. Vui lòng cấp quyền truy cập hoặc tải ảnh từ máy tính.');
-        }
-      });
-
-    const probeCanvas = document.createElement('canvas');
-    probeCanvas.width = 64;
-    probeCanvas.height = 64;
-    const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
-    const lightInterval = setInterval(() => {
-      const video = videoRef.current;
-      if (!video || video.readyState < 2) return;
-      probeCtx.drawImage(video, 0, 0, 64, 64);
-      const pixels = probeCtx.getImageData(0, 0, 64, 64).data;
-      let sum = 0;
-      for (let i = 0; i < pixels.length; i += 4) {
-        sum += 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
-      }
-      const avg = sum / (pixels.length / 4);
-      setLightStatus(avg < 55 ? 'low' : 'good');
-    }, 600);
-
-    return () => {
-      cancelled = true;
-      clearInterval(lightInterval);
-      clearInterval(timerRef.current);
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop());
-        streamRef.current = null;
-      }
-    };
-  }, [cameraActive]);
+  // Thay ảnh phải xóa kết quả và framing cũ để Bước 2 không dùng nhầm người.
+  const acceptPersonImage = useCallback(image => {
+    setPersonImage(image);
+    setMattedImage(null);
+    setDetectedFraming(null);
+    setTryOnWarnings([]);
+    setResultImage(null);
+    setResultJobId(null);
+    setResultEngine('');
+    setIsSaved(false);
+    setStep1Status('idle');
+    setStep2Status('idle');
+    setStep1Error('');
+    setStep2Error('');
+    setCameraActive(false);
+  }, []);
+  const processing = step1Status === 'validating' || step2Status === 'fitting';
 
   function handleFileUpload(e) {
     const file = e.target.files?.[0];
@@ -190,53 +144,10 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
       return;
     }
     const reader = new FileReader();
-    reader.onload = ev => {
-      setPersonImage(ev.target.result);
-      setMattedImage(null);
-      setResultImage(null);
-      setResultJobId(null);
-      setIsSaved(false);
-      setStep1Status('idle');
-      setStep2Status('idle');
-      setCameraActive(false);
-    };
+    reader.onload = ev => acceptPersonImage(ev.target.result);
+    reader.onerror = () => setStep1Error('Không đọc được ảnh. Vui lòng chọn lại tệp.');
     reader.readAsDataURL(file);
     e.target.value = '';
-  }
-
-  function capturePhoto() {
-    if (!videoRef.current) return;
-    const video = videoRef.current;
-    const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 768;
-    canvas.height = video.videoHeight || 1024;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/png');
-    setPersonImage(dataUrl);
-    setMattedImage(null);
-    setResultImage(null);
-    setResultJobId(null);
-    setIsSaved(false);
-    setStep1Status('idle');
-    setStep2Status('idle');
-    setCountdown(0);
-    setCameraActive(false);
-  }
-
-  function startCountdownCapture(seconds) {
-    clearInterval(timerRef.current);
-    setCountdown(seconds);
-    let left = seconds;
-    timerRef.current = setInterval(() => {
-      left -= 1;
-      if (left <= 0) {
-        clearInterval(timerRef.current);
-        capturePhoto();
-      } else {
-        setCountdown(left);
-      }
-    }, 1000);
   }
 
   async function runStep1ValidateAndMatting() {
@@ -470,7 +381,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
 
       <div className="fitting-grid">
         {/* ===================== CỘT 1: ẢNH NGƯỜI DÙNG & BƯỚC 1 ===================== */}
-        <section className="fit-panel fit-profile">
+        <section className="fit-panel fit-profile" aria-label="Ảnh và camera">
           <div className="panel-title">
             <span>01</span>
             <Camera size={19} />
@@ -491,14 +402,15 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
             ].map(([key, label]) => (
               <button
                 key={key}
+                disabled={processing || cameraActive}
+                aria-pressed={framingMode === key}
                 type="button"
                 className={framingMode === key ? 'current' : ''}
                 style={{ fontSize: '11px', padding: '4px 8px' }}
                 onClick={() => {
+                  // Đổi khung hình cần kiểm tra lại ảnh trước khi cho thử đồ.
+                  acceptPersonImage(personImage);
                   setFramingMode(key);
-                  if (step1Status === 'matted' || step1Status === 'error') {
-                    setStep1Status('idle');
-                  }
                 }}
               >
                 {label}
@@ -509,74 +421,16 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
           <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={handleFileUpload} />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-            <button className="btn btn-outline" onClick={() => fileInputRef.current?.click()}>
+            <button className="btn btn-outline" disabled={processing} onClick={() => fileInputRef.current?.click()}>
               <Upload size={16} /> Tải ảnh lên
             </button>
-            <button className={`btn ${cameraActive ? 'btn-primary' : 'btn-outline'}`} onClick={() => setCameraActive(!cameraActive)}>
+            <button disabled={processing} className={`btn ${cameraActive ? 'btn-primary' : 'btn-outline'}`} onClick={() => setCameraActive(!cameraActive)}>
               <Camera size={16} /> {cameraActive ? 'Tắt Camera' : 'Bật Camera'}
             </button>
           </div>
 
           {cameraActive && (
-            <div style={{ position: 'relative', width: '100%', aspectRatio: '3/4', background: '#000', borderRadius: '6px', overflow: 'hidden', marginBottom: '12px' }}>
-              <video ref={videoRef} autoPlay playsInline style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-
-              {/* Trạng thái ánh sáng realtime */}
-              <div style={{
-                position: 'absolute', top: '8px', left: '8px', zIndex: 10,
-                display: 'inline-flex', alignItems: 'center', gap: '4px',
-                padding: '3px 8px', borderRadius: '999px', fontSize: '10px', fontWeight: 600,
-                background: lightStatus === 'low' ? 'rgba(185, 28, 28, 0.85)' : 'rgba(21, 128, 61, 0.85)',
-                color: '#fff'
-              }}>
-                <Sun size={12} />
-                {lightStatus === 'low' ? 'Thiếu sáng — bật thêm đèn' : (lightStatus === 'good' ? 'Ánh sáng tốt ✓' : 'Đang đo sáng...')}
-              </div>
-
-              {/* Silhouette Guide Overlay thích ứng theo chế độ chụp */}
-              <div style={{
-                position: 'absolute',
-                inset: framingMode === 'portrait_upper' ? '14% 16% 10%' : '8%',
-                border: `2px dashed ${lightStatus === 'low' ? 'rgba(248,113,113,0.85)' : 'rgba(255,255,255,0.75)'}`,
-                borderRadius: framingMode === 'portrait_upper' ? '90px 90px 18px 18px' : '50px 50px 10px 10px',
-                pointerEvents: 'none', display: 'flex',
-                flexDirection: 'column', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0'
-              }}>
-                <span style={{ background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: '10px', padding: '2px 8px', borderRadius: '4px' }}>
-                  {framingMode === 'portrait_upper' ? 'Khuôn mặt rõ ở giữa khung' : 'Đầu & khuôn mặt rõ trong khung'}
-                </span>
-                <span style={{ background: 'rgba(0,0,0,0.65)', color: '#fff', fontSize: '10px', padding: '2px 8px', borderRadius: '4px' }}>
-                  {framingMode === 'portrait_upper'
-                    ? 'Lấy rõ cổ & hai bên vai'
-                    : framingMode === 'half_body'
-                      ? 'Lấy từ đầu đến eo / hông'
-                      : 'Toàn thân hoặc nửa người có mặt'}
-                </span>
-              </div>
-
-              {/* Số đếm ngược lớn khi hẹn giờ chụp */}
-              {countdown > 0 && (
-                <div style={{
-                  position: 'absolute', inset: 0, display: 'grid', placeItems: 'center',
-                  background: 'rgba(0,0,0,0.35)', color: '#fff', fontSize: '64px', fontWeight: 800, zIndex: 15
-                }}>
-                  {countdown}
-                </div>
-              )}
-
-              {/* Cụm nút chụp ngay & hẹn giờ lùi ra xa */}
-              <div style={{ position: 'absolute', bottom: '10px', left: '8px', right: '8px', display: 'flex', gap: '6px', justifyContent: 'center', zIndex: 20 }}>
-                <button className="btn btn-primary" style={{ padding: '6px 10px', fontSize: '12px' }} onClick={capturePhoto} disabled={countdown > 0}>
-                  <Camera size={14} /> Chụp
-                </button>
-                <button className="btn btn-outline" style={{ padding: '6px 10px', fontSize: '12px', background: 'rgba(255,255,255,0.92)' }} onClick={() => startCountdownCapture(3)} disabled={countdown > 0}>
-                  <Timer size={14} /> 3s
-                </button>
-                <button className="btn btn-outline" style={{ padding: '6px 10px', fontSize: '12px', background: 'rgba(255,255,255,0.92)' }} onClick={() => startCountdownCapture(5)} disabled={countdown > 0}>
-                  <Timer size={14} /> 5s
-                </button>
-              </div>
-            </div>
+            <CameraGuide framing={framingMode} onCapture={acceptPersonImage} onClose={() => setCameraActive(false)} />
           )}
 
           {personImage && !cameraActive && (
@@ -585,14 +439,14 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
               <span className="frame-label" style={{ top: '6px', left: '6px' }}>
                 <span /> {mattedImage ? `${(detectedFraming?.label || 'NỀN TRẮNG').toUpperCase()} · #FFFFFF` : 'ẢNH GỐC'}
               </span>
-              <IconButton label="Xóa ảnh" style={{ position: 'absolute', top: '6px', right: '6px' }} onClick={() => { setPersonImage(null); setMattedImage(null); setDetectedFraming(null); setTryOnWarnings([]); setResultImage(null); setResultJobId(null); setIsSaved(false); setStep1Status('idle'); setStep2Status('idle'); }}>
+              <IconButton label="Xóa ảnh" disabled={processing} style={{ position: 'absolute', top: '6px', right: '6px' }} onClick={() => acceptPersonImage(null)}>
                 <Trash2 size={16} />
               </IconButton>
             </div>
           )}
 
           {step1Error && (
-            <div style={{ background: '#fdf2f2', border: '1px solid #f8b4b4', color: '#9b1c1c', padding: '8px 10px', borderRadius: '5px', fontSize: '11px', display: 'flex', gap: '6px', alignItems: 'flex-start', marginBottom: '12px' }}>
+            <div role="alert" style={{ background: '#fdf2f2', border: '1px solid #f8b4b4', color: '#9b1c1c', padding: '8px 10px', borderRadius: '5px', fontSize: '11px', display: 'flex', gap: '6px', alignItems: 'flex-start', marginBottom: '12px' }}>
               <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
               <span>{step1Error}</span>
             </div>
@@ -600,7 +454,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
 
           <button
             className="btn btn-primary wide"
-            disabled={!personImage || step1Status === 'validating' || step1Status === 'matted'}
+            disabled={!personImage || processing || cameraActive || step1Status === 'matted'}
             onClick={runStep1ValidateAndMatting}
           >
             {step1Status === 'validating' ? (
@@ -618,7 +472,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
         </section>
 
         {/* ===================== CỘT 2: KHUNG HÌNH TRÌNH DIỄN & BEFORE / AFTER ===================== */}
-        <section className="fit-stage">
+        <section className="fit-stage" aria-label="Kết quả phối đồ">
           <div className="stage-tools">
             <div className="segmented">
               <button className={viewMode === 'before' ? 'current' : ''} onClick={() => setViewMode('before')}>
@@ -642,7 +496,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
             </div>
           </div>
 
-          <div className="model-frame" style={{ position: 'relative', background: '#FFFFFF' }}>
+          <div className="model-frame" data-testid="model-frame" style={{ position: 'relative', background: '#FFFFFF' }}>
             {!personImage ? (
               <div style={{ display: 'grid', placeItems: 'center', height: '100%', color: 'var(--muted)', textAlign: 'center', padding: '20px' }}>
                 <div>
@@ -732,7 +586,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginTop: '12px' }}>
             <p className="stage-caption" style={{ margin: 0 }}>
-              AI giữ 100% gương mặt, màu da và bối cảnh trắng. Quần áo ôm theo tư thế tự nhiên.
+              Hoàn thành Bước 1, chọn trang phục rồi bắt đầu phối đồ AI.
             </p>
             {selectedItems.length > 0 && (
               <button className="btn btn-primary" disabled={addingSet} onClick={handleAddOutfitToCart}>
@@ -743,7 +597,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
         </section>
 
         {/* ===================== CỘT 3: TỦ ĐỒ & QUẢN LÝ SLOT / LAYERS ===================== */}
-        <section className="fit-panel fit-wardrobe">
+        <section className="fit-panel fit-wardrobe" aria-label="Tủ đồ và chọn size">
           <div className="panel-title">
             <span>02</span>
             <Shirt size={19} />
@@ -759,7 +613,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
               {renderSlotRow('Áo trong', 'top', outfit.top)}
               {renderSlotRow('Khoác ngoài', 'outer', outfit.outer)}
               {renderSlotRow('Quần / Váy', 'bottom', outfit.bottom)}
-              {outfit.dress && renderSlotRow('Đầm liền', 'dress', outfit.dress)}
+              {renderSlotRow('Đầm liền', 'dress', outfit.dress)}
             </div>
 
             {slotNotification && (
@@ -832,7 +686,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
                   className={isSelected ? 'selected' : ''}
                   onClick={() => handleSelectGarment(p)}
                 >
-                  <img src={p.image} alt="" loading="lazy" onError={e => { const btn = e.currentTarget.closest('button'); if (btn) btn.style.display = 'none'; }} />
+                  <img src={p.image} alt="" loading="lazy" onError={e => { e.currentTarget.style.visibility = 'hidden'; }} />
                   <span>
                     <strong>{p.name}</strong>
                     <small>{money(p.price)} {p.cut === 'blazer' && '· Lớp ngoài'}</small>

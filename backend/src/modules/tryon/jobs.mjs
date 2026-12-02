@@ -27,10 +27,12 @@ export function createJobs(store) {
   };
   async function upload(owner,body) {
     const match = typeof body.image === 'string' && body.image.match(/^data:image\/(png|jpeg|webp);base64,([a-zA-Z0-9+/=]+)$/);
-    if (!match || match[2].length > 6_991_000) throw fail(422,'INVALID_IMAGE','Chọn ảnh JPEG, PNG hoặc WebP tối đa 5 MB.');
+    if (!match || match[2].length > 6_990_508) throw fail(422,'INVALID_IMAGE','Chọn ảnh JPEG, PNG hoặc WebP tối đa 5 MB.');
     let data;
     try {
-      const input = sharp(Buffer.from(match[2],'base64'),{limitInputPixels:25_000_000});
+      const bytes = Buffer.from(match[2], 'base64');
+      if (bytes.length > 5 * 1024 * 1024) throw Error();
+      const input = sharp(bytes,{limitInputPixels:25_000_000});
       const metadata = await input.metadata();
       if (metadata.format !== match[1] || metadata.width < 64 || metadata.height < 64) throw Error();
       data = await input.rotate().resize({width:900,height:900,fit:'inside',withoutEnlargement:true}).png().toBuffer();
@@ -61,6 +63,33 @@ export function createJobs(store) {
   }
   const job = (owner,id) => get('SELECT * FROM jobs WHERE id=? AND owner=? AND expires>?',id,owner,now());
   function create(owner,type,body) {
+    // Kiểm tra kiểu trước khi tạo job: không âm thầm đổi mode sai về 2D.
+    if (!Number.isInteger(body.profileVersion) || body.profileVersion < 0) {
+      throw fail(422, 'INVALID_JOB', 'profileVersion phải là số nguyên không âm.');
+    }
+    for (const key of ['consent', 'useFace']) {
+      if (body[key] !== undefined && typeof body[key] !== 'boolean') {
+        throw fail(422, 'INVALID_JOB', `${key} phải là giá trị boolean.`);
+      }
+    }
+    if (type === 'try-on' && (typeof body.productId !== 'string' || !body.productId.trim()
+      || (body.mode !== undefined && !['2d', 'ai'].includes(body.mode)))) {
+      throw fail(422, 'INVALID_JOB', 'Cần productId hợp lệ và mode là 2d hoặc ai.');
+    }
+    if (body.avatarId !== undefined && (typeof body.avatarId !== 'string' || !body.avatarId)) {
+      throw fail(422, 'INVALID_JOB', 'avatarId phải là mã phôi hợp lệ.');
+    }
+    if (body.outfit !== undefined) {
+      if (!body.outfit || typeof body.outfit !== 'object' || Array.isArray(body.outfit)) {
+        throw fail(422, 'INVALID_JOB', 'outfit phải là đối tượng chứa mã trang phục.');
+      }
+      for (const [key, category] of [['topId', 'tops'], ['bottomId', 'bottoms'], ['dressId', 'dresses']]) {
+        const id = body.outfit[key];
+        if (id !== undefined && (typeof id !== 'string' || byId.get(id)?.category !== category)) {
+          throw fail(422, 'INVALID_JOB', `${key} không đúng loại trang phục hoặc không tồn tại.`);
+        }
+      }
+    }
     const state = store.state(owner);
     if (body.profileVersion !== state.profileVersion) throw fail(409,'STALE_PROFILE','Hồ sơ đã thay đổi. Hãy tải lại phiên.');
     const profile = state.profile || sampleProfile;
@@ -88,7 +117,11 @@ export function createJobs(store) {
     const recent = all('SELECT * FROM jobs WHERE owner=? AND type=? AND cache_key=? AND expires>? ORDER BY created DESC',owner,type,key,now());
     const cached = recent.find(r => ['queued','processing'].includes(r.status) || (r.status==='completed' && readMedia(owner,JSON.parse(r.payload).imageId)));
     if (cached) return view(cached);
-    const p = { stage:'queued', profileVersion:state.profileVersion, productId:product?.id, mode, faceId };
+    // Lưu đủ các món để khi mở lịch sử không chỉ còn sản phẩm đầu tiên.
+    const productIds = outfitData && fullOutfit === outfitData
+      ? Object.values(outfitData).filter(Boolean).map(item => item.id)
+      : product ? [product.id] : [];
+    const p = { stage:'queued', profileVersion:state.profileVersion, productId:product?.id, productIds, mode, faceId };
     const id = uuid();
     store.txn(() => {
       if (mode!=='2d') {

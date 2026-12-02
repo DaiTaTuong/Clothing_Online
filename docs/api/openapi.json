@@ -869,9 +869,13 @@
                 "properties": {
                   "image": {
                     "type": "string",
-                    "description": "Data URI base64 (tối đa 5MB ảnh gốc)"
+                    "description": "Data URI, tối đa 5 MiB (5.242.880 byte) ảnh gốc.",
+                    "pattern": "^data:image/(png|jpeg|webp);base64,"
                   }
                 }
+              },
+              "example": {
+                "image": "data:image/png;base64,<base64-anh-PNG-toi-thieu-64x64>"
               }
             }
           }
@@ -899,7 +903,59 @@
                     "profileVersion": {
                       "type": "integer"
                     }
-                  }
+                  },
+                  "required": [
+                    "id",
+                    "url",
+                    "expiresAt",
+                    "profileVersion"
+                  ]
+                },
+                "example": {
+                  "id": "550e8400-e29b-41d4-a716-446655440000",
+                  "url": "/api/media/550e8400-e29b-41d4-a716-446655440000",
+                  "expiresAt": "2026-12-03T08:00:00.000Z",
+                  "profileVersion": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_JSON: JSON sai cú pháp hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ORIGIN: Origin của yêu cầu không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt giới hạn 7.000.000 byte khi upload hoặc 32.768 byte khi tạo job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: Yêu cầu phải dùng application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -913,8 +969,29 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "RATE_LIMIT: Tối đa 12 upload/phút hoặc 35 job/phút theo phiên. AI_QUOTA: hết lượt AI/ngày.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL: Lỗi hệ thống. Phản hồi có code, message và requestId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Ảnh thuộc owner lấy từ cookie phiên. Kiểm tra định dạng thực, tối thiểu 64 × 64 px, tối đa 25 triệu pixel và 5 MiB ảnh giải mã. Xoay theo EXIF, thu nhỏ trong 900 × 900 rồi lưu PNG. Upload mới thay ảnh gốc cũ, hủy các job phụ thuộc và tăng profileVersion. Không phải API tách nền Bước 1."
       }
     },
     "/api/media/{id}": {
@@ -929,8 +1006,10 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "550e8400-e29b-41d4-a716-446655440000"
           }
         ],
         "responses": {
@@ -943,6 +1022,14 @@
                   "format": "binary"
                 }
               }
+            },
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "private, no-store"
+              }
             }
           },
           "404": {
@@ -954,8 +1041,19 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "INTERNAL: Lỗi hệ thống. Phản hồi có code, message và requestId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Chỉ trả ảnh còn TTL của đúng owner. Ảnh không tồn tại, hết hạn hoặc thuộc phiên khác đều trả 404 để không tiết lộ dữ liệu."
       },
       "delete": {
         "tags": [
@@ -968,8 +1066,10 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "550e8400-e29b-41d4-a716-446655440000"
           }
         ],
         "responses": {
@@ -983,6 +1083,16 @@
               }
             }
           },
+          "403": {
+            "description": "ORIGIN: Origin của yêu cầu không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Không tìm thấy ảnh (NOT_FOUND)",
             "content": {
@@ -992,8 +1102,19 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "INTERNAL: Lỗi hệ thống. Phản hồi có code, message và requestId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Chỉ xóa ảnh gốc (kind=face), đồng thời xóa ảnh kết quả và job phụ thuộc. Trả session mới có faceId=null và profileVersion tăng 1. Không cho phép xóa trực tiếp ảnh kết quả qua endpoint này."
       }
     },
     "/api/avatars": {
@@ -1013,7 +1134,8 @@
                 ],
                 "properties": {
                   "profileVersion": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 0
                   },
                   "useFace": {
                     "type": "boolean",
@@ -1024,6 +1146,11 @@
                     "default": false
                   }
                 }
+              },
+              "example": {
+                "profileVersion": 1,
+                "useFace": false,
+                "consent": false
               }
             }
           }
@@ -1035,6 +1162,56 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/JobView"
+                },
+                "example": {
+                  "jobId": "550e8400-e29b-41d4-a716-446655440000",
+                  "type": "avatar",
+                  "profileVersion": 1,
+                  "productId": null,
+                  "productIds": [],
+                  "mode": "2d",
+                  "status": "queued",
+                  "stage": "queued",
+                  "saved": false,
+                  "createdAt": "2026-12-02T08:00:00.000Z",
+                  "imageUrl": null,
+                  "error": null
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URL polling trạng thái.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/jobs/550e8400-e29b-41d4-a716-446655440000"
+              },
+              "Retry-After": {
+                "description": "Chỉ có khi job còn queued/processing; đơn vị giây.",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 1
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_JSON: JSON sai cú pháp hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ORIGIN: Origin của yêu cầu không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1048,8 +1225,59 @@
                 }
               }
             }
+          },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt giới hạn 7.000.000 byte khi upload hoặc 32.768 byte khi tạo job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: Yêu cầu phải dùng application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_JOB: kiểu dữ liệu hoặc mode sai; FACE_UNAVAILABLE / AI_UNAVAILABLE: thiếu consent, ảnh hoặc cấu hình dịch vụ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMIT: Tối đa 12 upload/phút hoặc 35 job/phút theo phiên. AI_QUOTA: hết lượt AI/ngày.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL: Lỗi hệ thống. Phản hồi có code, message và requestId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Luồng queued → processing → completed/failed. Gửi profileVersion hiện tại từ GET /api/session. Nhận 202 rồi polling GET /api/jobs/{jobId} theo Retry-After (giây); dừng khi completed/failed hoặc 404. Yêu cầu trùng có thể nhận job đang chạy hoặc kết quả cache, vẫn dùng 202. TTL mặc định 24h."
       }
     },
     "/api/try-ons": {
@@ -1073,11 +1301,25 @@
                       }
                     }
                   }
+                },
+                "example": {
+                  "items": []
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL: Lỗi hệ thống. Phản hồi có code, message và requestId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           }
-        }
+        },
+        "description": "Chỉ trả lượt try-on hoàn tất, đã saved=true, đúng owner và chưa hết TTL; mới nhất trước, tối đa 80 lượt."
       },
       "post": {
         "tags": [
@@ -1096,10 +1338,12 @@
                 ],
                 "properties": {
                   "profileVersion": {
-                    "type": "integer"
+                    "type": "integer",
+                    "minimum": 0
                   },
                   "productId": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1
                   },
                   "mode": {
                     "type": "string",
@@ -1112,8 +1356,33 @@
                   "consent": {
                     "type": "boolean",
                     "default": false
+                  },
+                  "avatarId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Phôi hoàn tất, cùng owner và profileVersion; sai/hết hạn trả STALE_AVATAR."
+                  },
+                  "outfit": {
+                    "type": "object",
+                    "description": "Các món cho chế độ dựng phôi 2D; hỗ trợ top/bottom/dress. Phối lớp AI dùng API Bước 2 của Trí.",
+                    "properties": {
+                      "topId": {
+                        "type": "string"
+                      },
+                      "bottomId": {
+                        "type": "string"
+                      },
+                      "dressId": {
+                        "type": "string"
+                      }
+                    }
                   }
                 }
+              },
+              "example": {
+                "profileVersion": 1,
+                "productId": "rose-knit",
+                "mode": "2d"
               }
             }
           }
@@ -1125,6 +1394,58 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/JobView"
+                },
+                "example": {
+                  "jobId": "550e8400-e29b-41d4-a716-446655440000",
+                  "type": "try-on",
+                  "profileVersion": 1,
+                  "productId": "rose-knit",
+                  "productIds": [
+                    "rose-knit"
+                  ],
+                  "mode": "2d",
+                  "status": "queued",
+                  "stage": "queued",
+                  "saved": false,
+                  "createdAt": "2026-12-02T08:00:00.000Z",
+                  "imageUrl": null,
+                  "error": null
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "description": "URL polling trạng thái.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "/api/jobs/550e8400-e29b-41d4-a716-446655440000"
+              },
+              "Retry-After": {
+                "description": "Chỉ có khi job còn queued/processing; đơn vị giây.",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 1
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_JSON: JSON sai cú pháp hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ORIGIN: Origin của yêu cầu không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1140,7 +1461,57 @@
             }
           },
           "409": {
-            "description": "Hồ sơ cũ (STALE_PROFILE)",
+            "description": "STALE_PROFILE: hồ sơ cũ. STALE_AVATAR: phôi khác owner, chưa hoàn tất, hết hạn hoặc khác profileVersion.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt giới hạn 7.000.000 byte khi upload hoặc 32.768 byte khi tạo job.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: Yêu cầu phải dùng application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_JOB: kiểu dữ liệu hoặc mode sai; FACE_UNAVAILABLE / AI_UNAVAILABLE: thiếu consent, ảnh hoặc cấu hình dịch vụ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMIT: Tối đa 12 upload/phút hoặc 35 job/phút theo phiên. AI_QUOTA: hết lượt AI/ngày.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "INTERNAL: Lỗi hệ thống. Phản hồi có code, message và requestId.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1149,7 +1520,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Luồng queued → processing → completed/failed. Gửi profileVersion hiện tại từ GET /api/session. Nhận 202 rồi polling GET /api/jobs/{jobId} theo Retry-After (giây); dừng khi completed/failed hoặc 404. Yêu cầu trùng có thể nhận job đang chạy hoặc kết quả cache, vẫn dùng 202. TTL mặc định 24h."
       }
     },
     "/api/try-ons/{id}": {
@@ -1164,8 +1536,10 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "550e8400-e29b-41d4-a716-446655440000"
           }
         ],
         "responses": {
@@ -1175,6 +1549,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/JobView"
+                },
+                "example": {
+                  "jobId": "550e8400-e29b-41d4-a716-446655440000",
+                  "type": "try-on",
+                  "profileVersion": 1,
+                  "productId": "rose-knit",
+                  "productIds": [
+                    "rose-knit"
+                  ],
+                  "mode": "2d",
+                  "status": "completed",
+                  "stage": "ready",
+                  "saved": true,
+                  "createdAt": "2026-12-02T08:00:00.000Z",
+                  "imageUrl": "/api/media/550e8400-e29b-41d4-a716-446655440001",
+                  "error": null
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ORIGIN: Origin của yêu cầu không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1188,8 +1588,19 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "INTERNAL: Lỗi hệ thống. Phản hồi có code, message và requestId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Thao tác đánh dấu saved=true, không cần request body. Chỉ nhận lượt try-on completed thuộc owner còn TTL; job chưa hoàn tất hoặc avatar trả 404. Gia hạn cả job và ảnh: 24h cho khách, 30 ngày cho tài khoản. Có thể gọi lại."
       }
     },
     "/api/jobs/{id}": {
@@ -1204,8 +1615,10 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "550e8400-e29b-41d4-a716-446655440000"
           }
         ],
         "responses": {
@@ -1215,7 +1628,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/JobView"
+                },
+                "example": {
+                  "jobId": "550e8400-e29b-41d4-a716-446655440000",
+                  "type": "try-on",
+                  "profileVersion": 1,
+                  "productId": "rose-knit",
+                  "productIds": [
+                    "rose-knit"
+                  ],
+                  "mode": "2d",
+                  "status": "completed",
+                  "stage": "ready",
+                  "saved": false,
+                  "createdAt": "2026-12-02T08:00:00.000Z",
+                  "imageUrl": "/api/media/550e8400-e29b-41d4-a716-446655440001",
+                  "error": null
                 }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Chỉ trả khi queued/processing, đơn vị giây.",
+                "schema": {
+                  "type": "integer"
+                },
+                "example": 1
               }
             }
           },
@@ -1228,8 +1666,19 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "INTERNAL: Lỗi hệ thống. Phản hồi có code, message và requestId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Polling theo Location khi tạo job. Chỉ truy cập được job của owner còn TTL. Khi completed dùng imageUrl tải PNG; khi failed đọc error và dừng polling. GET không gia hạn TTL."
       }
     },
     "/api/ai/validate-and-matting": {
@@ -2007,7 +2456,8 @@
             ]
           },
           "profileVersion": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 0
           },
           "productId": {
             "type": "string",
@@ -2054,7 +2504,21 @@
             "type": "string",
             "nullable": true
           }
-        }
+        },
+        "required": [
+          "jobId",
+          "type",
+          "profileVersion",
+          "productId",
+          "productIds",
+          "mode",
+          "status",
+          "stage",
+          "saved",
+          "createdAt",
+          "imageUrl",
+          "error"
+        ]
       }
     }
   }
