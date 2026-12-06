@@ -3,7 +3,7 @@
   "info": {
     "title": "04 - Media & Async Try-On Jobs API",
     "version": "2.0.0",
-    "description": "Phụ trách: An Đức Minh Trí — Quản lý ảnh người dùng theo quyền sở hữu (TTL 24h), tác vụ thử đồ bất đồng bộ (202 Accepted + Polling) và lưu lịch sử phối đồ."
+    "description": "Phụ trách: Nguyễn Phúc Thành — Quản lý ảnh người dùng theo quyền sở hữu (TTL 24h), tác vụ thử đồ bất đồng bộ (202 Accepted + Polling) và lưu lịch sử phối đồ."
   },
   "tags": [
     { "name": "Media", "description": "Tải lên, đọc và xóa ảnh theo owner với Cache-Control: private, no-store" },

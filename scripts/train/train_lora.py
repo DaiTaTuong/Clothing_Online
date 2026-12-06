@@ -1,5 +1,5 @@
 """
-Kịch bản Huấn luyện LoRA thật (PyTorch + Diffusers + PEFT) trên GPU Cục bộ (PC của Nguyễn Phúc Thành)
+Kịch bản Huấn luyện LoRA thật (PyTorch + Diffusers + PEFT) trên GPU Cục bộ (PC của An Đức Minh Trí)
 Đề tài: Hệ thống bán hàng và Phối đồ thời trang AI (SOA & AI)
 
 Yêu cầu môi trường huấn luyện GPU:

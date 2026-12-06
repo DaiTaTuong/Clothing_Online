@@ -54,7 +54,7 @@ npm.cmd run dev
    }
    ```
    * Kết quả: `200 OK`, trả về `user`, `profile`, `cart`. Mở **Supabase / DBeaver** kiểm tra bảng `sessions` đã có dòng mới.
-4. **`PUT /api/profile`** *(Test Validation Lỗi `422` → Trí công `200`)*:
+4. **`PUT /api/profile`** *(Test Validation Lỗi `422` → Thành công `200`)*:
    * **Case lỗi (`422 INVALID_PROFILE`):**
      ```json
      { "height": 250, "weight": 52, "bust": 84, "waist": 64, "hip": 90, "tone": 2, "style": "minimal", "faceShape": "oval" }
@@ -106,7 +106,7 @@ npm.cmd run dev
 
 ---
 
-### Luồng 4: Media, Async Try-On Jobs (`202 Accepted`) & Lịch sử (An Đức Minh Thành)
+### Luồng 4: Media, Async Try-On Jobs (`202 Accepted`) & Lịch sử (An Đức Minh Trí)
 1. **`POST /api/try-ons`** *(Minh họa Async Request-Reply Pattern)*:
    ```json
    { "productId": "rose-knit", "profileVersion": 1, "mode": "2d" }
@@ -120,7 +120,7 @@ npm.cmd run dev
 
 ---
 
-### Luồng 5: AI Vision 2 Bước & Cache (Nguyễn Phúc Trí)
+### Luồng 5: AI Vision 2 Bước & Cache (Nguyễn Phúc Thành)
 1. **`POST /api/ai/validate-and-matting`** *(Bước 1)*:
    * Truyền `image` (base64 ảnh người dùng) và `preferredFraming`: `"auto"`.
    * **Case lỗi (`400`):** truyền ảnh không hợp lệ / thiếu mặt / nhiều người → trả thông báo lỗi tiếng Việt rõ ràng.
@@ -159,14 +159,14 @@ Tổng thời gian đề xuất: **10–12 phút** (gồm trình bày kỹ thu�
   * Chạy `POST /api/stylist/validate-outfit` với set có xung đột (`navy-blazer`, `blue-jeans`, `black-trouser`, `sage-tee`) để thầy thấy `orderedItems` + `notifications`.
   * Demo trên Web: hỏi Chatbot *"Phối set đi làm dưới 1,2 triệu"* → bấm *"Phối cả set này"* nhảy sang Phòng thử đồ.
 
-### 4. An Đức Minh Thành *(Fitting Room & Async Jobs — 2.5 phút)*
+### 4. An Đức Minh Trí *(Fitting Room & Async Jobs — 2.5 phút)*
 * **Trình bày Slide & Code:**
   * Phân tích **API Design Pattern (Async Request-Reply / Polling Pattern)** với `202 Accepted` trong `media-jobs.routes.mjs` & `jobs.mjs`.
 * **Demo Use Case hoàn chỉnh trên Web + Swagger:**
   * Trên Web (`/fitting-room`): bật Camera Silhouette Guide / Upload ảnh → chạy Bước 1 → Bước 2 → kéo thanh trượt **Before/After** (`clip-path`) → bấm **Lưu kết quả** → **Thêm cả bộ vào giỏ**.
   * Trên Swagger: chạy `POST /api/try-ons` (`202`) → `GET /api/jobs/{id}` (`completed`) → `PATCH /api/try-ons/{id}` (lưu 30 ngày).
 
-### 5. Nguyễn Phúc Trí *(AI Vision & Kết quả kỹ thuật — 2 phút)*
+### 5. Nguyễn Phúc Thành *(AI Vision & Kết quả kỹ thuật — 2 phút)*
 * **Trình bày Slide & Code:**
   * Giải thích pipeline 2 bước (`ai-service/app.py` + `ai-vision.routes.mjs`): Bước 1 (YOLOv8-Pose + BiRefNet nền `#FFFFFF`), Bước 2 (CatVTON/LoRA + fallback + `warnings` theo `framing`).
   * Trình bày kết quả học thuật/kỹ thuật: Training Loss Curve, SSIM / CLIP Score (nếu có).
