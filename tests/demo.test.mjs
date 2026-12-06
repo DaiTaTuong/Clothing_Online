@@ -52,7 +52,7 @@ test('stylist queries honor the category, color, occasion, stock and budget', ()
 test('guest and account retain their own data, with validated cart and cached try-on', async t => {
   const {server,store}=await createApp({file:':memory:',demo:true});
   server.listen(0,'127.0.0.1');await once(server,'listening');
-  t.after(async()=>{await new Promise(resolve=>server.close(resolve));store.db.close();});
+  t.after(async()=>{await new Promise(resolve=>server.close(resolve));await store.close();});
   const origin='http://127.0.0.1:'+server.address().port;
   function client(){
     let sid='';

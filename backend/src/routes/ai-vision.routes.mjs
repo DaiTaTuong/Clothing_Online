@@ -172,7 +172,7 @@ export async function handleAiVisionRoutes(ctx) {
     const personHash = digest(personImage);
     const cacheKey = digest(JSON.stringify(['ai-v2.5', methodMode, hasGeminiKey ? 'g1' : 'g0', framing, personHash, fittingItems.map(i => `${i.id}:${i.layer_level}`)]));
 
-    const hit = !data.forceRefresh ? jobs.findAiCache(s.owner, cacheKey) : null;
+    const hit = !data.forceRefresh ? await jobs.findAiCache(s.owner, cacheKey) : null;
     if (hit) {
       const cachedBytes = Buffer.isBuffer(hit.media.data) ? hit.media.data : Buffer.from(hit.media.data);
       json(res, {
@@ -195,7 +195,7 @@ export async function handleAiVisionRoutes(ctx) {
       const personBuffer = Buffer.from(base64Data, 'base64');
       const geminiResult = await geminiVirtualTryOn(personBuffer, fittingItems, framing, root);
       if (geminiResult) {
-        const saved = jobs.recordAiTryOn(s.owner, cacheKey, fittingItems, geminiResult.buffer, geminiResult.engine);
+        const saved = await jobs.recordAiTryOn(s.owner, cacheKey, fittingItems, geminiResult.buffer, geminiResult.engine);
         json(res, {
           success: true,
           cached: false,
@@ -223,7 +223,7 @@ export async function handleAiVisionRoutes(ctx) {
         const result = await aiRes.json();
         if (aiRes.ok && result.success && result.image) {
           const outBuf = Buffer.from(result.image.replace(/^data:image\/\w+;base64,/, ''), 'base64');
-          const saved = jobs.recordAiTryOn(s.owner, cacheKey, sortedItems, outBuf, result.engine || 'ai-service');
+          const saved = await jobs.recordAiTryOn(s.owner, cacheKey, sortedItems, outBuf, result.engine || 'ai-service');
           json(res, {
             ...result,
             warnings: [...conflictWarnings, ...(Array.isArray(result.warnings) ? result.warnings : [])],
@@ -326,7 +326,7 @@ export async function handleAiVisionRoutes(ctx) {
         }
       }
 
-      const saved = jobs.recordAiTryOn(s.owner, cacheKey, sortedItems, currentBuffer, 'gateway-2d-fallback');
+      const saved = await jobs.recordAiTryOn(s.owner, cacheKey, sortedItems, currentBuffer, 'gateway-2d-fallback');
       json(res, {
         success: true,
         cached: false,

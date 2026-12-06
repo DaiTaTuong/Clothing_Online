@@ -56,19 +56,19 @@ async function body(req, limit = 32768) {
   }
 }
 
-export async function createApp({ file = resolve(root, '.runtime', 'forme.sqlite'), dev = false, demo = process.env.DEMO_ADMIN !== '0' } = {}) {
-  const store = createStore(file);
-  const jobs = createJobs(store);
+export async function createApp({ file = process.env.DATABASE_URL || resolve(root, '.runtime', 'forme.sqlite'), dev = false, demo = process.env.DEMO_ADMIN !== '0' } = {}) {
+  const store = await createStore(file);
+  const jobs = await createJobs(store);
   const { get, run } = store;
 
-  if (demo && !get('SELECT id FROM accounts WHERE email=?', demoEmail)) {
-    run('INSERT INTO accounts VALUES (?,?,?,?,?)', uuid(), demoEmail, 'Nhóm FORME', await hashPassword(demoPassword), 'admin');
+  if (demo && !(await get('SELECT id FROM accounts WHERE email=?', demoEmail))) {
+    await run('INSERT INTO accounts VALUES (?,?,?,?,?)', uuid(), demoEmail, 'Nhóm FORME', await hashPassword(demoPassword), 'admin');
   }
 
   const attempts = new Map();
   const chatBusy = new Set();
   const sweep = setInterval(() => {
-    store.sweep();
+    void store.sweep().catch(err => console.error('sweep error', err));
     for (const [key, r] of attempts) if (r.until < now()) attempts.delete(key);
   }, 60000);
   sweep.unref();
@@ -90,10 +90,10 @@ export async function createApp({ file = resolve(root, '.runtime', 'forme.sqlite
     if (r.n > limit) throw fail(429, 'RATE_LIMIT', 'Bạn thao tác quá nhanh. Hãy thử lại sau.');
   }
 
-  function startSession(res, user = null) {
+  async function startSession(res, user = null) {
     const token = randomBytes(32).toString('hex');
     const owner = user ? 'u:' + user.id : 'g:' + uuid();
-    run('INSERT INTO sessions VALUES (?,?,?,?)', digest(token), owner, user?.id ?? null, now() + sessionAge);
+    await run('INSERT INTO sessions VALUES (?,?,?,?)', digest(token), owner, user?.id ?? null, now() + sessionAge);
     res.setHeader(
       'Set-Cookie',
       `forme_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${sessionAge / 1000}${process.env.COOKIE_SECURE === '1' ? '; Secure' : ''}`
@@ -101,11 +101,11 @@ export async function createApp({ file = resolve(root, '.runtime', 'forme.sqlite
     return { owner, user, token };
   }
 
-  function session(req, res) {
+  async function session(req, res) {
     const token = cookie(req);
-    const row = token && get('SELECT * FROM sessions WHERE token=? AND expires>?', digest(token), now());
+    const row = token && (await get('SELECT * FROM sessions WHERE token=? AND expires>?', digest(token), now()));
     if (!row) return startSession(res);
-    return { owner: row.owner, user: row.user_id ? get('SELECT * FROM accounts WHERE id=?', row.user_id) : null, token };
+    return { owner: row.owner, user: row.user_id ? await get('SELECT * FROM accounts WHERE id=?', row.user_id) : null, token };
   }
 
   function cartInfo(cart) {
@@ -116,26 +116,26 @@ export async function createApp({ file = resolve(root, '.runtime', 'forme.sqlite
     return { items, count: items.reduce((n, l) => n + l.quantity, 0), total: items.reduce((n, l) => n + l.subtotal, 0) };
   }
 
-  function payload(s) {
-    const state = store.state(s.owner);
+  async function payload(s) {
+    const state = await store.state(s.owner);
     const { profile, profileVersion, conversationId } = state;
     const user = s.user && { id: s.user.id, name: s.user.name, email: s.user.email, role: s.user.role };
     return {
       user,
       profile,
       profileVersion,
-      faceId: state.faceId && jobs.readMedia(s.owner, state.faceId) ? state.faceId : null,
+      faceId: state.faceId && (await jobs.readMedia(s.owner, state.faceId)) ? state.faceId : null,
       conversationId,
       cart: cartInfo(state.cart),
       settings: { ...providerSettings(), demoAdmin: demo },
     };
   }
 
-  function mergeSession(from, to) {
+  async function mergeSession(from, to) {
     if (!from.owner.startsWith('g:')) return;
-    store.txn(() => {
-      const guest = store.state(from.owner);
-      const account = store.state(to.owner);
+    await store.txn(async () => {
+      const guest = await store.state(from.owner);
+      const account = await store.state(to.owner);
       for (const line of guest.cart) {
         const existing = account.cart.find(x => x.productId === line.productId && x.size === line.size);
         if (!existing) account.cart.push(line);
@@ -150,17 +150,17 @@ export async function createApp({ file = resolve(root, '.runtime', 'forme.sqlite
           .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
           .slice(-40);
       }
-      for (const row of jobs.history(from.owner)) {
-        const existing = jobs.job(from.owner, row.jobId);
+      for (const row of await jobs.history(from.owner)) {
+        const existing = await jobs.job(from.owner, row.jobId);
         const data = JSON.parse(existing.payload);
         if (data.faceId) continue;
-        run('UPDATE jobs SET owner=?,cache_key=?,expires=? WHERE id=?', to.owner, digest(row.jobId), now() + 30 * day, row.jobId);
-        run('UPDATE media SET owner=?,expires=? WHERE id=?', to.owner, now() + 30 * day, data.imageId);
+        await run('UPDATE jobs SET owner=?,cache_key=?,expires=? WHERE id=?', to.owner, digest(row.jobId), now() + 30 * day, row.jobId);
+        await run('UPDATE media SET owner=?,expires=? WHERE id=?', to.owner, now() + 30 * day, data.imageId);
       }
-      store.put(to.owner, account);
-      run('DELETE FROM states WHERE owner=?', from.owner);
-      run('DELETE FROM jobs WHERE owner=?', from.owner);
-      run('DELETE FROM media WHERE owner=?', from.owner);
+      await store.put(to.owner, account);
+      await run('DELETE FROM states WHERE owner=?', from.owner);
+      await run('DELETE FROM jobs WHERE owner=?', from.owner);
+      await run('DELETE FROM media WHERE owner=?', from.owner);
     });
   }
 
@@ -186,7 +186,7 @@ export async function createApp({ file = resolve(root, '.runtime', 'forme.sqlite
       }
     }
 
-    const s = session(req, res);
+    const s = await session(req, res);
     const ctx = {
       req,
       res,
@@ -262,6 +262,7 @@ export async function createApp({ file = resolve(root, '.runtime', 'forme.sqlite
   server.on('close', () => {
     clearInterval(sweep);
     void vite?.close();
+    void store.close();
   });
   return { server, store };
 }
@@ -271,6 +272,9 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   const portIndex = args.indexOf('--port');
   const port = Number(portIndex < 0 ? process.env.PORT || 5173 : args[portIndex + 1]);
   const host = process.env.HOST || '127.0.0.1';
-  const { server } = await createApp({ dev: args.includes('--dev'), file: process.env.DATABASE_PATH || undefined });
-  server.listen(port, host, () => console.log(`FORME Studio: http://${host}:${server.address().port}`));
+  const { server, store } = await createApp({
+    dev: args.includes('--dev'),
+    file: process.env.DATABASE_URL || process.env.DATABASE_PATH || undefined,
+  });
+  server.listen(port, host, () => console.log(`FORME Studio (${store.kind}): http://${host}:${server.address().port}`));
 }

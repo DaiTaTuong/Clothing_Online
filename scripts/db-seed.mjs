@@ -4,8 +4,8 @@ import { createStore, hashPassword, uuid, cleanState } from '../backend/src/plat
 import { sampleProfile } from '../shared/contracts/index.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const dbFile = process.env.DATABASE_PATH || resolve(root, '.runtime', 'forme.sqlite');
-const store = createStore(dbFile);
+const dbTarget = process.env.DATABASE_URL || process.env.DATABASE_PATH || resolve(root, '.runtime', 'forme.sqlite');
+const store = await createStore(dbTarget);
 
 const seedAccounts = [
   { email: 'studio@forme.demo', name: 'Nhóm FORME (Admin)', password: 'FormeStudio2026!', role: 'admin' },
@@ -13,17 +13,17 @@ const seedAccounts = [
 ];
 
 for (const acc of seedAccounts) {
-  let row = store.get('SELECT id FROM accounts WHERE email=?', acc.email);
+  let row = await store.get('SELECT id FROM accounts WHERE email=?', acc.email);
   if (!row) {
     const id = uuid();
-    store.run('INSERT INTO accounts VALUES (?,?,?,?,?)', id, acc.email, acc.name, await hashPassword(acc.password), acc.role);
+    await store.run('INSERT INTO accounts VALUES (?,?,?,?,?)', id, acc.email, acc.name, await hashPassword(acc.password), acc.role);
     row = { id };
   }
   if (acc.role === 'member') {
     const owner = 'u:' + row.id;
-    const state = store.state(owner);
+    const state = await store.state(owner);
     if (!state.profile) {
-      store.put(owner, {
+      await store.put(owner, {
         ...cleanState(),
         ...state,
         profile: sampleProfile,
@@ -35,10 +35,11 @@ for (const acc of seedAccounts) {
 }
 
 const stats = {
-  dbFile,
-  accounts: store.get('SELECT count(*) AS n FROM accounts').n,
-  states: store.get('SELECT count(*) AS n FROM states').n,
-  jobs: store.get('SELECT count(*) AS n FROM jobs').n,
+  kind: store.kind,
+  target: store.kind === 'postgres' ? dbTarget.replace(/\/\/([^:]+):([^@]+)@/, '//$1:***@') : dbTarget,
+  accounts: Number((await store.get('SELECT count(*) AS n FROM accounts')).n),
+  states: Number((await store.get('SELECT count(*) AS n FROM states')).n),
+  jobs: Number((await store.get('SELECT count(*) AS n FROM jobs')).n),
 };
-store.db.close();
-console.log('Seeded SQLite schema & sample data:', JSON.stringify(stats));
+await store.close();
+console.log(`Seeded ${stats.kind} schema & sample data:`, JSON.stringify(stats));

@@ -15,12 +15,12 @@ export async function handleMediaJobsRoutes(ctx) {
   if (p.startsWith('/api/media/')) {
     const id = p.split('/').at(-1);
     if (m === 'DELETE') {
-      jobs.remove(s.owner, id);
-      json(res, payload(s));
+      await jobs.remove(s.owner, id);
+      json(res, await payload(s));
       return true;
     }
     if (m === 'GET') {
-      const image = jobs.readMedia(s.owner, id);
+      const image = await jobs.readMedia(s.owner, id);
       if (!image) throw fail(404, 'NOT_FOUND', 'Không tìm thấy ảnh.');
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'private, no-store' });
       res.end(Buffer.isBuffer(image.data) ? image.data : Buffer.from(image.data));
@@ -30,24 +30,24 @@ export async function handleMediaJobsRoutes(ctx) {
 
   if (m === 'POST' && ['/api/avatars', '/api/try-ons'].includes(p)) {
     rate('job:' + s.owner, 35, 60000);
-    json(res, jobs.create(s.owner, p === '/api/avatars' ? 'avatar' : 'try-on', await body(req)), 202);
+    json(res, await jobs.create(s.owner, p === '/api/avatars' ? 'avatar' : 'try-on', await body(req)), 202);
     return true;
   }
 
   if (p.startsWith('/api/jobs/') && m === 'GET') {
-    const row = jobs.job(s.owner, p.split('/').at(-1));
+    const row = await jobs.job(s.owner, p.split('/').at(-1));
     if (!row) throw fail(404, 'NOT_FOUND', 'Không tìm thấy tác vụ.');
     json(res, jobs.view(row));
     return true;
   }
 
   if (p === '/api/try-ons' && m === 'GET') {
-    json(res, { items: jobs.history(s.owner) });
+    json(res, { items: await jobs.history(s.owner) });
     return true;
   }
 
   if (p.startsWith('/api/try-ons/') && m === 'PATCH') {
-    json(res, jobs.save(s.owner, p.split('/').at(-1), s.user));
+    json(res, await jobs.save(s.owner, p.split('/').at(-1), s.user));
     return true;
   }
 
