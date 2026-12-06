@@ -1,7 +1,7 @@
 import { fail } from '../platform/store.mjs';
 
 /**
- * Service 04: Media & Async Try-On Jobs (Nguyễn Phúc Thành)
+ * Service 04: Media & Async Try-On Jobs (An Đức Minh Trí)
  */
 export async function handleMediaJobsRoutes(ctx) {
   const { req, res, m, p, s, jobs, body, json, rate, payload } = ctx;

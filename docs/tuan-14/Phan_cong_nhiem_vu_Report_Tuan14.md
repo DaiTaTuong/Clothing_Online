@@ -7,13 +7,13 @@
 
 ## 1. BẢNG TỔNG HỢP PHÂN CÔNG THEO THÀNH VIÊN
 
-| Thành viên | Phân hệ phụ trách | Đầu việc trọng tâm Tuần 14 (Code + API + Test + Tài liệu) | Sản phẩm bàn giao & Bằng chứng |
+| Trí viên | Phân hệ phụ trách | Đầu việc trọng tâm Tuần 14 (Code + API + Test + Tài liệu) | Sản phẩm bàn giao & Bằng chứng |
 | :--- | :--- | :--- | :--- |
 | **Doãn Duy Lợi** | Gateway, Identity, Session, Profile, DB & Privacy (`01-identity-profile.json`, `common-schemas.json`) | Chốt kiến trúc Gateway & **PostgreSQL (Supabase/Docker)**, chuẩn hóa error response (`ErrorResponse`), hoàn thiện TTL 24h `sweep()` & Cache Hash, kiểm thử Auth/Profile/RBAC/OpenAPI, giải thích kiến trúc SOA & trade-offs | • `backend/src/routes/identity.routes.mjs` & `store.mjs` (PostgreSQL + `db:seed`) ổn định<br>• `docs/api/common-schemas.json`, `01-identity-profile.json`, `GET /api/openapi.json` khớp 100%<br>• Kết quả `tests/soa.test.mjs`, `tests/demo.test.mjs` (pass/fail)<br>• Mục Kiến trúc SOA, Error handling, Trade-offs trong Slide & Báo cáo |
 | **Nguyễn Xuân Tường** *(Nhóm trưởng)* | Catalog, Search, Cart & Shop UI (`02-catalog-cart.json`) | Hoàn thiện pagination/filtering/validation (`stock[size]`), nối Widget Chat → *"Phối cả set này"* → Fitting Room → Cart, viết/chạy test Catalog & Cart, tổng hợp **Báo cáo tiến độ 1–2 trang**, ghép **Slide 7–10 trang** & **README** | • `backend/src/routes/catalog-cart.routes.mjs` & `Shop.jsx`, `Chat.jsx`<br>• `docs/api/02-catalog-cart.json` có ví dụ request/response<br>• Test Catalog/Cart (happy path + `422` vượt tồn kho)<br>• File Báo cáo tiến độ 1–2 trang, Slide 7–10 trang, `README.md` hoàn chỉnh |
 | **Hoàng Lâm Tùng** | AI Stylist, Layering & Dataset 24 SP (`03-stylist-chat.json`) | Hoàn thiện `validateAndOrderOutfit` (giải quyết xung đột slot & phân tầng layer), concurrency/fallback (`chatBusy` `409`, `llm.mjs` ↔ `rules.mjs`), test 20 kịch bản Stylist & API `validate-outfit`/`chat`, phân tích pattern & thuật toán Layering | • `backend/src/routes/stylist.routes.mjs`, `rules.mjs`, `llm.mjs`, `data/catalog.mjs`<br>• `docs/api/03-stylist-chat.json` có ví dụ request/response<br>• Báo cáo 20 kịch bản test Stylist + unit/API test `validate-outfit`<br>• Mục Thuật toán Layering & Dataset 24 SP trong Slide/Báo cáo |
-| **Nguyễn Phúc Thành** | Media, Async Try-On Jobs & Fitting Room (`04-media-tryon-jobs.json`) | Hoàn thiện luồng Fitting Room 3 cột (`Fitting.jsx`), Camera Guide + Countdown 3s/5s, Before/After `clip-path`, nối Lưu & Lịch sử (`?look=<jobId>`) + Thêm cả bộ vào giỏ, viết API test `/api/media`, `/api/try-ons`, `/api/jobs/:id`, chuẩn bị **môi trường & kịch bản demo dự phòng** | • `backend/src/routes/media-jobs.routes.mjs` & `Fitting.jsx`<br>• `docs/api/04-media-tryon-jobs.json` có ví dụ request/response<br>• API test Media/Jobs/Try-ons (happy path + `404`/`413`/`429`)<br>• Kịch bản demo use case hoàn chỉnh + video/dữ liệu mẫu dự phòng |
-| **An Đức Minh Trí** | AI Vision Microservice & LoRA (`05-ai-vision.json`) | Hoàn thiện Bước 1 (`validate-and-matting`: YOLOv8-Pose + BiRefNet nền `#FFFFFF`) & Bước 2 (`try-on`: CatVTON/LoRA + fallback + `warnings`), nối Gateway Proxy + Cache, viết API test AI Vision, tổng hợp **Loss Curve / SSIM / CLIP Score** | • `ai-service/app.py`, `backend/src/routes/ai-vision.routes.mjs`, `fashion_lora.safetensors`<br>• `docs/api/05-ai-vision.json` có ví dụ request/response<br>• API test `/api/ai/validate-and-matting` & `/api/ai/try-on` (hit cache + lỗi `400`)<br>• Đồ thị Loss Curve, bảng SSIM/CLIP Score cho Slide & Báo cáo |
+| **An Đức Minh Thành** | Media, Async Try-On Jobs & Fitting Room (`04-media-tryon-jobs.json`) | Hoàn thiện luồng Fitting Room 3 cột (`Fitting.jsx`), Camera Guide + Countdown 3s/5s, Before/After `clip-path`, nối Lưu & Lịch sử (`?look=<jobId>`) + Thêm cả bộ vào giỏ, viết API test `/api/media`, `/api/try-ons`, `/api/jobs/:id`, chuẩn bị **môi trường & kịch bản demo dự phòng** | • `backend/src/routes/media-jobs.routes.mjs` & `Fitting.jsx`<br>• `docs/api/04-media-tryon-jobs.json` có ví dụ request/response<br>• API test Media/Jobs/Try-ons (happy path + `404`/`413`/`429`)<br>• Kịch bản demo use case hoàn chỉnh + video/dữ liệu mẫu dự phòng |
+| **Nguyễn Phúc Trí** | AI Vision Microservice & LoRA (`05-ai-vision.json`) | Hoàn thiện Bước 1 (`validate-and-matting`: YOLOv8-Pose + BiRefNet nền `#FFFFFF`) & Bước 2 (`try-on`: CatVTON/LoRA + fallback + `warnings`), nối Gateway Proxy + Cache, viết API test AI Vision, tổng hợp **Loss Curve / SSIM / CLIP Score** | • `ai-service/app.py`, `backend/src/routes/ai-vision.routes.mjs`, `fashion_lora.safetensors`<br>• `docs/api/05-ai-vision.json` có ví dụ request/response<br>• API test `/api/ai/validate-and-matting` & `/api/ai/try-on` (hit cache + lỗi `400`)<br>• Đồ thị Loss Curve, bảng SSIM/CLIP Score cho Slide & Báo cáo |
 
 ---
 
@@ -52,7 +52,7 @@
   * Cập nhật `docs/api/03-stylist-chat.json` khớp implementation, kèm ví dụ request/response (cả trường hợp có xung đột slot và trả `notifications`).
   * Chạy 20 kịch bản kiểm thử tư vấn tiếng Việt và viết unit/API test cho `validate-outfit` và `chat` (happy path, `409`, `422`), tổng hợp số lượng test cases & danh sách lỗi đã sửa.
 
-### 2.4. Nguyễn Phúc Thành — Media, Async Try-On Jobs, Phòng Phối Đồ & Kịch bản Demo
+### 2.4. An Đức Minh Thành — Media, Async Try-On Jobs, Phòng Phối Đồ & Kịch bản Demo
 * **Hoàn thiện chức năng & API Design Pattern (Mục A.1, A.2):**
   * Rà soát `backend/src/routes/media-jobs.routes.mjs`: upload/stream/delete ảnh theo `owner`, cơ chế **Asynchronous Request-Reply (`202 Accepted` + Polling `GET /api/jobs/:id`)**, lưu lịch sử và gia hạn TTL (`PATCH /api/try-ons/:id`).
   * Đảm bảo giao diện `frontend/src/features/fitting-room/Fitting.jsx` chạy mượt: Camera Silhouette Guide + đếm ngược 3s/5s, thanh kéo Before/After `clip-path`, nhận `?items=...` từ Chatbot, mở lại lịch sử `?look=<jobId>`, và nút *"Thêm cả bộ vào giỏ"*.
@@ -62,7 +62,7 @@
   * Viết và chạy API test cho `/api/media`, `/api/avatars`, `/api/try-ons`, `/api/jobs/:id` (happy path + lỗi `404`, `413` quá dung lượng, `429`).
   * Chuẩn bị **kịch bản demo 1 use case hoàn chỉnh** (Shop/Chat → Camera/Upload → Bước 1 tách nền → Bước 2 Try-On → Before/After → Lưu & Thêm giỏ hàng), dữ liệu mẫu khôi phục nhanh và **video/phương án demo dự phòng** nếu mạng hoặc GPU gặp sự cố.
 
-### 2.5. An Đức Minh Trí — AI Vision Microservice, Gateway Proxy & Đánh giá Học thuật
+### 2.5. Nguyễn Phúc Trí — AI Vision Microservice, Gateway Proxy & Đánh giá Học thuật
 * **Hoàn thiện chức năng & Xử lý lỗi (Mục A.1, A.2):**
   * Rà soát `ai-service/app.py` và `backend/src/routes/ai-vision.routes.mjs`:
     * Bước 1 (`POST /api/ai/validate-and-matting`): kiểm tra kích thước, độ nét, độ sáng, YOLOv8-Pose đúng 1 người + rõ mặt, phân loại 3 framing (`full_body`, `half_body`, `portrait_upper`), BiRefNet/Rembg tách nền `#FFFFFF` (`768×1024`).
@@ -90,7 +90,7 @@
 ### 3.2. Kịch bản Demo & Vấn đáp trên lớp (Mục C)
 1. **Demo Use Case hoàn chỉnh:** Shop → Chatbot (*"Phối cả set này"*) → Fitting Room (Upload/Camera) → Bước 1 (Validate & Tách nền `#FFFFFF`) → Bước 2 (Try-On đa lớp + Before/After) → Lưu kết quả / Thêm cả bộ vào giỏ.
 2. **Demo Swagger UI (`/api/docs`) + DB thật song song:** Gọi live các API trên Swagger UI (`Try it out`, giữ cookie qua `withCredentials: true`) kết hợp mở **Supabase Table Editor** (hoặc DBeaver) để chứng minh dữ liệu được ghi/cập nhật thật trong PostgreSQL.
-3. **Minh họa API Design Pattern thực tế:** Chỉ trực tiếp trong code/OpenAPI (`202 Accepted` Async Job Polling của Thành + Strategy/Fallback LLM↔Rules của Tùng + Gateway Cache/ErrorResponse của Lợi).
+3. **Minh họa API Design Pattern thực tế:** Chỉ trực tiếp trong code/OpenAPI (`202 Accepted` Async Job Polling của Trí + Strategy/Fallback LLM↔Rules của Tùng + Gateway Cache/ErrorResponse của Lợi).
 4. **Thực hiện request thành công & request lỗi:** Demo `200/201/202` và các case lỗi điển hình (`400` ảnh nhiều người/thiếu mặt, `401/403` auth/RBAC, `422` validation/vượt tồn kho).
 5. **Chạy một phần automated test suite:** Chạy trực tiếp lệnh `npm.cmd test` trên terminal để chứng minh kết quả thật.
 6. **Chuẩn bị vấn đáp cá nhân:** Cả 5 thành viên nắm rõ endpoint, schema và code phần mình phụ trách để sẵn sàng khi giảng viên chỉ định ngẫu nhiên 1 endpoint phân tích và thử trực tiếp.

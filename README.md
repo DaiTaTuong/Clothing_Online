@@ -29,8 +29,8 @@ Mở **http://127.0.0.1:5173** (Giao diện web) và **http://127.0.0.1:5173/api
 - **Doãn Duy Lợi:** API Gateway, SQLite Store, Auth/Session, Swagger UI, `01-identity-profile.json`
 - **Nguyễn Xuân Tường:** Catalog, Search, Cart & Shop UI, `02-catalog-cart.json`
 - **Hoàng Lâm Tùng:** AI Stylist (Rules/LLM), Layering & Conflict Resolution, `03-stylist-chat.json`
-- **Nguyễn Phúc Thành:** Media TTL, Async Try-On Jobs & Fitting Room UI, `04-media-tryon-jobs.json`
-- **An Đức Minh Trí:** AI Vision 2 bước, Cache Hash SHA-256 & FastAPI Microservice, `05-ai-vision.json`
+- **An Đức Minh Trí:** Media TTL, Async Try-On Jobs & Fitting Room UI, `04-media-tryon-jobs.json`
+- **Nguyễn Phúc Thành:** AI Vision 2 bước, Cache Hash SHA-256 & FastAPI Microservice, `05-ai-vision.json`
 
 Mở biểu tượng tài khoản và chọn **Vào bằng tài khoản quản trị demo**. Có thể đăng nhập thủ công bằng `studio@forme.demo` / `FormeStudio2026!`. Tài khoản có quyền cao nhất trong ứng dụng demo và vào được bảng tổng quan. Mỗi thành viên cũng có thể đăng ký tài khoản riêng để thử lưu và khôi phục dữ liệu. Khi đưa lên máy chủ chia sẻ, đặt `DEMO_ADMIN=0`, bật HTTPS và cấu hình `COOKIE_SECURE=1` cùng `PUBLIC_ORIGIN`.
 
