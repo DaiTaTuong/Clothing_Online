@@ -69,7 +69,7 @@ function normalizeItems(items) {
 }
 
 /**
- * Service 05: AI Vision Microservice Gateway & 2-Stage Pipeline (An Đức Minh Trí)
+ * Service 05: AI Vision Microservice Gateway & 2-Stage Pipeline (Nguyễn Phúc Thành)
  * Hỗ trợ linh hoạt: Toàn thân (full_body), Nửa người (half_body) và Cận mặt & vai (portrait_upper).
  */
 export async function handleAiVisionRoutes(ctx) {

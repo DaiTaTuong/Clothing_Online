@@ -232,7 +232,7 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(missingConv.data.code, 'NOT_FOUND');
   });
 
-  await t.test('Service 04 & 05 (Thanh + Tri): AI 2-Stage Pipeline (Full/Half/Portrait), Cache Hit & Saved History', async () => {
+  await t.test('Service 04 & 05 (Tri + Thanh): AI 2-Stage Pipeline (Full/Half/Portrait), Cache Hit & Saved History', async () => {
     const client = createClient();
 
     // Extreme panorama / tiny image should be rejected by Step 1

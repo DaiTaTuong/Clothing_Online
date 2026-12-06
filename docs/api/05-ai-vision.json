@@ -3,7 +3,7 @@
   "info": {
     "title": "05 - AI Vision Microservice & Gateway Proxy API",
     "version": "2.0.0",
-    "description": "Phụ trách: An Đức Minh Trí — Hợp đồng REST giữa Node API Gateway và FastAPI AI Microservice (ai-service/app.py) cho quy trình 2 bước: (1) Kiểm tra toàn thân YOLOv8-Pose & tách nền #FFFFFF, (2) Phối đồ Virtual Try-On phân tầng + Cache + Lưu lịch sử."
+    "description": "Phụ trách: Nguyễn Phúc Thành — Hợp đồng REST giữa Node API Gateway và FastAPI AI Microservice (ai-service/app.py) cho quy trình 2 bước: (1) Kiểm tra toàn thân YOLOv8-Pose & tách nền #FFFFFF, (2) Phối đồ Virtual Try-On phân tầng + Cache + Lưu lịch sử."
   },
   "tags": [
     { "name": "AI Vision Pipeline", "description": "Kiểm tra ảnh toàn thân, tách nền trắng và phối đồ AI 2 bước" }

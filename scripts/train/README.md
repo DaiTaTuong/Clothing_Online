@@ -1,6 +1,6 @@
-# 🧠 Hướng dẫn Huấn luyện LoRA (Dành riêng cho An Đức Minh Trí)
+# 🧠 Hướng dẫn Huấn luyện LoRA (Dành riêng cho Nguyễn Phúc Thành)
 
-Tài liệu hướng dẫn thành viên **An Đức Minh Trí** thực hiện huấn luyện thích nghi LoRA (Low-Rank Adaptation) trên máy tính có GPU NVIDIA hoặc Google Colab.
+Tài liệu hướng dẫn thành viên **Nguyễn Phúc Thành** thực hiện huấn luyện thích nghi LoRA (Low-Rank Adaptation) trên máy tính có GPU NVIDIA hoặc Google Colab.
 
 ---
 
