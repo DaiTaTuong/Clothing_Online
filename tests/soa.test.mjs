@@ -16,7 +16,7 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
   t.after(async () => {
     if (prevAiUrl !== undefined) process.env.AI_SERVICE_URL = prevAiUrl;
     await new Promise(resolve => server.close(resolve));
-    store.db.close();
+    await store.close();
   });
 
   const origin = 'http://127.0.0.1:' + server.address().port;
@@ -77,7 +77,7 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(badLogin.status, 401);
     assert.equal(badLogin.data.code, 'INVALID_LOGIN');
 
-    const tables = store.all("SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name);
+    const tables = (await store.all("SELECT name FROM sqlite_master WHERE type='table'")).map(r => r.name);
     for (const table of ['accounts', 'sessions', 'states', 'media', 'jobs', 'usage']) {
       assert.ok(tables.includes(table));
     }

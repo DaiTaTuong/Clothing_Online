@@ -59,7 +59,7 @@ export async function handleStylistRoutes(ctx) {
   const { get } = store;
 
   if (p.startsWith('/api/conversations/') && m === 'GET') {
-    const current = state();
+    const current = await state();
     if (current.conversationId !== p.split('/').at(-1)) throw fail(404, 'NOT_FOUND', 'Không tìm thấy hội thoại.');
     json(res, { conversationId: current.conversationId, messages: current.messages });
     return true;
@@ -86,7 +86,7 @@ export async function handleStylistRoutes(ctx) {
     rate('chat:' + s.owner, 20, 60000);
     chatBusy.add(s.owner);
     try {
-      const current = state();
+      const current = await state();
       const product = byId.get(d.productId);
       const reply = answer(message, current.profile, product, current.messages);
       const text = await narrate({
@@ -97,10 +97,10 @@ export async function handleStylistRoutes(ctx) {
         page: d.page === 'fitting' ? 'fitting' : 'shop',
         current: product,
       });
-      if (!get('SELECT token FROM sessions WHERE token=?', digest(s.token))) {
+      if (!(await get('SELECT token FROM sessions WHERE token=?', digest(s.token)))) {
         throw fail(409, 'SESSION_CHANGED', 'Phiên đã thay đổi.');
       }
-      const latest = state(), stamp = new Date().toISOString();
+      const latest = await state(), stamp = new Date().toISOString();
       latest.messages = [
         ...latest.messages,
         { id: uuid(), role: 'user', text: message, createdAt: stamp },
@@ -112,7 +112,7 @@ export async function handleStylistRoutes(ctx) {
           createdAt: stamp,
         },
       ].slice(-40);
-      store.put(s.owner, latest);
+      await store.put(s.owner, latest);
       json(res, { conversationId: latest.conversationId, messages: latest.messages });
       return true;
     } finally {
