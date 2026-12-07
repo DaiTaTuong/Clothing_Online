@@ -1255,6 +1255,7 @@
                   "preferredFraming": {
                     "type": "string",
                     "enum": [
+                      "auto",
                       "full_body",
                       "half_body",
                       "portrait_upper"
@@ -1262,13 +1263,17 @@
                     "description": "Chế độ khung hình người dùng chọn (bỏ trống để AI tự phân loại)"
                   }
                 }
+              },
+              "example": {
+                "image": "data:image/png;base64,<base64 ảnh PNG/JPEG/WebP>",
+                "preferredFraming": "auto"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Ảnh đạt chuẩn có khuôn mặt rõ và đã tách nền trắng #FFFFFF (768x1024)",
+            "description": "Chuẩn hóa 768×1024. Xem engine/validationVerified/warnings để phân biệt AI xác thực và demo Sharp.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1302,8 +1307,7 @@
                       },
                       "example": [
                         "top",
-                        "outer",
-                        "dress"
+                        "outer"
                       ]
                     },
                     "engine": {
@@ -1312,8 +1316,32 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "validationVerified": {
+                      "type": "boolean",
+                      "description": "true khi AI Service kiểm tra người/mặt; false ở chế độ demo Sharp"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   }
+                },
+                "example": {
+                  "success": true,
+                  "image": "data:image/png;base64,<PNG 768x1024>",
+                  "framing": "half_body",
+                  "framingLabel": "Nửa người",
+                  "supportedSlots": [
+                    "top",
+                    "outer"
+                  ],
+                  "validationVerified": true,
+                  "warnings": [],
+                  "engine": "yolov8-pose+rembg:birefnet-general",
+                  "message": "Đã kiểm tra và tách nền trắng."
                 }
               }
             }
@@ -1324,16 +1352,57 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "multiplePeople": {
+                    "value": {
+                      "code": "AI_VALIDATION_ERROR",
+                      "message": "Ảnh có nhiều hơn 1 người. Vui lòng chỉ chụp một mình bạn.",
+                      "requestId": "demo-request-id"
+                    }
+                  },
+                  "missingFace": {
+                    "value": {
+                      "code": "AI_VALIDATION_ERROR",
+                      "message": "Chưa nhận diện rõ khuôn mặt. Vui lòng quay mặt về phía máy ảnh và đủ sáng.",
+                      "requestId": "demo-request-id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload JSON vượt 15.000.000 bytes (BODY_LIMIT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "429": {
-            "description": "Vượt giới hạn gọi AI (RATE_LIMIT)",
+            "description": "Vượt giới hạn 25 request AI/phút/owner (RATE_LIMIT)",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AI Service đã cấu hình nhưng không kết nối được / timeout 25s / lỗi nội bộ (AI_UNAVAILABLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "code": "AI_UNAVAILABLE",
+                  "message": "Dịch vụ kiểm tra ảnh chưa sẵn sàng. Vui lòng thử lại.",
+                  "requestId": "demo-request-id"
                 }
               }
             }
@@ -1435,6 +1504,20 @@
                     }
                   }
                 }
+              },
+              "example": {
+                "personImage": "data:image/png;base64,<ảnh từ bước 1>",
+                "framing": "half_body",
+                "method": "lora",
+                "items": [
+                  {
+                    "id": "rose-knit"
+                  },
+                  {
+                    "id": "navy-blazer"
+                  }
+                ],
+                "forceRefresh": false
               }
             }
           }
@@ -1488,12 +1571,82 @@
                       "type": "string"
                     }
                   }
+                },
+                "examples": {
+                  "first": {
+                    "summary": "Lần đầu (engine phụ thuộc môi trường)",
+                    "value": {
+                      "success": true,
+                      "cached": false,
+                      "framing": "half_body",
+                      "warnings": [
+                        "Chưa nạp trọng số LoRA. Đang dùng mô hình nền hoặc ghép ảnh 2D dự phòng."
+                      ],
+                      "jobId": "550e8400-e29b-41d4-a716-446655440000",
+                      "imageUrl": "/api/media/550e8400-e29b-41d4-a716-446655440001",
+                      "image": "data:image/png;base64,<PNG>",
+                      "engine": "pose-face-guided-2d",
+                      "message": "Phối đồ AI hoàn tất."
+                    }
+                  },
+                  "cache": {
+                    "summary": "Gọi lại cùng cookie/payload, cached=true",
+                    "value": {
+                      "success": true,
+                      "cached": true,
+                      "framing": "half_body",
+                      "warnings": [
+                        "Chưa nạp trọng số LoRA. Đang dùng mô hình nền hoặc ghép ảnh 2D dự phòng."
+                      ],
+                      "jobId": "550e8400-e29b-41d4-a716-446655440000",
+                      "imageUrl": "/api/media/550e8400-e29b-41d4-a716-446655440001",
+                      "image": "data:image/png;base64,<PNG>",
+                      "engine": "pose-face-guided-2d",
+                      "message": "Lấy kết quả phối đồ tức thì từ bộ nhớ đệm."
+                    }
+                  }
                 }
               }
             }
           },
           "400": {
-            "description": "Thiếu ảnh người mẫu hoặc danh sách đồ (INVALID_TRYON)",
+            "description": "Ảnh hỏng / thiếu mặt / nhiều người / item hoặc đường dẫn không hợp lệ (INVALID_IMAGE / INVALID_TRYON / AI_VALIDATION_ERROR)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "multiplePeople": {
+                    "value": {
+                      "code": "AI_VALIDATION_ERROR",
+                      "message": "Ảnh có nhiều hơn 1 người. Vui lòng chỉ chụp một mình bạn.",
+                      "requestId": "demo-request-id"
+                    }
+                  },
+                  "missingFace": {
+                    "value": {
+                      "code": "AI_VALIDATION_ERROR",
+                      "message": "Chưa nhận diện rõ khuôn mặt. Vui lòng quay mặt về phía máy ảnh và đủ sáng.",
+                      "requestId": "demo-request-id"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload JSON vượt 15.000.000 bytes (BODY_LIMIT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn 25 request AI/phút/owner (RATE_LIMIT)",
             "content": {
               "application/json": {
                 "schema": {
