@@ -56,7 +56,10 @@ async function body(req, limit = 32768) {
   }
 }
 
-export async function createApp({ file = process.env.DATABASE_URL || resolve(root, '.runtime', 'forme.sqlite'), dev = false, demo = process.env.DEMO_ADMIN !== '0' } = {}) {
+export async function createApp({ file = process.env.DATABASE_URL, dev = false, demo = process.env.DEMO_ADMIN !== '0' } = {}) {
+  if (!file) {
+    throw new Error('Thiếu DATABASE_URL (Supabase PostgreSQL) trong file .env.');
+  }
   const store = await createStore(file);
   const jobs = await createJobs(store);
   const { get, run } = store;
@@ -274,7 +277,7 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   const host = process.env.HOST || '127.0.0.1';
   const { server, store } = await createApp({
     dev: args.includes('--dev'),
-    file: process.env.DATABASE_URL || process.env.DATABASE_PATH || undefined,
+    file: process.env.DATABASE_URL,
   });
   server.listen(port, host, () => console.log(`FORME Studio (${store.kind}): http://${host}:${server.address().port}`));
 }

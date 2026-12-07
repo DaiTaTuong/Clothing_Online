@@ -3,7 +3,7 @@
   "info": {
     "title": "05 - AI Vision Microservice & Gateway Proxy API",
     "version": "2.0.0",
-    "description": "Phụ trách: An Đức Minh Trí — Hợp đồng REST giữa Node API Gateway và FastAPI AI Microservice (ai-service/app.py) cho quy trình 2 bước: (1) Kiểm tra toàn thân YOLOv8-Pose & tách nền #FFFFFF, (2) Phối đồ Virtual Try-On phân tầng + Cache + Lưu lịch sử."
+    "description": "Phụ trách: An Đức Minh Trí — Hợp đồng REST giữa Node API Gateway và FastAPI AI Microservice (ai-service/app.py) cho quy trình 2 bước: (1) Kiểm tra toàn thân YOLOv8-Pose & tách nền #FFFFFF, (2) Phối đồ Virtual Try-On (HR-VITON / VITON-HD + Dress Code) + Cache + Lưu lịch sử."
   },
   "tags": [
     { "name": "AI Vision Pipeline", "description": "Kiểm tra ảnh toàn thân, tách nền trắng và phối đồ AI 2 bước" }
@@ -26,6 +26,11 @@
                     "type": "string",
                     "enum": ["full_body", "half_body", "portrait_upper"],
                     "description": "Chế độ khung hình người dùng chọn (bỏ trống để AI tự phân loại)"
+                  },
+                  "keepBackground": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "true: giữ nguyên nền gốc (chỉ kiểm tra & chuẩn hóa 768x1024); false: tách nền trắng #FFFFFF"
                   }
                 }
               }
@@ -34,17 +39,18 @@
         },
         "responses": {
           "200": {
-            "description": "Ảnh đạt chuẩn có khuôn mặt rõ và đã tách nền trắng #FFFFFF (768x1024)",
+            "description": "Ảnh đạt chuẩn có khuôn mặt rõ (giữ nền gốc hoặc tách nền trắng #FFFFFF, 768x1024)",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "success": { "type": "boolean", "example": true },
-                    "image": { "type": "string", "description": "Ảnh PNG nền trắng Data URI base64" },
+                    "image": { "type": "string", "description": "Ảnh PNG Data URI base64" },
                     "framing": { "type": "string", "enum": ["full_body", "half_body", "portrait_upper"], "example": "half_body" },
                     "framingLabel": { "type": "string", "example": "Nửa người" },
                     "supportedSlots": { "type": "array", "items": { "type": "string" }, "example": ["top", "outer", "dress"] },
+                    "keepBackground": { "type": "boolean", "example": false },
                     "engine": { "type": "string", "example": "yolov8-pose+rembg:birefnet-general" },
                     "message": { "type": "string" }
                   }
