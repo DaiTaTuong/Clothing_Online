@@ -93,6 +93,20 @@ const PG_SCHEMA = `
     date TEXT PRIMARY KEY,
     count INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY,
+    owner TEXT NOT NULL,
+    items TEXT NOT NULL,
+    shipping_info TEXT NOT NULL,
+    payment_method TEXT NOT NULL,
+    subtotal INTEGER NOT NULL,
+    discount INTEGER NOT NULL DEFAULT 0,
+    total INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    try_on_job_id TEXT,
+    created BIGINT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS orders_owner ON orders(owner, created);
 `;
 
 const SQLITE_SCHEMA = `
@@ -105,6 +119,8 @@ const SQLITE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY,owner TEXT NOT NULL,type TEXT NOT NULL,cache_key TEXT NOT NULL,status TEXT NOT NULL,payload TEXT NOT NULL,created INTEGER NOT NULL,expires INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS jobs_cache ON jobs(owner,type,cache_key,created);
   CREATE TABLE IF NOT EXISTS usage (date TEXT PRIMARY KEY,count INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY,owner TEXT NOT NULL,items TEXT NOT NULL,shipping_info TEXT NOT NULL,payment_method TEXT NOT NULL,subtotal INTEGER NOT NULL,discount INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL,status TEXT NOT NULL,try_on_job_id TEXT,created INTEGER NOT NULL);
+  CREATE INDEX IF NOT EXISTS orders_owner ON orders(owner,created);
 `;
 
 function buildHelpers({ get, all, run, txn, close, kind, db }) {
@@ -130,7 +146,58 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run('DELETE FROM media WHERE expires<=?', ts);
       await run('DELETE FROM jobs WHERE expires<=?', ts);
     });
-  return { kind, db, get, all, run, txn, state, put, sweep, close };
+  const createOrder = (owner, { items, shippingInfo, paymentMethod, subtotal, discount = 0, total, tryOnJobId = null, clearCart = true }) =>
+    txn(async () => {
+      const id = uuid();
+      const created = now();
+      await run(
+        'INSERT INTO orders (id, owner, items, shipping_info, payment_method, subtotal, discount, total, status, try_on_job_id, created) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        id,
+        owner,
+        JSON.stringify(items),
+        JSON.stringify(shippingInfo),
+        paymentMethod,
+        subtotal,
+        discount,
+        total,
+        'confirmed',
+        tryOnJobId,
+        created
+      );
+      if (clearCart) {
+        const current = await state(owner);
+        await put(owner, { ...current, cart: [] });
+      }
+      return {
+        orderId: id,
+        owner,
+        items,
+        shippingInfo,
+        paymentMethod,
+        subtotal,
+        discount,
+        total,
+        status: 'confirmed',
+        tryOnJobId,
+        createdAt: new Date(created).toISOString(),
+      };
+    });
+  const listOrders = async owner => {
+    const rows = await all('SELECT * FROM orders WHERE owner=? ORDER BY created DESC LIMIT 50', owner);
+    return rows.map(r => ({
+      orderId: r.id,
+      items: JSON.parse(r.items),
+      shippingInfo: JSON.parse(r.shipping_info),
+      paymentMethod: r.payment_method,
+      subtotal: Number(r.subtotal),
+      discount: Number(r.discount),
+      total: Number(r.total),
+      status: r.status,
+      tryOnJobId: r.try_on_job_id || null,
+      createdAt: new Date(Number(r.created)).toISOString(),
+    }));
+  };
+  return { kind, db, get, all, run, txn, state, put, sweep, createOrder, listOrders, close };
 }
 
 export async function createStore(target) {

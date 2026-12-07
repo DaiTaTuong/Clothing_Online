@@ -109,6 +109,7 @@ export async function handleAiVisionRoutes(ctx) {
     const data = await body(req, 15_000_000);
     const rawImage = data.image;
     const preferredFraming = Object.hasOwn(FRAMING_META, data.preferredFraming) ? data.preferredFraming : null;
+    const keepBackground = data.keepBackground === true;
     if (!rawImage || typeof rawImage !== 'string') throw fail(400, 'INVALID_IMAGE', 'Thiếu dữ liệu ảnh người dùng.');
     const imgBuffer = await checkImage(rawImage);
 
@@ -117,7 +118,7 @@ export async function handleAiVisionRoutes(ctx) {
         const aiRes = await fetch(`${process.env.AI_SERVICE_URL.replace(/\/$/, '')}/api/ai/validate-and-matting`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: rawImage, preferred_framing: preferredFraming }),
+          body: JSON.stringify({ image: rawImage, preferred_framing: preferredFraming, keep_background: keepBackground }),
           signal: AbortSignal.timeout(25000),
         });
         const result = await aiRes.json();
@@ -168,10 +169,13 @@ export async function handleAiVisionRoutes(ctx) {
         framing,
         framingLabel: framingInfo.label,
         supportedSlots: framingInfo.supportedSlots,
-        engine: 'gateway-sharp-fallback',
+        keepBackground,
+        engine: keepBackground ? 'gateway-sharp-keep-bg' : 'gateway-sharp-fallback',
         validationVerified: false,
         warnings: ['Chế độ demo: chỉ chuẩn hóa kích thước và nền ảnh; chưa kiểm tra người/khuôn mặt hoặc tách nền AI.'],
-        message: `Đã chuẩn hóa ảnh demo (${framingInfo.label}) về 768×1024.`,
+        message: keepBackground
+          ? `Đã chuẩn hóa ảnh demo (${framingInfo.label}) về 768×1024, giữ nguyên nền gốc.`
+          : `Đã chuẩn hóa ảnh demo (${framingInfo.label}) về 768×1024.`,
       });
       return true;
     } catch (err) {

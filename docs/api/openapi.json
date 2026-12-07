@@ -1237,7 +1237,7 @@
         "tags": [
           "AI Vision Pipeline"
         ],
-        "summary": "Bước 1: Kiểm tra ảnh có khuôn mặt (toàn thân, nửa người hoặc cận mặt & vai), phân loại framing và tách nền trắng thuần #FFFFFF",
+        "summary": "Bước 1: Kiểm tra ảnh có khuôn mặt, phân loại framing, giữ nền gốc hoặc tách nền trắng #FFFFFF",
         "requestBody": {
           "required": true,
           "content": {
@@ -1261,19 +1261,25 @@
                       "portrait_upper"
                     ],
                     "description": "Chế độ khung hình người dùng chọn (bỏ trống để AI tự phân loại)"
+                  },
+                  "keepBackground": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "true: giữ nguyên nền gốc (chỉ kiểm tra & chuẩn hóa 768x1024); false: tách nền trắng #FFFFFF"
                   }
                 }
               },
               "example": {
                 "image": "data:image/png;base64,<base64 ảnh PNG/JPEG/WebP>",
-                "preferredFraming": "auto"
+                "preferredFraming": "auto",
+                "keepBackground": false
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Chuẩn hóa 768×1024. Xem engine/validationVerified/warnings để phân biệt AI xác thực và demo Sharp.",
+            "description": "Chuẩn hóa 768×1024, giữ nền gốc khi keepBackground=true hoặc tách nền trắng. Xem engine/validationVerified/warnings để phân biệt AI xác thực và demo Sharp.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1285,7 +1291,7 @@
                     },
                     "image": {
                       "type": "string",
-                      "description": "Ảnh PNG nền trắng Data URI base64"
+                      "description": "Ảnh PNG Data URI base64, giữ nền gốc hoặc nền trắng theo keepBackground"
                     },
                     "framing": {
                       "type": "string",
@@ -1309,6 +1315,10 @@
                         "top",
                         "outer"
                       ]
+                    },
+                    "keepBackground": {
+                      "type": "boolean",
+                      "example": false
                     },
                     "engine": {
                       "type": "string",
@@ -1338,6 +1348,7 @@
                     "top",
                     "outer"
                   ],
+                  "keepBackground": false,
                   "validationVerified": true,
                   "warnings": [],
                   "engine": "yolov8-pose+rembg:birefnet-general",

@@ -74,6 +74,27 @@ class VisionTests(unittest.TestCase):
             res = self.client.post('/api/ai/validate-and-matting', json={'image': self.encoded, 'preferred_framing': 'full_body'})
             self.assertEqual(res.json()['framing'], 'portrait_upper')
 
+    def test_keep_background_skips_matting_and_preserves_pixels(self):
+        anchors = {'kp': {}, 'faces': [], 'engine': 'mock'}
+        with patch.object(vision, 'analyze_person_and_framing', return_value=('half_body', anchors, None)), patch.object(vision, 'extract_person_to_white_bg') as matting:
+            res = self.client.post('/api/ai/validate-and-matting', json={'image': self.encoded, 'keep_background': True})
+            self.assertEqual(res.status_code, 200, res.text)
+            result = res.json()
+            self.assertTrue(result['keepBackground'])
+            self.assertTrue(result['validationVerified'])
+            self.assertEqual(result['engine'], 'mock+keep-bg')
+            self.assertEqual(result['warnings'], [])
+            matting.assert_not_called()
+            expected = vision.ImageOps.pad(self.image, (768, 1024), method=Image.Resampling.LANCZOS, color=(255, 255, 255), centering=(0.5, 1.0))
+            np.testing.assert_array_equal(np.array(vision.b64_to_pil(result['image'])), np.array(expected))
+
+    def test_keep_background_still_rejects_missing_face(self):
+        with patch.object(vision, 'analyze_person_and_framing', return_value=(None, None, 'Chưa nhận diện rõ khuôn mặt.')), patch.object(vision, 'extract_person_to_white_bg') as matting:
+            res = self.client.post('/api/ai/validate-and-matting', json={'image': self.encoded, 'keep_background': True})
+            self.assertEqual(res.status_code, 400)
+            self.assertIn('khuôn mặt', res.json()['detail'])
+            matting.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

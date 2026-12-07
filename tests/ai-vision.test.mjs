@@ -52,6 +52,19 @@ test('Tuần 14 — Thành: AI Vision gateway contract and cache', async t => {
     assert.equal(res.status, 200);
     assert.equal(res.data.validationVerified, true);
     assert.equal(received.preferred_framing, 'half_body');
+    assert.equal(received.keep_background, false);
+  });
+  await t.test('proxy forwards keepBackground without bypassing image validation', async () => {
+    upstreamResult = { success: true, image, framing: 'half_body', keepBackground: true, validationVerified: true, engine: 'yolov8-pose+keep-bg', warnings: [] };
+    const res = await client()(validate, { image, keepBackground: true });
+    assert.equal(received.keep_background, true);
+    assert.equal(res.data.keepBackground, true);
+    assert.equal(res.data.validationVerified, true);
+    upstreamStatus = 400;
+    upstreamResult = { detail: 'Chưa nhận diện rõ khuôn mặt.' };
+    const bad = await client()(validate, { image, keepBackground: true });
+    assert.equal(bad.status, 400);
+    assert.equal(bad.data.code, 'AI_VALIDATION_ERROR');
   });
   for (const message of ['Ảnh có nhiều hơn 1 người.', 'Chưa nhận diện rõ khuôn mặt.']) {
     await t.test(`preserves 400: ${message}`, async () => {
@@ -87,6 +100,23 @@ test('Tuần 14 — Thành: AI Vision gateway contract and cache', async t => {
     const meta = await sharp(Buffer.from(res.data.image.split(',')[1], 'base64')).metadata();
     assert.equal(meta.width, 768);
     assert.equal(meta.height, 1024);
+  });
+  await t.test('offline keepBackground retains pixels and stays unverified', async () => {
+    const url = process.env.AI_SERVICE_URL;
+    delete process.env.AI_SERVICE_URL;
+    try {
+      const res = await client()(validate, { image, keepBackground: true });
+      assert.equal(res.status, 200);
+      assert.equal(res.data.keepBackground, true);
+      assert.equal(res.data.engine, 'gateway-sharp-keep-bg');
+      assert.equal(res.data.validationVerified, false);
+      assert.ok(res.data.warnings.length);
+      const { data, info } = await sharp(Buffer.from(res.data.image.split(',')[1], 'base64')).raw().toBuffer({ resolveWithObject: true });
+      const center = ((Math.floor(info.height / 2) * info.width) + Math.floor(info.width / 2)) * info.channels;
+      assert.deepEqual([...data.subarray(center, center + 3)], [153, 153, 153]);
+    } finally {
+      process.env.AI_SERVICE_URL = url;
+    }
   });
   await t.test('try-on: cache hit, force refresh, image content and owner isolation', async () => {
     upstreamStatus = 200;
