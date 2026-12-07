@@ -145,6 +145,13 @@ test('Tuần 14 — Thành: AI Vision gateway contract and cache', async t => {
     const row = await store.get('SELECT payload FROM jobs WHERE id=?', res.data.jobId);
     assert.deepEqual(JSON.parse(row.payload).productIds, ['navy-blazer']);
   });
+  await t.test('catalog item slot cannot be spoofed to bypass framing', async () => {
+    const before = calls;
+    const res = await client()(tryon, { ...payload, framing: 'half_body', items: [{ id: 'olive-dress', slot: 'top', category: 'tops' }] });
+    assert.equal(res.status, 400);
+    assert.equal(res.data.code, 'INVALID_TRYON');
+    assert.equal(calls, before);
+  });
   await t.test('cache retains service framing and fallback warnings', async () => {
     upstreamResult = { success: true, image, engine: 'pose-face-guided-2d', framing: 'portrait_upper', warnings: ['Đang dùng 2D dự phòng.', 'Đã bỏ qua quần.'] };
     const request = client();

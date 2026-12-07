@@ -30,11 +30,14 @@ function normalizeItems(items) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || typeof raw.id !== 'string' || !raw.id.trim()) {
       throw fail(400, 'INVALID_TRYON', 'Mỗi trang phục cần có mã id hợp lệ.');
     }
-    const fromCatalog = raw.id ? byId.get(raw.id) : null;
-    const cut = raw.cut || fromCatalog?.cut || '';
-    const category = raw.category || fromCatalog?.category || 'tops';
-    const isOuter = cut === 'blazer' || raw.layer_level === 2 || raw.slot === 'outer';
-    const slot = raw.slot || (isOuter ? 'outer' : (category === 'bottoms' ? 'bottom' : (category === 'dresses' ? 'dress' : 'top')));
+    const fromCatalog = byId.get(raw.id) || null;
+    // Sản phẩm có trong catalog: slot/loại/kiểu cắt lấy từ catalog, không tin client
+    // (tránh khai đầm thành áo để vượt giới hạn khung nửa người).
+    const cut = fromCatalog ? fromCatalog.cut : (raw.cut || '');
+    const category = fromCatalog ? fromCatalog.category : (raw.category || 'tops');
+    const isOuter = fromCatalog ? cut === 'blazer' : (cut === 'blazer' || raw.layer_level === 2 || raw.slot === 'outer');
+    const derivedSlot = isOuter ? 'outer' : (category === 'bottoms' ? 'bottom' : (category === 'dresses' ? 'dress' : 'top'));
+    const slot = fromCatalog ? derivedSlot : (raw.slot || derivedSlot);
     if (!Object.hasOwn(SLOT_ORDER, slot)) throw fail(400, 'INVALID_TRYON', 'Vị trí trang phục không hợp lệ.');
     const entry = {
       id: raw.id || fromCatalog?.id || '',
