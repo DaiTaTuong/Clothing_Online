@@ -39,6 +39,12 @@ function normalizeItems(items) {
     const derivedSlot = isOuter ? 'outer' : (category === 'bottoms' ? 'bottom' : (category === 'dresses' ? 'dress' : 'top'));
     const slot = fromCatalog ? derivedSlot : (raw.slot || derivedSlot);
     if (!Object.hasOwn(SLOT_ORDER, slot)) throw fail(400, 'INVALID_TRYON', 'Vị trí trang phục không hợp lệ.');
+    // Ảnh trang phục: với sản phẩm catalog chỉ nhận đúng ảnh của catalog hoặc ảnh người dùng tự tải lên (data URL);
+    // không cho mượn đường dẫn ảnh của sản phẩm khác (vd. ảnh đầm dưới id áo).
+    const clientImage = raw.garmentImage || raw.garment_image || null;
+    if (fromCatalog && clientImage && !clientImage.startsWith('data:image/') && clientImage !== fromCatalog.garmentImage) {
+      throw fail(400, 'INVALID_TRYON', `Ảnh trang phục không khớp sản phẩm ${fromCatalog.name}.`);
+    }
     const entry = {
       id: raw.id || fromCatalog?.id || '',
       name: raw.name || fromCatalog?.name || '',
@@ -46,7 +52,7 @@ function normalizeItems(items) {
       cut,
       slot,
       layer_level: isOuter ? 2 : 1,
-      garmentImage: raw.garmentImage || raw.garment_image || fromCatalog?.garmentImage || null,
+      garmentImage: clientImage || fromCatalog?.garmentImage || null,
     };
 
     if (slot === 'dress') {

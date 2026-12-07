@@ -42,11 +42,25 @@ def parse_args(argv=None):
     return p.parse_args(argv)
 
 
+def index_images(folder: Path):
+    found = {}
+    for f in sorted(folder.iterdir()):
+        if f.suffix.lower() in EXTS:
+            if f.stem in found:
+                raise SystemExit(f"[!] Trùng tên ảnh '{f.stem}' trong {folder} ({found[f.stem].name}, {f.name}).")
+            found[f.stem] = f
+    return found
+
+
 def pair_images(pred_dir: Path, gt_dir: Path):
-    gt = {f.stem: f for f in gt_dir.iterdir() if f.suffix.lower() in EXTS}
-    pairs = [(f, gt[f.stem]) for f in sorted(pred_dir.iterdir()) if f.suffix.lower() in EXTS and f.stem in gt]
+    pred, gt = index_images(pred_dir), index_images(gt_dir)
+    pairs = [(pred[k], gt[k]) for k in sorted(pred) if k in gt]
     if not pairs:
         raise SystemExit(f"[!] Không có ảnh nào trùng tên giữa {pred_dir} và {gt_dir}.")
+    missing = len(gt) - len(pairs)
+    if missing:
+        # Thiếu ảnh sinh (vd. mô hình lỗi ở ảnh khó) làm chỉ số đẹp hơn thực tế
+        print(f"[!] Cảnh báo: {missing}/{len(gt)} ảnh thật không có ảnh sinh tương ứng, không được tính.")
     return pairs
 
 
@@ -66,7 +80,9 @@ def captions(pairs, meta_path):
 
 def ssim_score(pairs, size):
     from skimage.metrics import structural_similarity
-    scores = [structural_similarity(load(p, size), load(g, size), channel_axis=2, data_range=255) for p, g in pairs]
+    # Cấu hình SSIM chuẩn của Wang et al. (cửa sổ Gauss sigma 1.5), như các paper VITON
+    scores = [structural_similarity(load(p, size), load(g, size), channel_axis=2, data_range=255,
+                                    gaussian_weights=True, sigma=1.5, use_sample_covariance=False) for p, g in pairs]
     return float(np.mean(scores))
 
 
@@ -82,7 +98,7 @@ def fid_score(pairs, size, batch=16):
         chunk = pairs[i:i + batch]
         fid.update(to_tensor([load(g, size) for _, g in chunk]), real=True)
         fid.update(to_tensor([load(p, size) for p, _ in chunk]), real=False)
-    return float(fid.compute())
+    return max(0.0, float(fid.compute()))
 
 
 def clip_score(pairs, size, texts, model_name, batch=16):
@@ -107,6 +123,9 @@ def clip_score(pairs, size, texts, model_name, batch=16):
 
 
 def main(argv=None):
+    for stream in (sys.stdout, sys.stderr):  # in tiếng Việt khi chuyển hướng ra file trên Windows
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     args = parse_args(argv)
     size = tuple(int(v) for v in args.size.lower().split("x"))
     wanted = [m.strip().lower() for m in args.metrics.split(",") if m.strip()]
@@ -120,7 +139,9 @@ def main(argv=None):
     try:
         if "ssim" in wanted:
             result["ssim"] = ssim_score(pairs, size)
-        if "fid" in wanted:
+        if "fid" in wanted and len(pairs) < 2:
+            print("[!] Bỏ qua FID: cần ít nhất 2 cặp ảnh.")
+        elif "fid" in wanted:
             if len(pairs) < 50:
                 print("[!] Cảnh báo: FID với dưới 50 ảnh dao động rất lớn, chỉ nên dùng tham khảo.")
             result["fid"] = fid_score(pairs, size)

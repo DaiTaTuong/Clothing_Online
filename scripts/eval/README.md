@@ -35,5 +35,8 @@ Kết quả nằm ở `metrics.json` và bảng `metrics.md` để dán vào sli
 
 **Lưu ý khi đọc số liệu:**
 - SSIM và CLIP càng cao càng tốt; FID càng thấp càng tốt.
+- SSIM dùng cấu hình chuẩn của Wang et al. (cửa sổ Gauss, sigma 1.5) để so được với các paper VITON.
 - FID cần ít nhất khoảng 50 ảnh mới đáng tin.
+- Script cảnh báo khi có ảnh thật không có ảnh sinh; các ảnh đó không được tính nên chỉ số có thể đẹp hơn thực tế.
+- Với log TensorBoard, script đọc thư mục con chứa tệp `events.out.tfevents.*` mới nhất.
 - Nên chạy cùng lệnh cho bộ ghép 2D dự phòng để có mốc so sánh.
