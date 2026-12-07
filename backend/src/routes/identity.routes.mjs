@@ -99,14 +99,14 @@ export async function handleIdentityRoutes(ctx) {
   }
 
   if (p === '/api/session' && m === 'GET') {
-    json(res, payload(s));
+    json(res, await payload(s));
     return true;
   }
 
   if (p.startsWith('/api/auth/') && m === 'POST') {
     if (p === '/api/auth/logout') {
-      run('DELETE FROM sessions WHERE token=?', digest(s.token));
-      json(res, payload(startSession(res)));
+      await run('DELETE FROM sessions WHERE token=?', digest(s.token));
+      json(res, await payload(await startSession(res)));
       return true;
     }
     if (p !== '/api/auth/register' && p !== '/api/auth/login') {
@@ -119,31 +119,32 @@ export async function handleIdentityRoutes(ctx) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200 || password.length < 8 || password.length > 128) {
       throw fail(422, 'INVALID_LOGIN', 'Nhập email hợp lệ và mật khẩu từ 8 đến 128 ký tự.');
     }
-    let user = get('SELECT * FROM accounts WHERE email=?', email);
+    let user = await get('SELECT * FROM accounts WHERE email=?', email);
     if (p.endsWith('/register')) {
       const name = typeof data.name === 'string' ? data.name.trim() : '';
       if (name.length < 2 || name.length > 60) throw fail(422, 'INVALID_NAME', 'Tên cần từ 2 đến 60 ký tự.');
       if (user) throw fail(409, 'EMAIL_EXISTS', 'Email này đã được sử dụng.');
       user = { id: uuid(), email, name, role: 'member', password: await hashPassword(password) };
-      if (get('SELECT id FROM accounts WHERE email=?', email)) throw fail(409, 'EMAIL_EXISTS', 'Email này đã được sử dụng.');
-      run('INSERT INTO accounts VALUES (?,?,?,?,?)', user.id, email, name, user.password, user.role);
+      if (await get('SELECT id FROM accounts WHERE email=?', email)) throw fail(409, 'EMAIL_EXISTS', 'Email này đã được sử dụng.');
+      await run('INSERT INTO accounts VALUES (?,?,?,?,?)', user.id, email, name, user.password, user.role);
     } else if (!(await checkPassword(password, user?.password)) || (!demo && user?.role === 'admin')) {
       throw fail(401, 'INVALID_LOGIN', 'Email hoặc mật khẩu chưa đúng.');
     }
-    const next = startSession(res, user);
-    mergeSession(s, next);
-    run('DELETE FROM sessions WHERE token=?', digest(s.token));
-    json(res, payload(next), p.endsWith('/register') ? 201 : 200);
+    const next = await startSession(res, user);
+    await mergeSession(s, next);
+    await run('DELETE FROM sessions WHERE token=?', digest(s.token));
+    json(res, await payload(next), p.endsWith('/register') ? 201 : 200);
     return true;
   }
 
   if (p === '/api/profile' && m === 'GET') {
-    json(res, { profile: state().profile, profileVersion: state().profileVersion });
+    const current = await state();
+    json(res, { profile: current.profile, profileVersion: current.profileVersion });
     return true;
   }
 
   if (p === '/api/profile' && m === 'PUT') {
-    const d = await body(req), old = state(), profile = {};
+    const d = await body(req), old = await state(), profile = {};
     for (const [k, [label, min, max]] of Object.entries(measurements)) {
       if (!Number.isInteger(d[k]) || d[k] < min || d[k] > max) {
         throw fail(422, 'INVALID_PROFILE', `${label} phải nằm trong khoảng ${min}–${max}.`);
@@ -159,8 +160,8 @@ export async function handleIdentityRoutes(ctx) {
       faceShape: Object.hasOwn(faceShapes, d.faceShape) ? d.faceShape : '',
     });
     const changed = [...Object.keys(measurements), 'tone'].some(k => profile[k] !== old.profile?.[k]);
-    store.put(s.owner, { ...old, profile, profileVersion: old.profileVersion + Number(changed) });
-    json(res, payload(s));
+    await store.put(s.owner, { ...old, profile, profileVersion: old.profileVersion + Number(changed) });
+    json(res, await payload(s));
     return true;
   }
 
@@ -168,8 +169,8 @@ export async function handleIdentityRoutes(ctx) {
     if (s.user?.role !== 'admin' || !demo) throw fail(403, 'FORBIDDEN', 'Trang này dành cho quản trị demo.');
     json(res, {
       products: byId.size,
-      accounts: get('SELECT count(*) AS n FROM accounts').n,
-      jobs: get('SELECT count(*) AS n FROM jobs WHERE expires>?', now()).n,
+      accounts: Number((await get('SELECT count(*) AS n FROM accounts')).n),
+      jobs: Number((await get('SELECT count(*) AS n FROM jobs WHERE expires>?', now())).n),
       settings: providerSettings(),
     });
     return true;

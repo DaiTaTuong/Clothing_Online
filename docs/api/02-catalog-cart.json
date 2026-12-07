@@ -2,174 +2,37 @@
   "openapi": "3.0.3",
   "info": {
     "title": "02 - Catalog, Search & Cart API",
-    "version": "2.1.0",
-    "description": "Phụ trách: Nguyễn Xuân Tường — Catalog dữ liệu demo (hiện 17 sản phẩm), tìm kiếm/gợi ý theo hồ sơ, ngân sách và size; phân trang; giỏ hàng kiểm tra tồn kho và thêm cả set trong một lần ghi. Số lượng catalog phụ thuộc dữ liệu demo đang có."
+    "version": "2.0.0",
+    "description": "Phụ trách: Nguyễn Xuân Tường — Danh mục sản phẩm (17 sản phẩm active có ảnh thật), phân trang, tìm kiếm/gợi ý cá nhân hóa theo vóc dáng và quản lý giỏ hàng kiểm tra tồn kho."
   },
   "tags": [
-    {
-      "name": "Catalog & Search",
-      "description": "Danh mục sản phẩm, chi tiết, gợi ý và tìm kiếm"
-    },
-    {
-      "name": "Cart",
-      "description": "Giỏ hàng và kiểm tra tồn kho theo size"
-    }
+    { "name": "Catalog & Search", "description": "Danh mục sản phẩm, chi tiết, gợi ý và tìm kiếm" },
+    { "name": "Cart", "description": "Giỏ hàng và kiểm tra tồn kho theo size" }
   ],
   "paths": {
     "/api/products": {
       "get": {
-        "tags": [
-          "Catalog & Search"
-        ],
+        "tags": ["Catalog & Search"],
         "summary": "Lấy danh sách sản phẩm có lọc và phân trang",
         "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "maxLength": 500,
-              "example": "áo dệt kim đi làm cho da ngăm dưới 500k"
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "category",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "tops",
-                "bottoms",
-                "dresses",
-                ""
-              ]
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "occasion",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "office",
-                "casual",
-                "formal",
-                ""
-              ]
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "tone",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "light",
-                "medium",
-                "deep",
-                ""
-              ]
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "size",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "XS",
-                "S",
-                "M",
-                "L",
-                "XL",
-                "2XL",
-                "3XL",
-                ""
-              ],
-              "description": "Chỉ lấy sản phẩm còn tồn kho ở size này."
-            },
-            "description": "Chỉ lấy sản phẩm còn tồn kho ở size này."
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "newest",
-                "price-asc",
-                "price-desc",
-                ""
-              ]
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "maxPrice",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991,
-              "example": 500000,
-              "description": "Ngân sách tối đa VND; với outfit=true áp dụng cho cả set. Chuỗi rỗng được hiểu là không lọc."
-            },
-            "description": "Ngân sách tối đa VND; với outfit=true áp dụng cho cả set. Chuỗi rỗng được hiểu là không lọc."
-          },
-          {
-            "name": "outfit",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "description": "Chọn một set áo + quần trong ngân sách hoặc một đầm. Truy vấn ngôn ngữ tự nhiên cũng có thể yêu cầu set."
-            },
-            "description": "Chọn một set áo + quần trong ngân sách hoặc một đầm. Truy vấn ngôn ngữ tự nhiên cũng có thể yêu cầu set."
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9007199254740991,
-              "default": 1
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 24,
-              "default": 24
-            },
-            "description": "Bỏ qua khi để trống."
-          }
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Từ khóa tìm kiếm tiếng Việt" },
+          { "name": "category", "in": "query", "schema": { "type": "string", "enum": ["tops", "bottoms", "dresses"] } },
+          { "name": "occasion", "in": "query", "schema": { "type": "string", "enum": ["office", "casual", "formal"] } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 24, "default": 24 } }
         ],
         "responses": {
           "200": {
-            "description": "Kết quả phân trang; trang ngoài phạm vi trả mảng rỗng với total giữ nguyên.",
+            "description": "Danh sách sản phẩm phân trang",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CatalogPage"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Bộ lọc, page hoặc limit không hợp lệ (INVALID_FILTER).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                  "type": "object",
+                  "properties": {
+                    "items": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } },
+                    "total": { "type": "integer" },
+                    "page": { "type": "integer" }
+                  }
                 }
               }
             }
@@ -179,20 +42,10 @@
     },
     "/api/products/{id}": {
       "get": {
-        "tags": [
-          "Catalog & Search"
-        ],
+        "tags": ["Catalog & Search"],
         "summary": "Lấy chi tiết một sản phẩm theo ID",
         "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "example": "rose-knit"
-          }
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "example": "rose-knit" }
         ],
         "responses": {
           "200": {
@@ -201,363 +54,101 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": {
-                    "product": {
-                      "$ref": "#/components/schemas/Product"
-                    }
-                  }
+                  "properties": { "product": { "$ref": "#/components/schemas/Product" } }
                 }
               }
             }
           },
           "404": {
             "description": "Không tìm thấy sản phẩm (NOT_FOUND)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
           }
         }
       }
     },
     "/api/recommendations": {
       "get": {
-        "tags": [
-          "Catalog & Search"
-        ],
+        "tags": ["Catalog & Search"],
         "summary": "Gợi ý sản phẩm xếp hạng theo hồ sơ vóc dáng và bộ lọc query",
         "parameters": [
-          {
-            "name": "q",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "maxLength": 500,
-              "example": "áo dệt kim đi làm cho da ngăm dưới 500k"
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "category",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "tops",
-                "bottoms",
-                "dresses",
-                ""
-              ]
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "occasion",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "office",
-                "casual",
-                "formal",
-                ""
-              ]
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "tone",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "light",
-                "medium",
-                "deep",
-                ""
-              ]
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "size",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "XS",
-                "S",
-                "M",
-                "L",
-                "XL",
-                "2XL",
-                "3XL",
-                ""
-              ],
-              "description": "Chỉ lấy sản phẩm còn tồn kho ở size này."
-            },
-            "description": "Chỉ lấy sản phẩm còn tồn kho ở size này."
-          },
-          {
-            "name": "sort",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "enum": [
-                "newest",
-                "price-asc",
-                "price-desc",
-                ""
-              ]
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "maxPrice",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991,
-              "example": 500000,
-              "description": "Ngân sách tối đa VND; với outfit=true áp dụng cho cả set. Chuỗi rỗng được hiểu là không lọc."
-            },
-            "description": "Ngân sách tối đa VND; với outfit=true áp dụng cho cả set. Chuỗi rỗng được hiểu là không lọc."
-          },
-          {
-            "name": "outfit",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "default": false,
-              "description": "Chọn một set áo + quần trong ngân sách hoặc một đầm. Truy vấn ngôn ngữ tự nhiên cũng có thể yêu cầu set."
-            },
-            "description": "Chọn một set áo + quần trong ngân sách hoặc một đầm. Truy vấn ngôn ngữ tự nhiên cũng có thể yêu cầu set."
-          },
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 9007199254740991,
-              "default": 1
-            },
-            "description": "Bỏ qua khi để trống."
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 24,
-              "default": 24
-            },
-            "description": "Bỏ qua khi để trống."
-          }
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "category", "in": "query", "schema": { "type": "string" } },
+          { "name": "occasion", "in": "query", "schema": { "type": "string" } }
         ],
         "responses": {
           "200": {
-            "description": "Kết quả phân trang; trang ngoài phạm vi trả mảng rỗng với total giữ nguyên.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogSearchResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Bộ lọc, page hoặc limit không hợp lệ (INVALID_FILTER).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "description": "Danh sách gợi ý kèm điểm xếp hạng và lý do",
+            "content": { "application/json": { "schema": { "type": "object" } } }
           }
         }
       }
     },
     "/api/search": {
       "post": {
-        "tags": [
-          "Catalog & Search"
-        ],
+        "tags": ["Catalog & Search"],
         "summary": "Tìm kiếm và xếp hạng sản phẩm nâng cao bằng JSON body",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CatalogFilters"
+                "type": "object",
+                "properties": {
+                  "q": { "type": "string", "example": "áo sơ mi đi làm cho da ngăm dưới 500k" },
+                  "category": { "type": "string" },
+                  "occasion": { "type": "string" }
+                }
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Kết quả tìm kiếm xếp hạng và phân trang.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CatalogSearchResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Bộ lọc không hợp lệ (INVALID_FILTER).",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "description": "Kết quả xếp hạng",
+            "content": { "application/json": { "schema": { "type": "object" } } }
           }
         }
       }
     },
     "/api/cart": {
       "get": {
-        "tags": [
-          "Cart"
-        ],
+        "tags": ["Cart"],
         "summary": "Lấy giỏ hàng hiện tại của phiên",
         "responses": {
           "200": {
             "description": "Thông tin giỏ hàng và tổng tiền",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CartResponse"
-                }
-              }
-            }
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartResponse" } } }
           }
         }
       }
     },
     "/api/cart/items": {
       "post": {
-        "tags": [
-          "Cart"
-        ],
-        "summary": "Thêm món lẻ hoặc thêm cả set nguyên tử, cộng dồn theo sản phẩm và size",
+        "tags": ["Cart"],
+        "summary": "Thêm sản phẩm vào giỏ hàng (cộng dồn nếu trùng size)",
         "requestBody": {
           "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "oneOf": [
-                  {
-                    "$ref": "#/components/schemas/CartItemInput"
-                  },
-                  {
-                    "$ref": "#/components/schemas/CartBatchInput"
-                  }
-                ]
-              },
-              "examples": {
-                "single": {
-                  "value": {
-                    "productId": "rose-knit",
-                    "size": "M",
-                    "quantity": 1
-                  }
-                },
-                "outfit": {
-                  "value": {
-                    "items": [
-                      {
-                        "productId": "rose-knit",
-                        "size": "M",
-                        "quantity": 1
-                      },
-                      {
-                        "productId": "black-trouser",
-                        "size": "M",
-                        "quantity": 1
-                      }
-                    ]
-                  }
-                }
-              }
-            }
-          }
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartItemInput" } } }
         },
         "responses": {
-          "200": {
-            "description": "Giỏ hàng sau khi thêm",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CartResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Sản phẩm, size, số lượng hoặc batch không hợp lệ (INVALID_CART). Không thay đổi giỏ.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "description": "Giữ tương thích body món lẻ. Body {items:[...]} kiểm tra tất cả món và tổng số lượng, sau đó ghi giỏ một lần. Mọi lỗi 422 giữ nguyên giỏ."
+          "200": { "description": "Giỏ hàng sau khi thêm", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartResponse" } } } },
+          "422": { "description": "Sai size hoặc vượt tồn kho (INVALID_CART)", "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } } }
+        }
       },
       "patch": {
-        "tags": [
-          "Cart"
-        ],
+        "tags": ["Cart"],
         "summary": "Cập nhật số lượng cụ thể của một dòng trong giỏ",
         "requestBody": {
           "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CartItemInput"
-              }
-            }
-          }
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartItemInput" } } }
         },
         "responses": {
-          "200": {
-            "description": "Giỏ hàng sau khi cập nhật",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CartResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Sản phẩm, size, số lượng hoặc batch không hợp lệ (INVALID_CART). Không thay đổi giỏ.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+          "200": { "description": "Giỏ hàng sau khi cập nhật", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartResponse" } } } },
+          "422": { "description": "Vượt tồn kho hoặc số lượng không hợp lệ (INVALID_CART)", "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } } }
         }
       },
       "delete": {
-        "tags": [
-          "Cart"
-        ],
+        "tags": ["Cart"],
         "summary": "Xóa một sản phẩm theo size khỏi giỏ hàng",
         "requestBody": {
           "required": true,
@@ -565,45 +156,17 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "productId",
-                  "size"
-                ],
+                "required": ["productId", "size"],
                 "properties": {
-                  "productId": {
-                    "type": "string",
-                    "example": "rose-knit"
-                  },
-                  "size": {
-                    "type": "string",
-                    "example": "M"
-                  }
+                  "productId": { "type": "string", "example": "rose-knit" },
+                  "size": { "type": "string", "example": "M" }
                 }
               }
             }
           }
         },
         "responses": {
-          "200": {
-            "description": "Giỏ hàng sau khi xóa",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CartResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Sản phẩm, size, số lượng hoặc batch không hợp lệ (INVALID_CART). Không thay đổi giỏ.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
+          "200": { "description": "Giỏ hàng sau khi xóa", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartResponse" } } } }
         }
       }
     }
@@ -613,352 +176,33 @@
       "Product": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "example": "rose-knit"
-          },
-          "name": {
-            "type": "string",
-            "example": "Áo dệt kim Rosé"
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "tops",
-              "bottoms",
-              "dresses"
-            ]
-          },
-          "cut": {
-            "type": "string",
-            "example": "knit"
-          },
-          "color": {
-            "type": "string",
-            "example": "Hồng đất"
-          },
-          "price": {
-            "type": "integer",
-            "example": 459000
-          },
-          "stock": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "integer"
-            }
-          },
-          "image": {
-            "type": "string"
-          },
-          "garmentImage": {
-            "type": "string"
-          }
+          "id": { "type": "string", "example": "rose-knit" },
+          "name": { "type": "string", "example": "Áo dệt kim Rosé" },
+          "category": { "type": "string", "enum": ["tops", "bottoms", "dresses"] },
+          "cut": { "type": "string", "example": "knit" },
+          "color": { "type": "string", "example": "Hồng đất" },
+          "price": { "type": "integer", "example": 459000 },
+          "stock": { "type": "object", "additionalProperties": { "type": "integer" } },
+          "image": { "type": "string" },
+          "garmentImage": { "type": "string" }
         }
       },
       "CartItemInput": {
         "type": "object",
-        "required": [
-          "productId",
-          "size"
-        ],
+        "required": ["productId", "size"],
         "properties": {
-          "productId": {
-            "type": "string",
-            "example": "rose-knit"
-          },
-          "size": {
-            "type": "string",
-            "enum": [
-              "XS",
-              "S",
-              "M",
-              "L",
-              "XL",
-              "2XL",
-              "3XL"
-            ],
-            "example": "M"
-          },
-          "quantity": {
-            "type": "integer",
-            "minimum": 1,
-            "default": 1,
-            "example": 1,
-            "maximum": 9007199254740991
-          }
-        },
-        "not": {
-          "required": [
-            "items"
-          ]
+          "productId": { "type": "string", "example": "rose-knit" },
+          "size": { "type": "string", "enum": ["XS", "S", "M", "L", "XL", "2XL", "3XL"], "example": "M" },
+          "quantity": { "type": "integer", "minimum": 1, "default": 1, "example": 1 }
         }
       },
       "CartResponse": {
         "type": "object",
         "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": [
-                "productId",
-                "size",
-                "quantity",
-                "product",
-                "subtotal"
-              ],
-              "properties": {
-                "productId": {
-                  "type": "string"
-                },
-                "size": {
-                  "type": "string"
-                },
-                "quantity": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "product": {
-                  "$ref": "#/components/schemas/Product"
-                },
-                "subtotal": {
-                  "type": "integer",
-                  "minimum": 0
-                }
-              }
-            }
-          },
-          "count": {
-            "type": "integer",
-            "example": 2
-          },
-          "total": {
-            "type": "integer",
-            "example": 978000
-          }
-        },
-        "required": [
-          "items",
-          "count",
-          "total"
-        ]
-      },
-      "CatalogFilters": {
-        "type": "object",
-        "description": "Các bộ lọc để trống được bỏ qua. Hồ sơ vóc dáng lấy từ phiên hiện tại để xếp hạng và gợi ý size.",
-        "properties": {
-          "q": {
-            "type": "string",
-            "maxLength": 500,
-            "example": "áo dệt kim đi làm cho da ngăm dưới 500k"
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "tops",
-              "bottoms",
-              "dresses",
-              ""
-            ]
-          },
-          "occasion": {
-            "type": "string",
-            "enum": [
-              "office",
-              "casual",
-              "formal",
-              ""
-            ]
-          },
-          "tone": {
-            "type": "string",
-            "enum": [
-              "light",
-              "medium",
-              "deep",
-              ""
-            ]
-          },
-          "size": {
-            "type": "string",
-            "enum": [
-              "XS",
-              "S",
-              "M",
-              "L",
-              "XL",
-              "2XL",
-              "3XL",
-              ""
-            ],
-            "description": "Chỉ lấy sản phẩm còn tồn kho ở size này."
-          },
-          "sort": {
-            "type": "string",
-            "enum": [
-              "newest",
-              "price-asc",
-              "price-desc",
-              ""
-            ]
-          },
-          "maxPrice": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991,
-            "example": 500000,
-            "description": "Ngân sách tối đa VND; với outfit=true áp dụng cho cả set. Chuỗi rỗng được hiểu là không lọc."
-          },
-          "outfit": {
-            "type": "boolean",
-            "default": false,
-            "description": "Chọn một set áo + quần trong ngân sách hoặc một đầm. Truy vấn ngôn ngữ tự nhiên cũng có thể yêu cầu set."
-          },
-          "page": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991,
-            "default": 1
-          },
-          "limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 24,
-            "default": 24
-          }
+          "items": { "type": "array", "items": { "type": "object" } },
+          "count": { "type": "integer", "example": 2 },
+          "total": { "type": "integer", "example": 978000 }
         }
-      },
-      "CatalogResult": {
-        "type": "object",
-        "required": [
-          "productId",
-          "product",
-          "recommendedSize",
-          "match",
-          "reasons",
-          "score"
-        ],
-        "properties": {
-          "productId": {
-            "type": "string"
-          },
-          "product": {
-            "$ref": "#/components/schemas/Product"
-          },
-          "recommendedSize": {
-            "type": "string",
-            "nullable": true
-          },
-          "match": {
-            "type": "string"
-          },
-          "reasons": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "score": {
-            "type": "number"
-          }
-        }
-      },
-      "CatalogSearchResponse": {
-        "type": "object",
-        "required": [
-          "intent",
-          "results",
-          "total",
-          "page",
-          "limit",
-          "hasMore"
-        ],
-        "properties": {
-          "intent": {
-            "type": "object",
-            "description": "Ý định được phân tích từ truy vấn tiếng Việt."
-          },
-          "results": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CatalogResult"
-            }
-          },
-          "total": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "page": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991,
-            "default": 1
-          },
-          "limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 24,
-            "default": 24
-          },
-          "hasMore": {
-            "type": "boolean"
-          }
-        }
-      },
-      "CatalogPage": {
-        "type": "object",
-        "required": [
-          "items",
-          "total",
-          "page",
-          "limit",
-          "hasMore"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Product"
-            }
-          },
-          "total": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "page": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991,
-            "default": 1
-          },
-          "limit": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 24,
-            "default": 24
-          },
-          "hasMore": {
-            "type": "boolean"
-          }
-        }
-      },
-      "CartBatchInput": {
-        "type": "object",
-        "required": [
-          "items"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 24,
-            "items": {
-              "$ref": "#/components/schemas/CartItemInput"
-            }
-          }
-        },
-        "description": "Thêm toàn bộ các món hoặc không thay đổi giỏ. Dòng trùng productId + size được cộng dồn trước khi đối chiếu tồn kho."
       }
     }
   }

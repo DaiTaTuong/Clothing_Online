@@ -198,9 +198,6 @@
           "saved": { "type": "boolean" },
           "createdAt": { "type": "string", "format": "date-time" },
           "imageUrl": { "type": "string", "nullable": true },
-          "sourceImageUrl": {"type":"string","nullable":true,"description":"Ảnh nền trắng Bước 1 để khôi phục Before/After. Kiểm tra owner và TTL giống ảnh kết quả; null với lượt thử cũ."},
-          "framing": {"type":"string","enum":["full_body","half_body","portrait_upper"],"nullable":true},
-          "engine": {"type":"string","nullable":true},
           "error": { "type": "string", "nullable": true }
         }
       }

@@ -1,6 +1,6 @@
 # FORME° Studio
 
-Bản demo của [đề tài bán hàng và phối đồ cá nhân hóa](docs/Tasks_SOA.md). Dùng React + Vite, Node.js và SQLite; toàn bộ dữ liệu và hình ảnh mẫu chạy được trên máy mà không cần tài khoản dịch vụ ngoài.
+Bản demo của [đề tài bán hàng và phối đồ cá nhân hóa](docs/Tasks.md). Dùng React + Vite, Node.js và SQLite; toàn bộ dữ liệu và hình ảnh mẫu chạy được trên máy mà không cần tài khoản dịch vụ ngoài.
 
 ## Chạy trên máy
 
@@ -24,7 +24,6 @@ Mở **http://127.0.0.1:5173** (Giao diện web) và **http://127.0.0.1:5173/api
 | Khởi tạo Schema & Dữ liệu mẫu SQLite | `scripts/db-seed.mjs` (`npm.cmd run db:seed`) |
 | Sản phẩm Tuần 12 (Design Review) | `docs/tuan-12/` (Project Brief & Thiết kế `.docx`, Báo cáo tiến độ `.docx`, Slide 7 trang `.pptx`) |
 | Sản phẩm Tuần 13 (Implementation Review) | `docs/tuan-13/` (Báo cáo tiến độ `.docx`, Bằng chứng kiểm thử `.docx`, Slide 6 trang `.pptx`) |
-| Cập nhật phần việc của Tường — Tuần 13 | [Báo cáo thay đổi, kiểm thử và kịch bản demo](docs/tuan-13/03_Bao_cao_Tuong.md) |
 
 ### Phân công nhóm (5 thành viên — 20% / người)
 - **Doãn Duy Lợi:** API Gateway, SQLite Store, Auth/Session, Swagger UI, `01-identity-profile.json`
@@ -56,19 +55,9 @@ Sửa danh mục tại `data/catalog.mjs`. Chạy `npm run assets` để tạo l
 
 ## Bật dịch vụ AI
 
-Đã có [demo CatVTON và LoRA train thử chạy local](docs/VTON_LOCAL.md), gồm ảnh so sánh, trọng số adapter, log và cách mở web ở cổng 5174. Trang review: `http://127.0.0.1:5174/vton-demo/index.html` sau khi chạy hai script trong hướng dẫn.
-
 Tạo `.env` từ [cấu hình mẫu](.env.example), đặt khóa ở máy chạy backend rồi khởi động lại. Không cần khóa cho chế độ mặc định. `OPENAI_API_KEY` bật diễn giải bằng LLM; danh sách thẻ sản phẩm vẫn do bộ lọc chọn. `FASHN_API_KEY` và `TRYON_AI_CATEGORIES` bật thử đồ AI theo nhóm hàng. `REPLICATE_API_TOKEN` và `FACE_SWAP_ENABLED=1` bật tùy chọn hoán đổi khuôn mặt. Phòng thử yêu cầu người dùng đồng ý trước khi gửi ảnh sang dịch vụ AI.
 
 Các adapter đã được viết theo tài liệu nhà cung cấp, chưa chạy với khóa thật. Bản mặc định dùng ảnh minh họa 2D và gắn nhãn trong giao diện. Xem [kiến trúc, kiểm thử và các việc còn lại](docs/Demo.md) trước khi bật từng loại ảnh AI.
-
-### Kết nối AI Vision chạy local
-
-1. Trong terminal thứ nhất, từ thư mục gốc dự án, chạy `python ai-service\app.py` (API mặc định tại `http://127.0.0.1:5001`).
-2. Đảm bảo `.env` ở thư mục gốc có `AI_SERVICE_URL=http://127.0.0.1:5001`.
-3. Trong terminal thứ hai, chạy `npm.cmd start` để backend đọc cấu hình và phục vụ website. Nếu vừa sửa `.env`, hãy khởi động lại backend.
-
-Kiểm tra AI service tại `http://127.0.0.1:5001/health`. Không mở cổng 5001 để dùng website; đó là API được backend gọi.
 
 ```powershell
 npm.cmd test

@@ -1,7 +1,5 @@
 # 🧠 Hướng dẫn Huấn luyện LoRA (Dành riêng cho An Đức Minh Trí)
 
-**Quy trình VTON mới:** đọc [CatVTON local và LoRA đã train thử](../../docs/VTON_LOCAL.md), chạy `scripts/train/catvton_experiment.py`. Các lệnh `train_lora.py` bên dưới thuộc quy trình legacy học ảnh/caption, chưa phải huấn luyện theo cặp người–trang phục.
-
 Tài liệu hướng dẫn thành viên **An Đức Minh Trí** thực hiện huấn luyện thích nghi LoRA (Low-Rank Adaptation) trên máy tính có GPU NVIDIA hoặc Google Colab.
 
 ---

@@ -8,9 +8,6 @@ export const providerSettings = () => ({
   faceSwap: Boolean(process.env.AI_SERVICE_URL || (process.env.REPLICATE_API_TOKEN && process.env.FACE_SWAP_ENABLED === '1')),
   stylist: (process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY) ? 'llm' : 'rules',
   tryOnMethod: process.env.GEMINI_API_KEY ? 'gemini-api' : (process.env.AI_SERVICE_URL ? 'local-ai-service' : '2d-fallback'),
-  vtonEngine: process.env.VTON_ENGINE || null,
-  vtonMaxGarments: process.env.VTON_ENGINE === 'catvton' ? 1 : null,
-  vtonSupportedSlots: process.env.VTON_ENGINE === 'catvton' ? ['top', 'outer'] : null,
 });
 
 export async function geminiVirtualTryOn(personBuffer, items, framing = 'full_body', rootDir = null) {

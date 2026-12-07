@@ -1,12 +1,11 @@
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { resolve, sep } from 'node:path';
 import sharp from 'sharp';
 import { byId } from '../../../data/catalog.mjs';
 import { digest, fail } from '../platform/store.mjs';
 import { geminiVirtualTryOn } from '../modules/tryon/providers.mjs';
 
 const SLOT_ORDER = { bottom: 1, top: 2, dress: 3, outer: 4 };
-const serviceTimeout = () => Math.max(45000, Math.min(600000, Number(process.env.AI_TRYON_TIMEOUT_MS) || 180000));
 
 const FRAMING_META = {
   full_body: {
@@ -28,11 +27,15 @@ function normalizeItems(items) {
   const conflictWarnings = [];
 
   for (const raw of items) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || typeof raw.id !== 'string' || !raw.id.trim()) {
+      throw fail(400, 'INVALID_TRYON', 'Mỗi trang phục cần có mã id hợp lệ.');
+    }
     const fromCatalog = raw.id ? byId.get(raw.id) : null;
     const cut = raw.cut || fromCatalog?.cut || '';
     const category = raw.category || fromCatalog?.category || 'tops';
     const isOuter = cut === 'blazer' || raw.layer_level === 2 || raw.slot === 'outer';
     const slot = raw.slot || (isOuter ? 'outer' : (category === 'bottoms' ? 'bottom' : (category === 'dresses' ? 'dress' : 'top')));
+    if (!Object.hasOwn(SLOT_ORDER, slot)) throw fail(400, 'INVALID_TRYON', 'Vị trí trang phục không hợp lệ.');
     const entry = {
       id: raw.id || fromCatalog?.id || '',
       name: raw.name || fromCatalog?.name || '',
@@ -69,8 +72,33 @@ function normalizeItems(items) {
   return { sortedItems, conflictWarnings };
 }
 
+async function garmentBytes(root, source) {
+  if (typeof source !== 'string') throw Error('Thiếu ảnh trang phục');
+  if (source.startsWith('data:image/')) return Buffer.from(source.split(',')[1] || '', 'base64');
+  const publicRoot = resolve(root, 'frontend', 'public');
+  const path = resolve(publicRoot, '.' + source);
+  if (!source.startsWith('/images/garments/') || !path.startsWith(publicRoot + sep)) throw Error('Đường dẫn trang phục không hợp lệ');
+  return readFile(path);
+}
+
+async function checkImage(image) {
+  try {
+    const bytes = Buffer.from(image.replace(/^data:image\/[\w.+-]+;base64,/, ''), 'base64');
+    const meta = await sharp(bytes, { limitInputPixels: 25_000_000 }).metadata();
+    if (!['png', 'jpeg', 'webp'].includes(meta.format) || !meta.width || !meta.height) throw Error();
+    return bytes;
+  } catch {
+    throw fail(400, 'INVALID_IMAGE', 'Ảnh không hợp lệ hoặc bị hỏng. Vui lòng chọn ảnh PNG, JPEG hoặc WebP.');
+  }
+}
+
+function serviceError(result) {
+  const message = result?.error || result?.detail;
+  return typeof message === 'string' ? message : 'Ảnh không hợp lệ. Vui lòng chụp rõ một người và khuôn mặt.';
+}
+
 /**
- * Service 05: AI Vision Microservice Gateway & 2-Stage Pipeline (An Đức Minh Trí)
+ * Service 05: AI Vision Microservice Gateway & 2-Stage Pipeline (Nguyễn Phúc Thành — Tuần 14, mục 2.5)
  * Hỗ trợ linh hoạt: Toàn thân (full_body), Nửa người (half_body) và Cận mặt & vai (portrait_upper).
  */
 export async function handleAiVisionRoutes(ctx) {
@@ -81,14 +109,16 @@ export async function handleAiVisionRoutes(ctx) {
     const data = await body(req, 15_000_000);
     const rawImage = data.image;
     const preferredFraming = Object.hasOwn(FRAMING_META, data.preferredFraming) ? data.preferredFraming : null;
+    const keepBackground = data.keepBackground === true;
     if (!rawImage || typeof rawImage !== 'string') throw fail(400, 'INVALID_IMAGE', 'Thiếu dữ liệu ảnh người dùng.');
+    const imgBuffer = await checkImage(rawImage);
 
     if (process.env.AI_SERVICE_URL) {
       try {
         const aiRes = await fetch(`${process.env.AI_SERVICE_URL.replace(/\/$/, '')}/api/ai/validate-and-matting`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: rawImage, preferred_framing: preferredFraming }),
+          body: JSON.stringify({ image: rawImage, preferred_framing: preferredFraming, keep_background: keepBackground }),
           signal: AbortSignal.timeout(25000),
         });
         const result = await aiRes.json();
@@ -96,15 +126,17 @@ export async function handleAiVisionRoutes(ctx) {
           json(res, result);
           return true;
         }
-        if (result.error) throw fail(400, 'AI_VALIDATION_ERROR', result.error);
+        if (aiRes.status === 400 || aiRes.status === 422 || result.success === false) {
+          throw fail(400, 'AI_VALIDATION_ERROR', serviceError(result));
+        }
+        throw fail(503, 'AI_UNAVAILABLE', 'Dịch vụ kiểm tra ảnh chưa sẵn sàng. Vui lòng thử lại.');
       } catch (e) {
-        if (e.code === 'AI_VALIDATION_ERROR') throw e;
+        if (e.status) throw e;
+        throw fail(503, 'AI_UNAVAILABLE', 'Không kết nối được dịch vụ kiểm tra ảnh trong 25 giây. Vui lòng kiểm tra AI Service.');
       }
     }
 
     try {
-      const base64Data = rawImage.replace(/^data:image\/\w+;base64,/, '');
-      const imgBuffer = Buffer.from(base64Data, 'base64');
       const meta = await sharp(imgBuffer).metadata();
 
       if (!meta.height || !meta.width || meta.width < 200 || meta.height < 200) {
@@ -137,8 +169,13 @@ export async function handleAiVisionRoutes(ctx) {
         framing,
         framingLabel: framingInfo.label,
         supportedSlots: framingInfo.supportedSlots,
-        engine: 'gateway-sharp-fallback',
-        message: `Ảnh hợp lệ (${framingInfo.label}). Đã chuẩn hóa khung nền trắng #FFFFFF thành công.`,
+        keepBackground,
+        engine: keepBackground ? 'gateway-sharp-keep-bg' : 'gateway-sharp-fallback',
+        validationVerified: false,
+        warnings: ['Chế độ demo: chỉ chuẩn hóa kích thước và nền ảnh; chưa kiểm tra người/khuôn mặt hoặc tách nền AI.'],
+        message: keepBackground
+          ? `Đã chuẩn hóa ảnh demo (${framingInfo.label}) về 768×1024, giữ nguyên nền gốc.`
+          : `Đã chuẩn hóa ảnh demo (${framingInfo.label}) về 768×1024.`,
       });
       return true;
     } catch (err) {
@@ -155,6 +192,7 @@ export async function handleAiVisionRoutes(ctx) {
     if (!personImage || typeof personImage !== 'string' || !Array.isArray(items) || items.length === 0) {
       throw fail(400, 'INVALID_TRYON', 'Thiếu ảnh người mẫu hoặc danh sách trang phục.');
     }
+    await checkImage(personImage);
 
     const { sortedItems, conflictWarnings } = normalizeItems(items);
     const supportedSlots = new Set(FRAMING_META[framing].supportedSlots);
@@ -167,20 +205,28 @@ export async function handleAiVisionRoutes(ctx) {
         fittingItems.push(item);
       }
     }
+    if (!fittingItems.length) {
+      throw fail(400, 'INVALID_TRYON', 'Không có trang phục phù hợp khung hình. Vui lòng chọn áo/áo khoác hoặc dùng ảnh toàn thân.');
+    }
 
     const methodMode = data.method === 'gemini' || data.method === 'lora' ? data.method : 'auto';
-    const hasGeminiKey = process.env.VTON_ENGINE !== 'catvton' && Boolean(process.env.GEMINI_API_KEY?.trim());
+    const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY?.trim());
     const personHash = digest(personImage);
-    const cacheKey = digest(JSON.stringify(['ai-v2.7', process.env.VTON_ENGINE || 'legacy', process.env.VTON_MODEL_VERSION || '', methodMode, hasGeminiKey ? 'g1' : 'g0', framing, personHash, fittingItems.map(i => `${i.id}:${i.layer_level}`)]));
+    const garmentHashes = await Promise.all(fittingItems.map(async item => {
+      try { return digest(await garmentBytes(root, item.garmentImage)); }
+      catch { throw fail(400, 'INVALID_TRYON', `Không đọc được ảnh trang phục ${item.name || item.id}.`); }
+    }));
+    const cacheKey = digest(JSON.stringify(['ai-v3', process.env.AI_SERVICE_URL || 'offline', methodMode,
+      hasGeminiKey ? 'g1' : 'g0', framing, personHash, fittingItems, garmentHashes]));
 
-    const hit = !data.forceRefresh ? jobs.findAiCache(s.owner, cacheKey) : null;
+    const hit = !data.forceRefresh ? await jobs.findAiCache(s.owner, cacheKey) : null;
     if (hit) {
       const cachedBytes = Buffer.isBuffer(hit.media.data) ? hit.media.data : Buffer.from(hit.media.data);
       json(res, {
         success: true,
         cached: true,
-        framing,
-        warnings: frameWarnings,
+        framing: hit.framing || framing,
+        warnings: [...new Set([...frameWarnings, ...hit.warnings])],
         jobId: hit.job.jobId,
         imageUrl: hit.job.imageUrl,
         image: `data:image/png;base64,${cachedBytes.toString('base64')}`,
@@ -190,23 +236,13 @@ export async function handleAiVisionRoutes(ctx) {
       return true;
     }
 
-    // Keep the Step 1 image with the result so saved looks can restore a real Before/After comparison.
-    let sourceBuffer;
-    try {
-      if (!/^data:image\/(png|jpeg|webp);base64,/.test(personImage)) throw Error();
-      sourceBuffer = await sharp(Buffer.from(personImage.split(',')[1], 'base64')).png().toBuffer();
-    } catch {
-      throw fail(400, 'INVALID_TRYON', 'Ảnh người mẫu phải là ảnh PNG, JPEG hoặc WebP hợp lệ.');
-    }
-    const source = { buffer: sourceBuffer, framing };
-
     // PHƯƠNG PHÁP 2: Sử dụng trực tiếp Google Gemini Multimodal API (Thay thế Train LoRA)
     if (hasGeminiKey && methodMode !== 'lora' && fittingItems.length > 0) {
       const base64Data = personImage.replace(/^data:image\/\w+;base64,/, '');
       const personBuffer = Buffer.from(base64Data, 'base64');
       const geminiResult = await geminiVirtualTryOn(personBuffer, fittingItems, framing, root);
       if (geminiResult) {
-        const saved = jobs.recordAiTryOn(s.owner, cacheKey, fittingItems, geminiResult.buffer, geminiResult.engine, source);
+        const saved = await jobs.recordAiTryOn(s.owner, cacheKey, fittingItems, geminiResult.buffer, geminiResult.engine, { framing, warnings: frameWarnings });
         json(res, {
           success: true,
           cached: false,
@@ -228,30 +264,32 @@ export async function handleAiVisionRoutes(ctx) {
         const aiRes = await fetch(`${process.env.AI_SERVICE_URL.replace(/\/$/, '')}/api/ai/try-on`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ person_image: personImage, garments: sortedItems, framing, method: methodMode }),
-          signal: AbortSignal.timeout(serviceTimeout()),
+          body: JSON.stringify({ person_image: personImage, garments: fittingItems, framing, method: methodMode }),
+          signal: AbortSignal.timeout(35000),
         });
         const result = await aiRes.json();
         if (aiRes.ok && result.success && result.image) {
           const outBuf = Buffer.from(result.image.replace(/^data:image\/\w+;base64,/, ''), 'base64');
-          const saved = jobs.recordAiTryOn(s.owner, cacheKey, fittingItems, outBuf, result.engine || 'ai-service', source);
+          await checkImage(result.image);
+          const effectiveFraming = Object.hasOwn(FRAMING_META, result.framing) ? result.framing : framing;
+          const appliedItems = fittingItems.filter(item => FRAMING_META[effectiveFraming].supportedSlots.includes(item.slot));
+          const warnings = [...new Set([...frameWarnings, ...(Array.isArray(result.warnings) ? result.warnings : [])])];
+          const saved = await jobs.recordAiTryOn(s.owner, cacheKey, appliedItems, outBuf, result.engine || 'ai-service', { framing: effectiveFraming, warnings });
           json(res, {
             ...result,
-            warnings: [...conflictWarnings, ...(Array.isArray(result.warnings) ? result.warnings : [])],
+            framing: effectiveFraming,
+            warnings,
             cached: false,
             jobId: saved.job.jobId,
             imageUrl: saved.job.imageUrl,
           });
           return true;
         }
-        if (process.env.AI_REQUIRE_MODEL === '1' || process.env.VTON_ENGINE === 'catvton') {
-          throw fail(aiRes.status === 422 ? 422 : 503, 'VTON_UNAVAILABLE', result.detail || 'Model VTON chưa sẵn sàng.');
+        if (aiRes.status === 400 || aiRes.status === 422 || result.success === false) {
+          throw fail(400, 'AI_VALIDATION_ERROR', serviceError(result));
         }
       } catch (error) {
-        if (process.env.AI_REQUIRE_MODEL === '1' || process.env.VTON_ENGINE === 'catvton') {
-          if (error.status) throw error;
-          throw fail(503, 'VTON_UNAVAILABLE', 'Chưa nhận được ảnh từ model VTON. Hãy kiểm tra AI service hoặc thử lại sau.');
-        }
+        if (error.code === 'AI_VALIDATION_ERROR') throw error;
         // Fallback sang bộ ghép lớp 2D khi AI Microservice offline
       }
     }
@@ -263,7 +301,7 @@ export async function handleAiVisionRoutes(ctx) {
       const mw = baseMeta.width || 768;
       const mh = baseMeta.height || 1024;
       const supportedSlots = new Set(FRAMING_META[framing].supportedSlots);
-      const warnings = [...conflictWarnings];
+      const warnings = [...conflictWarnings, 'Đang dùng ghép ảnh 2D dự phòng; kết quả chưa phải ảnh sinh bởi mô hình LoRA.'];
 
       for (const item of sortedItems) {
         if (!supportedSlots.has(item.slot)) {
@@ -272,8 +310,7 @@ export async function handleAiVisionRoutes(ctx) {
         }
         if (!item.garmentImage) continue;
         try {
-          const garmentPath = resolve(root, 'frontend', 'public', '.' + item.garmentImage);
-          const garmentBuffer = await readFile(garmentPath);
+          const garmentBuffer = await garmentBytes(root, item.garmentImage);
           const trimmed = await sharp(garmentBuffer).trim().png().toBuffer();
           const gMeta = await sharp(trimmed).metadata();
           const aspect = (gMeta.height || 1) / Math.max(1, gMeta.width || 1);
@@ -344,7 +381,7 @@ export async function handleAiVisionRoutes(ctx) {
         }
       }
 
-      const saved = jobs.recordAiTryOn(s.owner, cacheKey, fittingItems, currentBuffer, 'gateway-2d-fallback', source);
+      const saved = await jobs.recordAiTryOn(s.owner, cacheKey, fittingItems, currentBuffer, 'gateway-2d-fallback', { framing, warnings });
       json(res, {
         success: true,
         cached: false,

@@ -60,8 +60,6 @@ def collect_samples(data_dir: Path):
 
 
 def main():
-    print("[LEGACY] Script này học ảnh sản phẩm + caption, không huấn luyện Virtual Try-On theo cặp người–trang phục.")
-    print("[VTON] Dùng scripts/train/catvton_experiment.py cho pipeline CatVTON đã tích hợp.")
     args = parse_args()
     data_dir = Path(args.data_dir)
     output_dir = Path(args.output_dir)

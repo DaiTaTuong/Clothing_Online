@@ -2,11 +2,11 @@
 AI Vision Microservice - 2-Stage Outfit Coordination (SOA Architecture)
 Hỗ trợ linh hoạt 3 khung hình có khuôn mặt:
   - full_body      : Toàn thân (đủ đầu -> chân) -> thử tất cả (top, outer, bottom, dress)
-  - half_body      : Nửa người (mặt + vai + thân trên/hông) -> thử áo, áo khoác
+  - half_body      : Nửa người (mặt + vai + thân trên/hông) -> thử áo, áo khoác, đầm
   - portrait_upper : Cận mặt & cổ/vai (chứa khuôn mặt rõ) -> làm trắng nền #FFFFFF & thử áo/áo khoác
 Pipeline 2 bước:
   1. Nhận diện người & khuôn mặt (YOLOv8-Pose + OpenCV Face Fallback), phân loại framing, tách nền trắng #FFFFFF (BiRefNet / Rembg)
-  2. CatVTON nhận ảnh trang phục khi VTON_ENGINE=catvton; các nhánh legacy còn lại dùng cấu hình cũ.
+  2. Phối đồ Virtual Try-On thích ứng theo framing & tọa độ vai/mặt (Diffusers/LoRA trên GPU, Pose/Face-Guided trên CPU)
 """
 
 import os
@@ -14,6 +14,8 @@ import io
 import json
 import time
 import base64
+import sys
+from threading import Lock
 import urllib.request
 import urllib.error
 from pathlib import Path
@@ -24,6 +26,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, ImageOps
 import numpy as np
 import cv2
+
+if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8')
 
 # Tự động nạp biến môi trường từ file .env ở thư mục gốc dự án (nếu có)
 ENV_FILE = Path(__file__).resolve().parent.parent / ".env"
@@ -54,6 +59,8 @@ app.add_middleware(
 
 SLOT_ORDER = {"bottom": 1, "top": 2, "dress": 3, "outer": 4}
 WEIGHTS_DIR = Path(__file__).resolve().parent / "weights"
+pose_lock = Lock()
+diffusers_lock = Lock()
 
 FRAMING_META = {
     "full_body": {
@@ -74,8 +81,10 @@ FRAMING_META = {
 def b64_to_pil(b64_str: str, mode: Optional[str] = None) -> Image.Image:
     if "," in b64_str:
         b64_str = b64_str.split(",", 1)[1]
-    image_data = base64.b64decode(b64_str)
+    image_data = base64.b64decode(b64_str, validate=True)
     img = Image.open(io.BytesIO(image_data))
+    if img.width * img.height > 25_000_000:
+        raise ValueError('Ảnh vượt giới hạn 25 triệu điểm ảnh.')
     img = ImageOps.exif_transpose(img)
     return img.convert(mode) if mode else img
 
@@ -89,6 +98,7 @@ def pil_to_b64(pil_img: Image.Image, fmt: str = "PNG") -> str:
 class ValidateMattingRequest(BaseModel):
     image: str
     preferred_framing: Optional[str] = None  # 'auto' | 'full_body' | 'half_body' | 'portrait_upper'
+    keep_background: bool = False
 
 
 class GarmentItem(BaseModel):
@@ -125,9 +135,10 @@ except Exception:
 # --- 2. Nạp YOLOv8-Pose (nhận diện 17 keypoints người) ---
 pose_model = None
 try:
+    if os.environ.get("AI_LOAD_MODELS", "1") == "0":
+        raise RuntimeError("AI_LOAD_MODELS=0 (kiểm thử CPU)")
     from ultralytics import YOLO
-
-    pose_weights = os.environ.get("YOLO_POSE_MODEL", "yolov8n-pose.pt")
+    pose_weights = os.environ.get("YOLO_POSE_MODEL", str(Path(__file__).resolve().parent.parent / "yolov8n-pose.pt"))
     pose_model = YOLO(pose_weights)
     print(f"[+] YOLOv8-Pose sẵn sàng ({pose_weights})")
 except Exception as e:
@@ -137,9 +148,10 @@ except Exception as e:
 rembg_session = None
 matting_engine = "opencv-fallback"
 try:
+    if os.environ.get("AI_LOAD_MODELS", "1") == "0" or os.environ.get("AI_LOAD_MATTING", "1") == "0":
+        raise RuntimeError("Đã tắt mô hình tách nền; dùng OpenCV dự phòng")
     from rembg import new_session, remove
-
-    preferred = os.environ.get("REMBG_MODEL", "u2net_human_seg")
+    preferred = os.environ.get("REMBG_MODEL", "birefnet-general")
     ort_providers = ["CUDAExecutionProvider", "CPUExecutionProvider"] if device == "cuda" else ["CPUExecutionProvider"]
     for model_name in [preferred, "u2net_human_seg", "isnet-general-use", "u2net", "u2netp"]:
         try:
@@ -172,7 +184,7 @@ def is_valid_safetensors(path: Path) -> bool:
         return False
 
 
-if os.environ.get("VTON_ENGINE") != "catvton" and device == "cuda" and os.environ.get("ENABLE_DIFFUSERS_TRYON", "1") == "1":
+if device == "cuda" and os.environ.get("AI_LOAD_MODELS", "1") != "0" and os.environ.get("ENABLE_DIFFUSERS_TRYON", "1") == "1":
     try:
         import torch
         from diffusers import AutoPipelineForInpainting
@@ -206,7 +218,8 @@ def detect_faces_opencv(gray: np.ndarray) -> List[Tuple[int, int, int, int]]:
 def detect_pose_keypoints(cv_img: np.ndarray) -> Tuple[int, Optional[Dict[str, Tuple[float, float]]]]:
     if pose_model is None:
         return -1, None
-    results = pose_model.predict(cv_img, verbose=False, conf=0.35)
+    with pose_lock:
+        results = pose_model.predict(cv_img, verbose=False, conf=0.35)
     if not results or results[0].boxes is None:
         return 0, None
 
@@ -248,6 +261,9 @@ def analyze_person_and_framing(cv_img: np.ndarray, gray: np.ndarray) -> Tuple[Op
     h, w = gray.shape[:2]
     num_people, kp = detect_pose_keypoints(cv_img)
     faces = detect_faces_opencv(gray)
+    if len(faces) > 1:
+        return None, None, "Ảnh có nhiều hơn 1 người. Vui lòng chỉ chụp một mình bạn."
+    kp = kp or {}
 
     if num_people != -1:
         if num_people == 0:
@@ -275,9 +291,7 @@ def analyze_person_and_framing(cv_img: np.ndarray, gray: np.ndarray) -> Tuple[Op
 
     # Fallback khi chưa cài ultralytics: dựa trên nhận diện khuôn mặt
     if not hasattr(cv2, "CascadeClassifier"):
-        ratio = h / max(1, w)
-        framing = "full_body" if ratio >= 1.32 else ("half_body" if ratio >= 0.95 else "portrait_upper")
-        return framing, {"kp": None, "faces": [], "engine": "aspect-fallback"}, None
+        return None, None, "Chưa có bộ nhận diện người/khuôn mặt. Vui lòng kiểm tra cài đặt OpenCV hoặc YOLO."
     if len(faces) == 0:
         return None, None, "Chưa nhận diện được khuôn mặt trong ảnh. Vui lòng chụp rõ khuôn mặt (có thể chụp toàn thân, nửa người hoặc cận vai)."
     if len(faces) > 1:
@@ -309,6 +323,7 @@ def extract_person_to_white_bg(
     orig_rgb = np.array(pil_img.convert("RGB"))
     h, w = orig_rgb.shape[:2]
     alpha_mask: Optional[np.ndarray] = None
+    used_matting_engine = "opencv-fallback"
 
     if rembg_session is not None:
         try:
@@ -318,6 +333,7 @@ def extract_person_to_white_bg(
                 post_process_mask=True,
             )
             alpha_mask = np.array(rgba)[:, :, 3]
+            used_matting_engine = matting_engine
         except Exception as e:
             print(f"[!] Lỗi Rembg, chuyển fallback OpenCV: {e}")
 
@@ -390,15 +406,15 @@ def extract_person_to_white_bg(
     # 6. Hòa trộn tự nhiên lên phông nền trắng thuần #FFFFFF với ánh sáng tràn viền nhẹ (Studio Light Wrap)
     white_bg = np.full_like(studio_rgb, 255.0)
     composite = np.clip(studio_rgb * alpha_3d + white_bg * (1.0 - alpha_3d), 0, 255).astype(np.uint8)
-    return Image.fromarray(composite)
+    result = Image.fromarray(composite)
+    result.info['matting_engine'] = used_matting_engine
+    return result
 
 
 @app.get("/health")
 @app.get("/api/health")
 def health():
     gemini_configured = bool(os.environ.get("GEMINI_API_KEY", "").strip())
-    from vton.runtime import status as vton_status
-    catvton_status = vton_status()
     return {
         "status": "ok",
         "service": "FORME Fashion AI Vision Microservice",
@@ -409,36 +425,33 @@ def health():
         "capabilities": {
             "pose_validation": "yolov8-pose" if pose_model is not None else "opencv-face-fallback",
             "matting": matting_engine,
-            "tryon_engine": "catvton" if catvton_status["configured"] else "gemini-api" if gemini_configured else (
+            "tryon_engine": "gemini-api" if gemini_configured else (
                 "diffusers-lora" if (diffusers_pipe is not None and lora_loaded) else (
                     "diffusers-base" if diffusers_pipe is not None else "pose-face-guided-2d"
                 )
             ),
-            "lora_loaded": catvton_status["lora_loaded"] if catvton_status["configured"] else lora_loaded,
-            "catvton": catvton_status,
+            "lora_loaded": lora_loaded,
+            "person_validation_available": pose_model is not None or hasattr(cv2, "CascadeClassifier"),
             "gemini_configured": gemini_configured,
         },
     }
 
 
 @app.post("/api/ai/validate-and-matting")
-async def validate_and_matting(req: ValidateMattingRequest):
+def validate_and_matting(req: ValidateMattingRequest):
     t0 = time.time()
     try:
-        pil_img = b64_to_pil(req.image, mode="RGB")
+        try:
+            pil_img = b64_to_pil(req.image, mode="RGB")
+        except Exception:
+            raise HTTPException(status_code=400, detail="Ảnh không hợp lệ hoặc bị hỏng. Vui lòng chọn ảnh khác.")
         w, h = pil_img.size
 
         # 1. Kiểm tra kích thước tối thiểu & không quá méo panorama (cho phép ảnh dọc, vuông, và webcam 4:3)
         if w < 200 or h < 200:
-            return {
-                "success": False,
-                "error": "Ảnh có độ phân giải quá thấp. Vui lòng chụp hoặc tải ảnh rõ nét hơn (tối thiểu 200×200 px).",
-            }
+            raise HTTPException(status_code=400, detail="Ảnh có độ phân giải quá thấp (tối thiểu 200×200 px).")
         if w > h * 1.85:
-            return {
-                "success": False,
-                "error": "Khung ảnh quá ngang. Vui lòng chụp khung dọc, vuông hoặc webcam tiêu chuẩn có rõ khuôn mặt.",
-            }
+            raise HTTPException(status_code=400, detail="Khung ảnh quá ngang. Vui lòng chụp khung dọc có rõ khuôn mặt.")
 
         cv_img = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
         gray = cv2.cvtColor(cv_img, cv2.COLOR_BGR2GRAY)
@@ -448,40 +461,36 @@ async def validate_and_matting(req: ValidateMattingRequest):
         gray_norm = cv2.resize(gray, (max(64, int(w * scale_512)), max(64, int(h * scale_512))), interpolation=cv2.INTER_AREA) if scale_512 < 1.0 else gray
         laplacian_var = float(cv2.Laplacian(gray_norm, cv2.CV_64F).var())
         if laplacian_var < 12.0:
-            return {
-                "success": False,
-                "error": "Ảnh bị mờ hoặc rung tay. Vui lòng giữ chắc máy và chụp lại ở nơi đủ sáng.",
-            }
+            raise HTTPException(status_code=400, detail="Ảnh bị mờ hoặc rung tay. Vui lòng giữ chắc máy và chụp lại ở nơi đủ sáng.")
 
         # 3. Kiểm tra ánh sáng
         mean_brightness = float(np.mean(gray))
         if mean_brightness < 25.0:
-            return {
-                "success": False,
-                "error": "Ảnh quá tối. Vui lòng bật thêm đèn hoặc di chuyển ra nơi đủ ánh sáng.",
-            }
+            raise HTTPException(status_code=400, detail="Ảnh quá tối. Vui lòng bật thêm đèn hoặc di chuyển ra nơi đủ ánh sáng.")
         if mean_brightness > 250.0:
-            return {
-                "success": False,
-                "error": "Ảnh bị cháy sáng. Vui lòng tránh nguồn sáng chiếu trực tiếp phía sau lưng.",
-            }
+            raise HTTPException(status_code=400, detail="Ảnh bị cháy sáng. Vui lòng tránh nguồn sáng chiếu trực tiếp phía sau lưng.")
 
         # 4. Nhận diện 1 người + khuôn mặt bắt buộc & tự động phân loại framing
         framing, anchors, err_msg = analyze_person_and_framing(cv_img, gray)
         if err_msg or not framing:
-            return {"success": False, "error": err_msg or "Không nhận diện được khuôn mặt trong ảnh."}
+            raise HTTPException(status_code=400, detail=err_msg or "Không nhận diện được khuôn mặt trong ảnh.")
 
-        if req.preferred_framing in FRAMING_META:
+        if req.preferred_framing in FRAMING_META and list(FRAMING_META).index(req.preferred_framing) >= list(FRAMING_META).index(framing):
             framing = req.preferred_framing
 
-        # 5. Tách nền trắng thuần #FFFFFF + lọc vật thể thừa theo keypoints + làm mịn studio
-        kp_for_matting = anchors.get("kp") if anchors else None
-        matted_pil = extract_person_to_white_bg(pil_img, kp=kp_for_matting)
+        # 5. Tùy chọn giữ nền gốc hoặc tách nền trắng thuần #FFFFFF
+        if req.keep_background:
+            processed_pil = pil_img
+            actual_matting_engine = "keep-bg"
+        else:
+            kp_for_matting = anchors.get("kp") if anchors else None
+            processed_pil = extract_person_to_white_bg(pil_img, kp=kp_for_matting)
+            actual_matting_engine = processed_pil.info.get('matting_engine', matting_engine)
 
         # Căn khung thông minh: toàn thân căn giữa; nửa người / cận vai căn chạm đáy tự nhiên không lơ lửng
         centering = (0.5, 0.5) if framing == "full_body" else (0.5, 1.0)
         matted_padded = ImageOps.pad(
-            matted_pil,
+            processed_pil,
             (768, 1024),
             method=Image.Resampling.LANCZOS,
             color=(255, 255, 255),
@@ -490,21 +499,31 @@ async def validate_and_matting(req: ValidateMattingRequest):
         out_b64 = pil_to_b64(matted_padded)
 
         meta = FRAMING_META[framing]
-        engine_name = f"{anchors['engine']}+{matting_engine}"
+        engine_name = f"{anchors['engine']}+{actual_matting_engine}"
         print(f"[+] Bước 1 ({framing} | {engine_name}) xong trong {time.time() - t0:.2f}s")
+        msg = (
+            f"Nhận diện khung hình {meta['label']} (có khuôn mặt rõ). Giữ nguyên nền gốc và chuẩn hóa 768×1024."
+            if req.keep_background
+            else f"Nhận diện khung hình {meta['label']} (có khuôn mặt rõ). Đã tách nền trắng #FFFFFF thành công."
+        )
         return {
             "success": True,
+            "validationVerified": True,
+            "warnings": [] if actual_matting_engine != 'opencv-fallback' else ["Đang dùng tách nền OpenCV dự phòng, chưa có kết quả BiRefNet/Rembg."],
             "image": out_b64,
             "framing": framing,
             "framingLabel": meta["label"],
             "supportedSlots": meta["supported_slots"],
+            "keepBackground": req.keep_background,
             "engine": engine_name,
-            "message": f"Nhận diện khung hình {meta['label']} (có khuôn mặt rõ). Đã tách nền trắng #FFFFFF thành công.",
+            "message": msg,
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"[-] Lỗi Bước 1: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Không thể xử lý ảnh. Vui lòng thử lại.")
 
 
 def compute_garment_box(
@@ -719,17 +738,26 @@ def try_on_with_gemini_api(
 
 
 @app.post("/api/ai/try-on")
-async def try_on(req: TryOnRequest):
+def try_on(req: TryOnRequest):
     t0 = time.time()
     try:
-        person_pil = b64_to_pil(req.person_image, mode="RGB")
+        try:
+            person_pil = b64_to_pil(req.person_image, mode="RGB")
+        except Exception:
+            raise HTTPException(status_code=400, detail="Ảnh người mẫu không hợp lệ hoặc bị hỏng.")
+        if not req.garments:
+            raise HTTPException(status_code=400, detail="Vui lòng chọn ít nhất một trang phục.")
         mw, mh = person_pil.size
         result_pil = person_pil.copy()
 
         cv_person = cv2.cvtColor(np.array(person_pil), cv2.COLOR_RGB2BGR)
         gray = cv2.cvtColor(cv_person, cv2.COLOR_BGR2GRAY)
-        detected_framing, anchors, _ = analyze_person_and_framing(cv_person, gray)
+        detected_framing, anchors, detection_error = analyze_person_and_framing(cv_person, gray)
+        if detection_error:
+            raise HTTPException(status_code=400, detail=detection_error)
         framing = req.framing if req.framing in FRAMING_META else (detected_framing or "half_body")
+        if detected_framing and list(FRAMING_META).index(framing) < list(FRAMING_META).index(detected_framing):
+            framing = detected_framing
         kp = anchors["kp"] if anchors else None
         faces = anchors["faces"] if anchors else detect_faces_opencv(gray)
 
@@ -739,6 +767,8 @@ async def try_on(req: TryOnRequest):
         )
 
         warnings: List[str] = []
+        if req.method == "lora" and not lora_loaded:
+            warnings.append("Chưa nạp trọng số LoRA. Đang dùng mô hình nền hoặc ghép ảnh 2D dự phòng.")
         supported_slots = set(FRAMING_META[framing]["supported_slots"])
         loaded_garments: List[Tuple[GarmentItem, Image.Image]] = []
 
@@ -757,30 +787,17 @@ async def try_on(req: TryOnRequest):
             if raw_garment.startswith("data:image"):
                 g_pil = b64_to_pil(raw_garment)
             else:
-                clean_path = raw_garment.lstrip("/")
-                candidate_local = Path(clean_path)
-                candidate_public = Path(__file__).resolve().parent.parent / "frontend" / "public" / clean_path
-                if candidate_local.exists():
-                    g_pil = Image.open(candidate_local)
-                elif candidate_public.exists():
-                    g_pil = Image.open(candidate_public)
-                else:
-                    continue
+                public_root = (Path(__file__).resolve().parent.parent / "frontend" / "public").resolve()
+                candidate_public = (public_root / raw_garment.lstrip("/")).resolve()
+                if not raw_garment.startswith("/images/garments/") or not candidate_public.is_relative_to(public_root):
+                    raise HTTPException(status_code=400, detail="Đường dẫn ảnh trang phục không hợp lệ.")
+                if not candidate_public.is_file():
+                    raise HTTPException(status_code=400, detail="Không tìm thấy ảnh trang phục.")
+                g_pil = Image.open(candidate_public)
 
             if g_pil.mode != "RGBA":
                 g_pil = g_pil.convert("RGBA")
             loaded_garments.append((item, g_pil))
-
-        if os.environ.get("VTON_ENGINE") == "catvton":
-            from vton.runtime import render
-            try:
-                output, engine, notes = await render(person_pil, loaded_garments)
-            except ValueError as exc:
-                raise HTTPException(status_code=422, detail=str(exc)) from exc
-            except Exception as exc:
-                raise HTTPException(status_code=503, detail=f"CatVTON chưa xử lý được ảnh: {exc}") from exc
-            return {"success": True, "image": pil_to_b64(output), "framing": framing,
-                    "warnings": warnings + notes, "engine": engine, "message": "Đã tạo ảnh bằng CatVTON nhận ảnh trang phục đầu vào."}
 
         # --- PHƯƠNG PHÁP 2: Thử bằng Google Gemini Multimodal API nếu có GEMINI_API_KEY ---
         gemini_note = None
@@ -826,14 +843,15 @@ async def try_on(req: TryOnRequest):
                 init_comp = result_pil.copy()
                 init_comp.paste(resized, (paste_x, paste_y), resized)
                 prompt = f"photo of a person ({framing}) wearing {item.name or item.category}, realistic fabric folds, studio lighting, pure white background"
-                result_pil = diffusers_pipe(
-                    prompt=prompt,
-                    image=init_comp,
-                    mask_image=mask,
-                    strength=0.45,
-                    num_inference_steps=20,
-                    guidance_scale=7.5,
-                ).images[0].resize((mw, mh), Image.Resampling.LANCZOS)
+                with diffusers_lock:
+                    result_pil = diffusers_pipe(
+                        prompt=prompt,
+                        image=init_comp,
+                        mask_image=mask,
+                        strength=0.45,
+                        num_inference_steps=20,
+                        guidance_scale=7.5,
+                    ).images[0].resize((mw, mh), Image.Resampling.LANCZOS)
                 engine_used = "diffusers-lora" if lora_loaded else "diffusers-base"
             else:
                 # Chế độ CPU 2D:
@@ -872,7 +890,7 @@ async def try_on(req: TryOnRequest):
         raise
     except Exception as e:
         print(f"[-] Lỗi Bước 2: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Không thể phối đồ. Vui lòng thử lại.")
 
 
 if __name__ == "__main__":

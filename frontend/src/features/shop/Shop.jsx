@@ -4,32 +4,20 @@ import {bodyShape,tones} from '../../../../shared/contracts/index.mjs';
 import {api} from '../../app/api.js';
 import {Empty,FilterBar,Link,ProductCard} from '../../components/ui/index.jsx';
 
-const defaults={category:'',tone:'',occasion:'',sort:'',maxPrice:'',size:''};
+const defaults={category:'',tone:'',occasion:'',sort:''};
 export function Shop({navigate,session,query,onCart,onDetail,openChat}) {
-  const [filters,setFilters]=useState(defaults), [results,setResults]=useState(null), [error,setError]=useState(''), [refresh,setRefresh]=useState(0);
-  const [pagination,setPagination]=useState({total:0,page:1,hasMore:false}),[loadingMore,setLoadingMore]=useState(false);
-  const catalog=useRef(null), request=useRef(null), moreBusy=useRef(false);
-  const searchBody=page=>({...filters,maxPrice:filters.maxPrice===''?undefined:Number(filters.maxPrice),category:filters.category==='outfit'?'':filters.category,outfit:filters.category==='outfit',q:query,page,limit:8});
+  const [filters,setFilters]=useState(defaults), [results,setResults]=useState(null), [error,setError]=useState(''), [limit,setLimit]=useState(8), [refresh,setRefresh]=useState(0);
+  const catalog=useRef(null);
   useEffect(()=>{
     if(!session)return;
     const abort=new AbortController();
-    request.current=abort;moreBusy.current=false;
-    setError('');setResults(null);setLoadingMore(false);
-    api('/search','POST',searchBody(1),abort.signal)
-      .then(r=>{if(!abort.signal.aborted){setResults(r.results);setPagination({total:r.total,page:r.page,hasMore:r.hasMore});}}).catch(e=>{if(!abort.signal.aborted)setError(e.message);});
+    setError('');
+    const {category,...rest}=filters;
+    api('/search','POST',{...rest,category:category==='outfit'?'':category,outfit:category==='outfit',q:query},abort.signal)
+      .then(r=>setResults(r.results)).catch(e=>{if(e.name!=='AbortError')setError(e.message);});
     return ()=>abort.abort();
   },[filters,session?.conversationId,session?.profileVersion,session?.profile,query,refresh]);
   useEffect(()=>{if(query) catalog.current?.scrollIntoView({behavior:'smooth'});},[query]);
-  async function loadMore(){
-    if(moreBusy.current||!pagination.hasMore)return;
-    const abort=request.current;
-    moreBusy.current=true;setLoadingMore(true);setError('');
-    try{
-      const r=await api('/search','POST',searchBody(pagination.page+1),abort.signal);
-      if(!abort.signal.aborted){setResults(previous=>[...previous,...r.results]);setPagination({total:r.total,page:r.page,hasMore:r.hasMore});}
-    }catch(e){if(!abort.signal.aborted)setError(e.message);}
-    finally{if(!abort.signal.aborted){moreBusy.current=false;setLoadingMore(false);}}
-  }
   const p=session?.profile;
   return <main className="shell shop">
     <section className="hero" aria-label="Bộ sưu tập Forme Studio">
@@ -43,16 +31,14 @@ export function Shop({navigate,session,query,onCart,onDetail,openChat}) {
       <div className="hero-index"><span>01 / 01</span><ArrowDownRight size={14}/></div>
     </section>
     <section className="catalog" ref={catalog} aria-label="Danh mục sản phẩm">
-      <div className="section-head"><div><p className="eyebrow"><span/> THE EVERYDAY EDIT</p><h2>{query?'Kết quả tìm kiếm':'Khám phá bộ sưu tập'}</h2></div><span className="result-count" role="status">{results===null?'…':pagination.total} sản phẩm</span></div>
+      <div className="section-head"><div><p className="eyebrow"><span/> THE EVERYDAY EDIT</p><h2>{query?'Kết quả tìm kiếm':'Khám phá bộ sưu tập'}</h2></div><span className="result-count">{results?.length??'…'} sản phẩm</span></div>
       {query&&<div className="query-row">Tìm “{query}” <button className="text-button" onClick={()=>navigate('/')}>Xóa tìm kiếm</button></div>}
-      <FilterBar filters={filters} change={(key,value)=>setFilters({...filters,[key]:value})}/>
-      {Object.values(filters).some(Boolean)&&<div className="query-row"><span>Đang áp dụng bộ lọc</span><button className="text-button" onClick={()=>setFilters(defaults)}>Xóa bộ lọc</button></div>}
-      {error&&results===null?<Empty icon={SearchX} title="Chưa tải được sản phẩm"><p role="alert">{error}</p><button className="btn btn-outline" onClick={()=>setRefresh(x=>x+1)}>Tải lại</button></Empty>:
+      <FilterBar filters={filters} change={(key,value)=>{setLimit(8);setFilters({...filters,[key]:value});}}/>
+      {error?<Empty icon={SearchX} title="Chưa tải được sản phẩm"><p>{error}</p><button className="btn btn-outline" onClick={()=>setRefresh(x=>x+1)}>Tải lại</button></Empty>:
         results===null?<div className="product-grid" aria-label="Đang tải sản phẩm">{[0,1,2,3].map(i=><div className="skeleton" key={i}/>)}</div>:
         !results.length?<Empty icon={SearchX} title="Không có sản phẩm phù hợp"><p>Thử từ khóa khác hoặc bỏ bớt bộ lọc.</p><button className="btn btn-outline" onClick={()=>{setFilters(defaults);navigate('/');}}>Xóa bộ lọc</button></Empty>:
-        <><div className="product-grid">{results.map((r,i)=><ProductCard key={r.productId} record={r} index={i} {...{navigate,onCart,onDetail}}/>)}</div>
-          {error&&<p className="error" role="alert">{error}</p>}
-          {pagination.hasMore&&<div className="load-more"><button className="btn btn-outline" disabled={loadingMore} onClick={loadMore}>{loadingMore?'Đang tải…':'Xem thêm sản phẩm'} <ArrowDown size={16}/></button></div>}</>}
+        <><div className="product-grid">{results.slice(0,limit).map((r,i)=><ProductCard key={r.productId} record={r} index={i} {...{navigate,onCart,onDetail}}/>)}</div>
+          {limit<results.length&&<div className="load-more"><button className="btn btn-outline" onClick={()=>setLimit(n=>n+8)}>Xem thêm sản phẩm <ArrowDown size={16}/></button></div>}</>}
     </section>
   </main>;
 }

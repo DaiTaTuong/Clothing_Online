@@ -31,9 +31,10 @@ export function Empty({icon:Icon=ShoppingBag,title,children}) {
 export function ProductCard({record,navigate,onCart,onDetail,index}) {
   const {product:p,match,reasons}=record;
   const [imgDead,setImgDead]=React.useState(false);
+  if (imgDead) return null;
   return <article className="product">
     <div className="product-media">
-      <button className="photo-hit" onClick={()=>onDetail(p)} aria-label={`Xem chi tiết ${p.name}`}>{imgDead?<span className="product-image-fallback"><Shirt size={38}/><span>Ảnh đang cập nhật</span></span>:<img src={p.image} alt={p.name} loading={index<4?'eager':'lazy'} width="420" height="560" onError={()=>setImgDead(true)}/>}</button>
+      <button className="photo-hit" onClick={()=>onDetail(p)} aria-label={`Xem chi tiết ${p.name}`}><img src={p.image} alt={p.name} loading={index<4?'eager':'lazy'} width="420" height="560" onError={()=>setImgDead(true)}/></button>
       {p.badge&&<span className="product-tag">{p.badge}</span>}
       {match&&<span className="match-tag" title={reasons.join(' · ')}><Sparkles size={12}/> Phù hợp {match}</span>}
       <button className="round-detail" title="Chi tiết sản phẩm" aria-label={`Chi tiết ${p.name}`} onClick={()=>onDetail(p)}><ArrowUpRight size={16}/></button>
@@ -50,8 +51,6 @@ export function FilterBar({filters,change}) {
     <div className="filter-selects"><SlidersHorizontal size={17} aria-hidden="true"/>
       <select aria-label="Tông da" value={filters.tone} onChange={e=>change('tone',e.target.value)}><option value="">Tông da</option><option value="light">Da sáng</option><option value="medium">Da trung tính</option><option value="deep">Da ngăm</option></select>
       <select aria-label="Dịp mặc" value={filters.occasion} onChange={e=>change('occasion',e.target.value)}><option value="">Dịp mặc</option>{Object.entries(occasionNames).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>
-      <select aria-label="Ngân sách tối đa" value={filters.maxPrice} onChange={e=>change('maxPrice',e.target.value)}><option value="">Ngân sách</option>{[350000,500000,700000,1000000].map(value=><option key={value} value={value}>Đến {money(value)}</option>)}</select>
-      <select aria-label="Size còn hàng" value={filters.size} onChange={e=>change('size',e.target.value)}><option value="">Size</option>{['XS','S','M','L','XL','2XL','3XL'].map(size=><option key={size}>{size}</option>)}</select>
       <select aria-label="Sắp xếp" value={filters.sort} onChange={e=>change('sort',e.target.value)}><option value="">Đề xuất</option><option value="newest">Mới nhất</option><option value="price-asc">Giá: thấp đến cao</option><option value="price-desc">Giá: cao đến thấp</option></select>
     </div>
   </div>;

@@ -18,15 +18,12 @@
    * Trên cơ sở đó, từng thành viên (**Lợi, Thành, Tùng, Trí**) sẽ tự tay thiết kế chi tiết mã nguồn, thuật toán và triển khai từ đầu (from scratch) cho phân hệ của mình.
 3. **Chi phí bên thứ ba = 0 VNĐ**:
    * Tuyệt đối không dùng API trả phí (FASHN.ai).
-   * Toàn bộ mô hình AI sử dụng mã nguồn mở SOTA (YOLOv8-pose, BiRefNet/RMBG-1.4, CatVTON) và **tự huấn luyện LoRA trên máy tính có GPU NVIDIA của thành viên An Đức Minh Trí**.
-4. **Cập nhật quy chuẩn Pipeline & Huấn luyện AI VTON (Mới bổ sung)**:
+   * Toàn bộ mô hình AI sử dụng mã nguồn mở SOTA (`YOLOv8-pose`, `BiRefNet/RMBG-1.4`, **HR-VITON / VITON-HD + Dress Code**) và **huấn luyện trực tiếp trên GPU Kaggle của thành viên An Đức Minh Trí**.
+4. **Cập nhật quy chuẩn Pipeline & Huấn luyện AI VTON (HR-VITON / VITON-HD + Dress Code)**:
    * **Siết chặt Framing theo loại đồ (`ai-service/app.py`):** `half_body` chỉ hỗ trợ `top`, `outer`; bắt buộc `full_body` (thấy tới đầu gối/bắp chân) mới được thử `dress` và `bottom`.
-   * **Chuẩn hóa Dataset (`Hoàng Lâm Tùng` & `An Đức Minh Trí`):** Đảm bảo 100% ảnh sản phẩm sạch nền, đúng `slot` (`top`/`bottom`/`dress`/`outer`), không nhầm ảnh quần/váy; cấu trúc `dataset/train/{person,garment,meta.jsonl}` và `dataset/test/`.
-   * **Thử nghiệm & Train LoRA (`An Đức Minh Trí`):** Chạy baseline trên 50–100 cặp test trước; train **LoRA** (không full fine-tune) với `rank=32`, `lr≈5e-5`, `2,000–6,000 steps` (lưu checkpoint mỗi 500 steps), hậu xử lý giữ nguyên khuôn mặt bằng human parsing. Chi tiết xem tại `docs/AI_TRAINING_GUIDE.md`.
-   * **Bàn giao đã hoàn thành cho `An Đức Minh Trí`:**
-     - Đã siết chặt `FRAMING_META` trong `ai-service/app.py` (`half_body` chỉ cho phép `top`/`outer`, bắt buộc `full_body` cho `dress`/`bottom`).
-     - Đã tạo tài liệu `docs/AI_TRAINING_GUIDE.md`, script chuẩn bị dữ liệu `scripts/prepare_vton_dataset.py`, và notebook Colab `notebooks/Train_VTON_LoRA_Colab.ipynb` (đã cấu hình tải 250 cặp từ `SaffalPoosh/VITON-HD-test`, `rank=32`, `lr=5e-5`, `3000 steps`).
-     - **Việc Trí cần làm tiếp:** Upload `notebooks/Train_VTON_LoRA_Colab.ipynb` lên Google Colab (GPU A100/L4) để train, tải `vton_lora_weights` về đặt vào `ai-service/weights/`, sau đó chạy `python ai-service/app.py` và test với `method="lora"`.
+   * **Chuẩn hóa Dataset (`Hoàng Lâm Tùng` & `An Đức Minh Trí`):** Đảm bảo 100% ảnh sản phẩm sạch nền, đúng `slot` (`top`/`bottom`/`dress`/`outer`), không nhầm ảnh quần/váy; cấu trúc dữ liệu chuẩn **VITON-HD** (`shadow2496/VITON-HD`) và **Dress Code** (`aimagelab/dress-code` — `upper_body` / `lower_body` / `dresses`).
+   * **Huấn luyện HR-VITON / VITON-HD trên Kaggle (`An Đức Minh Trí`):** Thực hiện train trên Kaggle Notebook ([HR-VITON train 2](https://www.kaggle.com/code/ancminhtr/hr-viton-train-2/notebook)), gồm Condition Generator (warping trang phục theo pose/parse map) + ALIAS Generator (Misalignment-Aware Normalization), hậu xử lý giữ nguyên khuôn mặt bằng human parsing.
+   * **Việc Trí cần làm tiếp:** Hoàn tất train trên Kaggle Notebook (`hr-viton-train-2`), xuất checkpoint weights (`.pth`) + Loss Curve / SSIM / FID, tích hợp inference vào `ai-service/app.py` và kiểm thử trên tập test VITON-HD / Dress Code.
 
 ---
 
@@ -73,7 +70,7 @@
 │  ┌───────────────────────────────┐   ┌──────────────────────────────┐  │
 │  │     Shop & Chatbot UI         │   │  Fitting Room & Camera Guide │  │
 │  │     (GIỮ NGUYÊN UI CŨ)        │   │    (THIẾT KẾ MỚI TỪ ĐẦU)     │  │
-│  │  Nguyễn Xuân Tường phụ trách  │   │  Nguyễn Phúc Thành phụ trách │  │
+│  │  Nguyễn Xuân Tường phụ trách  │   │  An Đức Minh Trí phụ trách │  │
 │  └──────────────┬────────────────┘   └──────────────┬───────────────┘  │
 └─────────────────┼───────────────────────────────────┼──────────────────┘
                   │ HTTP / REST API                   │
@@ -92,7 +89,7 @@
                   ▼                                   ▼
 ┌──────────────────────────────────┐ ┌───────────────────────────────────┐
 │     AI STYLIST MICROSERVICE      │ │    AI VISION TRY-ON MICROSERVICE  │
-│  (Hoàng Lâm Tùng tự phát triển)  │ │   (An Đức Minh Trí tự phát triển) │
+│  (Hoàng Lâm Tùng tự phát triển)  │ │   (Nguyễn Phúc Thành tự phát triển) │
 │ - Chatbot LLM tư vấn phong cách  │ │     [Chạy trên GPU PC của Trí]    │
 │ - Chuẩn hóa Dataset 24 đồ shop   │ │ - Endpoint 1: YOLO + BiRefNet     │
 │ - Thuật toán giải quyết xung đột │ │   (Validate & Tách nền trắng)     │
@@ -103,9 +100,9 @@
 
 ---
 
-### 1.2. Thiết kế Cơ bản: Giao diện Phòng phối đồ AI & Camera Guide (Nguyễn Phúc Thành)
+### 1.2. Thiết kế Cơ bản: Giao diện Phòng phối đồ AI & Camera Guide (An Đức Minh Trí)
 
-Thành viên **Nguyễn Phúc Thành** tự tay thiết kế và lập trình giao diện Phòng thử đồ từ đầu tại thư mục `frontend/src/features/fitting-room/`.
+Thành viên **An Đức Minh Trí** tự tay thiết kế và lập trình giao diện Phòng thử đồ từ đầu tại thư mục `frontend/src/features/fitting-room/`.
 
 #### 1. Cấu trúc Layout 3 Cột (3-Column Layout)
 * **Cột 1: Ảnh Người Dùng, Camera Guide & Bước 1 (`fit-profile`)**:
@@ -273,17 +270,17 @@ export function validateAndOrderOutfit(productIds) {
 
 ---
 
-### 1.5. Thiết kế Cơ bản: AI Vision Pipeline 2 Bước & Huấn luyện LoRA (An Đức Minh Trí)
+### 1.5. Thiết kế Cơ bản: AI Vision Pipeline 2 Bước & Huấn luyện HR-VITON (An Đức Minh Trí)
 
-Thành viên **An Đức Minh Trí** tự tay thiết kế cấu trúc AI Microservice tại `ai-service/app.py` và kịch bản huấn luyện tại `scripts/train/train_lora.py`.
+Thành viên **An Đức Minh Trí** thiết kế cấu trúc AI Microservice tại `ai-service/app.py` và thực hiện huấn luyện mô hình Virtual Try-On trên Kaggle Notebook ([HR-VITON train 2](https://www.kaggle.com/code/ancminhtr/hr-viton-train-2/notebook)).
 
-#### 1. Quy trình Huấn luyện LoRA Offline (`scripts/train/train_lora.py`)
-* **Mô hình Base**: Stable Diffusion Inpainting (`runwayml/stable-diffusion-inpainting`) kết hợp PEFT LoRA.
-* **Kỹ thuật**: Gắn LoRA adapters vào các tầng Cross-Attention (`to_k`, `to_q`, `to_v`, `to_out.0`) của U-Net với tham số:
-  * Rank $r = 16$, LoRA Alpha $\alpha = 32$, LoRA Dropout $= 0.05$.
-  * Optimizer: `AdamW`, Learning Rate: $1\times 10^{-4}$, Batch size: 2, Số epochs: 50.
-* **Tập dữ liệu**: 24 ảnh sản phẩm từ `frontend/public/images/garments` kèm caption mô tả.
-* **Kết quả đầu ra**: Tệp trọng số `ai-service/weights/fashion_lora.safetensors` và nhật ký hội tụ hàm mất mát `ai-service/weights/loss_log.json`.
+#### 1. Quy trình Huấn luyện HR-VITON / VITON-HD + Dress Code trên Kaggle
+* **Kiến trúc mô hình**: **HR-VITON / VITON-HD** (`shadow2496/VITON-HD`, CVPR 2021) kết hợp bộ dữ liệu đa danh mục **Dress Code** (`aimagelab/dress-code`, ECCV 2022).
+* **Kỹ thuật**:
+  * **Condition Generator**: Dự đoán flow field làm biến dạng (warping) trang phục khớp với dáng người và human parsing map.
+  * **ALIAS Generator (Misalignment-Aware Normalization)**: Hòa trộn trang phục đã warp vào ảnh người mẫu độ phân giải cao, xử lý vùng che khuất và giữ nguyên khuôn mặt/tóc.
+* **Tập dữ liệu**: Cặp ảnh chuẩn từ **VITON-HD** (`upper_body`) và **Dress Code** (`upper_body`, `lower_body`, `dresses`) kết hợp 24 sản phẩm của shop (`frontend/public/images/garments`).
+* **Kết quả đầu ra**: Trọng số checkpoint HR-VITON/VITON-HD (`.pth`) lưu tại `ai-service/weights/` và nhật ký Loss / chỉ số đánh giá (SSIM, FID/CLIP).
 
 #### 2. BƯỚC 1: Kiểm tra Khuôn mặt / Khung hình & Tách nền trắng (`/api/ai/validate-and-matting`)
 * **Hỗ trợ linh hoạt 3 chế độ khung hình (`full_body`, `half_body`, `portrait_upper`)**:
@@ -343,7 +340,7 @@ Toàn bộ API của hệ thống được đặc tả bằng chuẩn **OpenAPI 
 │    POST /api/chat                    -> Gửi câu hỏi Stylist, nhận tư vấn & product cards │
 │    POST /api/stylist/validate-outfit -> Kiểm tra xung đột slot & sắp xếp layer_level     │
 │                                                                                          │
-│ 4. MEDIA & ASYNC TRY-ON JOBS (docs/api/04-media-tryon-jobs.json - Nguyễn Phúc Thành)     │
+│ 4. MEDIA & ASYNC TRY-ON JOBS (docs/api/04-media-tryon-jobs.json - An Đức Minh Trí)     │
 │    POST /api/media                   -> Tải ảnh người dùng lên (tối đa 5MB/7MB payload)  │
 │    GET/DELETE /api/media/:id         -> Đọc ảnh PNG (no-store) hoặc xóa ảnh theo owner   │
 │    POST /api/avatars, /api/try-ons   -> Tạo tác vụ bất đồng bộ (202 Accepted)            │
@@ -351,7 +348,7 @@ Toàn bộ API của hệ thống được đặc tả bằng chuẩn **OpenAPI 
 │    GET  /api/try-ons                 -> Lịch sử các lượt thử đồ đã lưu của owner         │
 │    PATCH /api/try-ons/:id            -> Lưu lượt thử đồ vào tài khoản (gia hạn TTL)      │
 │                                                                                          │
-│ 5. AI VISION MICROSERVICE & GATEWAY (docs/api/05-ai-vision.json - An Đức Minh Trí)      │
+│ 5. AI VISION MICROSERVICE & GATEWAY (docs/api/05-ai-vision.json - Nguyễn Phúc Thành)      │
 │    GET  /health, /api/health         -> Kiểm tra trạng thái AI Microservice (FastAPI)    │
 │    POST /api/ai/validate-and-matting -> Bước 1: YOLOv8-Pose + tách nền trắng #FFFFFF     │
 │    POST /api/ai/try-on               -> Bước 2: Phối đồ nhiều lớp + Cache + Lưu lịch sử  │
@@ -391,7 +388,6 @@ Dự án chia đều cho **5 thành viên (20% khối lượng / người)**. M�
 * **Tu2 (Web Shop & Search):** Đấu nối tìm kiếm, lọc theo vóc dáng/tông da/giá và nút *"Thử ngay"* trên toàn bộ 24 sản phẩm.
 * **Tu3 (Chat → Fitting Set & Cart):** Bổ sung nút *"Phối cả set này"* trong `Chat.jsx` để chuyển nhiều món sang phòng thử cùng lúc; đảm bảo giỏ hàng thêm từng món hoặc cả set chính xác.
 * **Tu4 (Kiểm thử):** Kiểm thử responsive Shop/Cart/Account và test API sản phẩm/giỏ hàng (kể cả vượt tồn kho `422`).
-* **Cập nhật bàn giao Tuần 13 (29/11/2026):** Xem [báo cáo phần Tường](tuan-13/03_Bao_cao_Tuong.md) để biết thay đổi, kết quả kiểm thử và kịch bản demo. Catalog hiện dùng 17 sản phẩm demo; các mốc 24 sản phẩm trong bản kế hoạch ban đầu không phải yêu cầu bổ sung dữ liệu cho lần bàn giao này.
 
 #### 3. Hoàng Lâm Tùng — AI Stylist, Layering API & Dataset 24 Sản phẩm
 * **T1 (API JSON & Router):** Hoàn thiện `docs/api/03-stylist-chat.json` và `backend/src/routes/stylist.routes.mjs` (bao gồm `GET /api/conversations/:id`, `POST /api/chat`, `POST /api/stylist/validate-outfit`).
@@ -399,17 +395,17 @@ Dự án chia đều cho **5 thành viên (20% khối lượng / người)**. M�
 * **T3 (Thuật toán Layering & Dataset):** Chuẩn hóa quy tắc xung đột slot (Đầm thay Top+Bottom; chọn món cùng slot tự ghi đè) và thứ tự lớp (`bottom` → `top layer 1` → `dress` → `outer layer 2`); chuẩn bị ảnh phẳng & caption 24 món cho Trí huấn luyện LoRA.
 * **T4 (Kiểm thử):** Test 20 kịch bản tư vấn phong cách + unit/API test `validate-outfit` và `chat`.
 
-#### 4. Nguyễn Phúc Thành — Media, Try-On Jobs API & Phòng Phối Đồ AI
+#### 4. An Đức Minh Trí — Media, Try-On Jobs API & Phòng Phối Đồ AI
 * **Th1 (API JSON & Router):** Hoàn thiện `docs/api/04-media-tryon-jobs.json` và `backend/src/routes/media-jobs.routes.mjs` (Media upload/stream/delete theo `owner`, Async Job `202 Accepted` + polling, lịch sử & lưu lượt thử).
 * **Th2 (Camera Guidance & Hẹn giờ chụp):** Nâng cấp `Fitting.jsx` với khung Silhouette Guide, kiểm tra ánh sáng/tỉ lệ khung hình trực tiếp khi bật camera, và **chế độ đếm ngược 3s / 5s** để người dùng kịp đứng toàn thân.
 * **Th3 (Trải nghiệm So sánh, Lưu & Giỏ hàng):** Sửa thanh trượt Before/After dùng `clip-path` chồng khít 100%; nối nút *"Lưu kết quả"* và *"Lịch sử phối đồ"* với DB thực; sửa nút *"Thêm cả bộ vào giỏ"* thêm trọn set vào giỏ hàng kèm chọn size tự động/thủ công; nhận nhiều món từ URL `?items=...`.
 * **Th4 (Kiểm thử):** Kiểm thử giao diện đa màn hình và viết API test cho `/api/media`, `/api/try-ons`, `/api/jobs/:id`.
 
-#### 5. An Đức Minh Trí — AI Vision Microservice, Gateway Proxy & LoRA Thật
-* **Tr1 (API JSON & Router):** Hoàn thiện `docs/api/05-ai-vision.json` và `backend/src/routes/ai-vision.routes.mjs` (Gateway proxy sang `AI_SERVICE_URL`, timeout 25s/35s, **cache kết quả theo hash** và lưu lịch sử try-on vào SQLite/TTL 24h).
+#### 5. An Đức Minh Trí — AI Vision Microservice, Gateway Proxy & Huấn luyện HR-VITON (Kaggle)
+* **Tr1 (API JSON & Router):** Hoàn thiện `docs/api/05-ai-vision.json` và `backend/src/routes/ai-vision.routes.mjs` (Gateway proxy sang `AI_SERVICE_URL`, timeout 25s/35s, **cache kết quả theo hash** và lưu lịch sử try-on vào Supabase PostgreSQL/TTL 24h).
 * **Tr2 (Bước 1 — Nhận diện Khuôn mặt/Khung hình & Tách nền `#FFFFFF`):** Triển khai `YOLOv8-Pose` + nhận diện khuôn mặt hỗ trợ linh hoạt **Toàn thân (`full_body`) / Nửa người (`half_body`) / Cận mặt & vai (`portrait_upper`)** (bắt buộc đúng 1 người, thấy rõ khuôn mặt, đủ sáng/nét) + `BiRefNet`/`Rembg` tách nền trắng thuần `#FFFFFF` căn khung thông minh không cắt đầu/chân (`ImageOps.pad`).
-* **Tr3 (Bước 2 — Train LoRA thật & Virtual Try-On Thích ứng):** Dùng script huấn luyện Diffusers + PEFT LoRA thật tại `scripts/train/train_lora.py` trên GPU với dataset 24 sản phẩm; tích hợp inference Diffusers/CatVTON + LoRA (kèm fallback Pose/Face-Guided tự căn cổ & vai theo khuôn mặt cho ảnh nửa người/cận vai) tại `ai-service/app.py`.
-* **Tr4 (Kiểm thử & Học thuật):** Đo Loss Curve thật, SSIM/CLIP Score trên bộ ảnh kiểm thử và viết API test cho `/api/ai/validate-and-matting`, `/api/ai/try-on` (cache hit + error handling).
+* **Tr3 (Bước 2 — Train HR-VITON / VITON-HD + Dress Code & Inference):** Huấn luyện mô hình **HR-VITON / VITON-HD** trên Kaggle ([HR-VITON train 2](https://www.kaggle.com/code/ancminhtr/hr-viton-train-2/notebook)) với dữ liệu **VITON-HD** & **Dress Code** (`upper_body`, `lower_body`, `dresses`); tích hợp inference vào `ai-service/app.py` (kèm fallback Pose/Face-Guided).
+* **Tr4 (Kiểm thử & Học thuật):** Xuất Loss Curve, đo SSIM / FID / CLIP Score trên tập test VITON-HD & Dress Code, gắn `tryOnJobId` vào đơn hàng Checkout và viết API test cho `/api/ai/validate-and-matting`, `/api/ai/try-on`.
 
 ---
 
@@ -439,8 +435,8 @@ Dự án chia đều cho **5 thành viên (20% khối lượng / người)**. M�
 | **Doãn Duy Lợi** | `01-identity-profile.json` + `common-schemas.json` + `identity.routes.mjs` | Gateway, SQLite, Auth/Session, TTL 24h, `/api/openapi.json` | **20%** |
 | **Nguyễn Xuân Tường** | `02-catalog-cart.json` + `catalog-cart.routes.mjs` | Shop UI, Search/Filter, Cart cả set, Chat → Fitting | **20%** |
 | **Hoàng Lâm Tùng** | `03-stylist-chat.json` + `stylist.routes.mjs` | AI Stylist LLM/Rules, Layering, Dataset 24 sản phẩm | **20%** |
-| **Nguyễn Phúc Thành** | `04-media-tryon-jobs.json` + `media-jobs.routes.mjs` | Phòng thử đồ 3 cột, Camera Guide + Countdown, Before/After, Lưu/Lịch sử | **20%** |
-| **An Đức Minh Trí** | `05-ai-vision.json` + `ai-vision.routes.mjs` | YOLOv8-Pose + BiRefNet, Train LoRA thật + CatVTON/Try-On, Cache, SSIM/Loss | **20%** |
+| **An Đức Minh Trí** | `04-media-tryon-jobs.json` + `media-jobs.routes.mjs` | Phòng thử đồ 3 cột, Camera Guide + Countdown, Before/After, Lưu/Lịch sử | **20%** |
+| **Nguyễn Phúc Thành** | `05-ai-vision.json` + `ai-vision.routes.mjs` | YOLOv8-Pose + BiRefNet, Train LoRA thật + CatVTON/Try-On, Cache, SSIM/Loss | **20%** |
 | **TỔNG** | **6 file JSON OpenAPI + 5 Router Modules** | **Full-stack SOA + Web + AI Vision Pipeline** | **100%** |
 
 ---
@@ -457,11 +453,11 @@ Dự án triển khai trong **2 tuần (14 ngày)**, bắt đầu từ **Thứ H
 
 | Thành viên | Mã việc | Nhiệm vụ cụ thể theo tiến độ trong Tuần 1 | Đầu ra bắt buộc (Deliverables) | Bàn giao / Phụ thuộc |
 | :--- | :---: | :--- | :--- | :--- |
-| **Doãn Duy Lợi**<br>*(Backend Gateway & Identity)* | **L1, L2** | • **N1–N2 (30/11–01/12):** Khởi tạo SQLite Schema (`store.mjs`), API Gateway khung, chốt `docs/api/common-schemas.json` & `01-identity-profile.json`, dựng endpoint gộp `GET /api/openapi.json`.<br>• **N3–N5 (02/12–04/12):** Hoàn thiện `identity.routes.mjs` (Auth/Register/Login/Logout, Cookie `HttpOnly`, CSRF `Origin`, Rate-limit, Merge Guest Session, Profile, RBAC Admin) và Proxy khung gọi AI Microservice.<br>• **N6–N7 (05/12–06/12):** Hỗ trợ cả nhóm đấu nối API thật, rà soát hợp đồng JSON trên Swagger/Postman. | • `common-schemas.json`, `01-identity-profile.json`<br>• `identity.routes.mjs` + `store.mjs` chạy ổn định<br>• `GET /api/openapi.json` hợp nhất hợp lệ | Bàn giao nền tảng Gateway & Auth cho **cả nhóm** từ N2; Proxy cho **Thành & Trí** từ N5 |
-| **Nguyễn Xuân Tường**<br>*(Catalog, Cart & Shop UI)* | **Tu1, Tu2** | • **N1–N2 (30/11–01/12):** Chuẩn hóa layout Shop/Account hiện có (CSS/Navbar/Footer) bàn giao quy chuẩn UI; viết đặc tả `docs/api/02-catalog-cart.json`.<br>• **N3–N5 (02/12–04/12):** Hoàn thiện `catalog-cart.routes.mjs` (`/api/products`, `/api/products/:id`, `/api/recommendations`, `/api/search`, `/api/cart`, kiểm tra tồn kho `stock[size]`).<br>• **N6–N7 (05/12–06/12):** Đấu nối UI Shop thật (lọc theo vóc dáng/tông da/giá, tìm kiếm) và gắn nút *"Thử ngay"* cho đủ 24 sản phẩm điều hướng sang `/fitting-room`. | • `02-catalog-cart.json`<br>• `catalog-cart.routes.mjs`<br>• Giao diện Shop kết nối API thật + nút *"Thử ngay"* | Bàn giao Layout Shop cho **Thành** (N2); sẵn sàng vùng gắn Chatbot Widget cho **Tùng** (N6) |
-| **Hoàng Lâm Tùng**<br>*(AI Stylist & Dataset 24 SP)* | **T1, T3** | • **N1–N2 (30/11–01/12):** Chuẩn hóa bộ dataset **24 sản phẩm** (`data/catalog.mjs`, 24 ảnh PNG tách nền + caption mô tả) bàn giao cho Trí huấn luyện LoRA; viết `docs/api/03-stylist-chat.json`.<br>• **N3–N5 (02/12–04/12):** Xây dựng thuật toán `validateAndOrderOutfit` (giải quyết xung đột `top/bottom/outer/dress`, sắp xếp `layer_level 1 → 2`) và endpoint `POST /api/stylist/validate-outfit`.<br>• **N6–N7 (05/12–06/12):** Triển khai lõi tư vấn `rules.mjs` (lọc theo ngân sách, dịp mặc, tông da, size) + tích hợp `llm.mjs` cho `POST /api/chat` và `GET /api/conversations/:id`. | • Bộ dataset 24 sản phẩm + caption (`catalog.mjs` & `garments/*.png`)<br>• `03-stylist-chat.json` + `stylist.routes.mjs`<br>• API `validate-outfit` & lõi `chat` hoạt động | Bàn giao Dataset 24 SP cho **Trí** (N2); bàn giao `validate-outfit` cho **Thành** (N5) |
-| **Nguyễn Phúc Thành**<br>*(Fitting Room & Media/Jobs)* | **Th1, Th2** | • **N1–N2 (30/11–01/12):** Thiết kế khung Layout 3 cột Phòng phối đồ (`fit-profile`, `fit-stage`, `fit-wardrobe`) đồng bộ CSS với Shop; viết đặc tả `docs/api/04-media-tryon-jobs.json`.<br>• **N3–N5 (02/12–04/12):** Hoàn thiện `media-jobs.routes.mjs` (`/api/media`, `/api/avatars`, `/api/try-ons`, `/api/jobs/:id` `202 Accepted`); lập trình **Camera Silhouette Guide**, đo ánh sáng realtime và hẹn giờ chụp `3s / 5s`.<br>• **N6–N7 (05/12–06/12):** Đấu nối UI Bước 1 (chọn khung hình `auto/full_body/half_body/portrait_upper`, upload ảnh, hiển thị ảnh nền trắng `#FFFFFF` và thông báo lỗi tiếng Việt từ API Trí) + hiển thị 4 slot đồ từ `validate-outfit`. | • `04-media-tryon-jobs.json` + `media-jobs.routes.mjs`<br>• `Fitting.jsx` (Layout 3 cột + Camera Guide + Countdown 3s/5s)<br>• Luồng Bước 1 chạy thông suốt trên UI | Nhận Layout từ **Tường** (N2), Upload API từ **Lợi** (N4), API Bước 1 từ **Trí** & Layering từ **Tùng** (N5) |
-| **An Đức Minh Trí**<br>*(AI Vision Pipeline & LoRA)* | **Tr1, Tr2, Tr3 (phần train)** | • **N1–N2 (30/11–01/12):** Thiết lập môi trường GPU PC, FastAPI `ai-service/app.py`, kiểm tra script `scripts/train/train_lora.py`, viết `docs/api/05-ai-vision.json` và `ai-vision.routes.mjs` (proxy khung).<br>• **N3–N5 (02/12–04/12):** Hoàn thiện **Bước 1** (`POST /api/ai/validate-and-matting`): YOLOv8-Pose + Haar Cascade kiểm tra đúng 1 người/rõ mặt, phân loại 3 framing, BiRefNet/Rembg tách nền `#FFFFFF` (`768×1024` bằng `ImageOps.pad`).<br>• **N6–N7 (05/12–06/12):** Chạy **huấn luyện LoRA thật** trên GPU với dataset 24 sản phẩm từ Tùng (50 epochs), xuất `fashion_lora.safetensors` & `loss_log.json`, kiểm thử inference Bước 2 bản đầu tiên. | • `05-ai-vision.json` + `ai-vision.routes.mjs`<br>• API Bước 1 (`/api/ai/validate-and-matting`) chạy ổn định<br>• Trọng số `fashion_lora.safetensors` & `loss_log.json` | Nhận Dataset 24 SP từ **Tùng** (N2); bàn giao API Bước 1 cho **Thành & Lợi** (N5) |
+| **Doãn Duy Lợi**<br>*(Backend Gateway & Identity)* | **L1, L2** | • **N1–N2 (30/11–01/12):** Khởi tạo DB Schema (`store.mjs` — PostgreSQL & SQLite), API Gateway khung, chốt `docs/api/common-schemas.json` & `01-identity-profile.json`, dựng endpoint gộp `GET /api/openapi.json`.<br>• **N3–N5 (02/12–04/12):** Hoàn thiện `identity.routes.mjs` (Auth/Register/Login/Logout, Cookie `HttpOnly`, CSRF `Origin`, Rate-limit, Merge Guest Session, Profile, RBAC Admin) và Proxy khung gọi AI Microservice.<br>• **N6–N7 (05/12–06/12):** Bổ sung bảng `orders` + transaction tạo đơn hàng/xóa giỏ an toàn trong `store.mjs`; hỗ trợ cả nhóm đấu nối API thật, rà soát hợp đồng JSON trên Swagger/Postman. | • `common-schemas.json`, `01-identity-profile.json`<br>• `identity.routes.mjs` + `store.mjs` (có bảng `orders`) chạy ổn định<br>• `GET /api/openapi.json` hợp nhất hợp lệ | Bàn giao nền tảng Gateway & Auth cho **cả nhóm** từ N2; bảng `orders` cho **Tường** (N6) |
+| **Nguyễn Xuân Tường**<br>*(Catalog, Cart, Checkout & Shop UI)* | **Tu1, Tu2** | • **N1–N2 (30/11–01/12):** Chuẩn hóa layout Shop/Account hiện có (CSS/Navbar/Footer) bàn giao quy chuẩn UI; viết đặc tả `docs/api/02-catalog-cart.json`.<br>• **N3–N5 (02/12–04/12):** Hoàn thiện `catalog-cart.routes.mjs` (`/api/products`, `/api/products/:id`, `/api/recommendations`, `/api/search`, `/api/cart`, kiểm tra tồn kho `stock[size]`).<br>• **N6–N7 (05/12–06/12):** Đấu nối UI Shop thật + gắn nút *"Thử ngay"*; **xây dựng Giao diện Tính tiền (Checkout)** (nhập địa chỉ nhận hàng, chọn phương thức thanh toán, tóm tắt đơn & lịch sử đơn trong `Account.jsx`) + API `POST/GET /api/orders`. | • `02-catalog-cart.json` (kèm `/api/orders`)<br>• `catalog-cart.routes.mjs`<br>• Giao diện Shop + **Giao diện Tính tiền (Checkout)** kết nối API thật | Bàn giao Layout Shop cho **Thành** (N2); sẵn sàng vùng gắn Chatbot Widget cho **Tùng** (N6) |
+| **Hoàng Lâm Tùng**<br>*(AI Stylist & Dataset 24 SP)* | **T1, T3** | • **N1–N2 (30/11–01/12):** Chuẩn hóa bộ dataset **24 sản phẩm** (`data/catalog.mjs`, 24 ảnh PNG tách nền + caption mô tả) bàn giao cho Trí huấn luyện LoRA; viết `docs/api/03-stylist-chat.json`.<br>• **N3–N5 (02/12–04/12):** Xây dựng thuật toán `validateAndOrderOutfit` (giải quyết xung đột `top/bottom/outer/dress`, sắp xếp `layer_level 1 → 2`) và endpoint `POST /api/stylist/validate-outfit`.<br>• **N6–N7 (05/12–06/12):** Triển khai lõi tư vấn `rules.mjs` + `llm.mjs` cho `POST /api/chat`; **chuẩn hóa quy tắc tính giá/giảm giá combo theo set đồ** & kiểm tra nhất quán `stock[size]` cho luồng tính tiền. | • Bộ dataset 24 sản phẩm + caption (`catalog.mjs` & `garments/*.png`)<br>• `03-stylist-chat.json` + `stylist.routes.mjs`<br>• Quy tắc tính giá combo set đồ cho Checkout | Bàn giao Dataset 24 SP cho **Trí** (N2); bàn giao `validate-outfit` cho **Thành** (N5) |
+| **Nguyễn Phúc Thành**<br>*(Fitting Room & Media/Jobs)* | **Th1, Th2** | • **N1–N2 (30/11–01/12):** Thiết kế khung Layout 3 cột Phòng phối đồ (`fit-profile`, `fit-stage`, `fit-wardrobe`) đồng bộ CSS với Shop; viết đặc tả `docs/api/04-media-tryon-jobs.json`.<br>• **N3–N5 (02/12–04/12):** Hoàn thiện `media-jobs.routes.mjs` (`/api/media`, `/api/avatars`, `/api/try-ons`, `/api/jobs/:id` `202 Accepted`); lập trình **Camera Silhouette Guide**, đo ánh sáng realtime và hẹn giờ chụp `3s / 5s`.<br>• **N6–N7 (05/12–06/12):** Đấu nối UI Bước 1 + 4 slot đồ từ `validate-outfit`; **bổ sung nút *"Mua ngay cả bộ (Đi tới Tính tiền)"*** từ `Fitting.jsx` chuyển set đồ kèm size đã chọn sang giao diện Checkout. | • `04-media-tryon-jobs.json` + `media-jobs.routes.mjs`<br>• `Fitting.jsx` (Layout 3 cột + Camera Guide + nút đi tới Checkout)<br>• Luồng Bước 1 chạy thông suốt trên UI | Nhận Layout từ **Tường** (N2), Upload API từ **Lợi** (N4), API Bước 1 từ **Trí** & Layering từ **Tùng** (N5) |
+| **An Đức Minh Trí**<br>*(AI Vision Pipeline & HR-VITON)* | **Tr1, Tr2, Tr3 (phần train)** | • **N1–N2 (30/11–01/12):** Thiết lập môi trường Kaggle GPU & FastAPI `ai-service/app.py`, chuẩn bị notebook [HR-VITON train 2](https://www.kaggle.com/code/ancminhtr/hr-viton-train-2/notebook) + bộ dữ liệu **VITON-HD** & **Dress Code**, viết `docs/api/05-ai-vision.json` và `ai-vision.routes.mjs`.<br>• **N3–N5 (02/12–04/12):** Hoàn thiện **Bước 1** (`POST /api/ai/validate-and-matting`): YOLOv8-Pose + Haar Cascade kiểm tra đúng 1 người/rõ mặt, phân loại 3 framing, BiRefNet/Rembg tách nền `#FFFFFF` (`768×1024` bằng `ImageOps.pad`).<br>• **N6–N7 (05/12–06/12):** Chạy **huấn luyện HR-VITON / VITON-HD + Dress Code** trên Kaggle GPU, xuất checkpoint weights; **gắn `tryOnJobId` vào metadata đơn hàng** và kiểm thử luồng *Thử đồ AI → Giỏ hàng → Tính tiền*. | • `05-ai-vision.json` + `ai-vision.routes.mjs`<br>• API Bước 1 (`/api/ai/validate-and-matting`) chạy ổn định<br>• Checkpoint HR-VITON trên Kaggle & liên kết `tryOnJobId` khi đặt hàng | Nhận Dataset 24 SP từ **Tùng** (N2); bàn giao API Bước 1 cho **Thành & Lợi** (N5) |
 | **Cả nhóm (5 TV)** | **G01** | • **Chiều Chủ Nhật 06/12 (Mốc Nghiệm thu Tuần 1):** Review hợp nhất `GET /api/openapi.json` (6 file JSON spec), chạy thử luồng Shop → Fitting Room → Camera Countdown → Bước 1 tách nền `#FFFFFF`. | Biên bản chốt Milestone 1; 100% OpenAPI JSON không lỗi schema | Toàn nhóm cùng nghiệm thu |
 
 ---
@@ -473,8 +469,8 @@ Dự án triển khai trong **2 tuần (14 ngày)**, bắt đầu từ **Thứ H
 | **Doãn Duy Lợi**<br>*(Backend Gateway & Privacy)* | **L3, L4** | • **N8–N10 (07/12–09/12):** Hoàn thiện Gateway Dispatcher cho Bước 2, cơ chế **Cache Hash (`SHA-256`)** trả kết quả `< 0.1s` và **Privacy Engine** (`store.sweep()` định kỳ 60s tự động xóa session/media/jobs hết hạn TTL 24h).<br>• **N11–N12 (10/12–11/12):** Mở rộng & chạy xanh bộ test Auth/Profile/RBAC/OpenAPI/Cache/TTL (`tests/soa.test.mjs`, `tests/demo.test.mjs`), phối hợp kiểm thử **K10**, đóng băng mã nguồn Backend.<br>• **N13–N14 (12/12–13/12):** Viết phần kiến trúc SOA, DB/ERD, Privacy 24h trong báo cáo/slide và tổng duyệt thuyết trình. | • Cache Hash + TTL 24h `sweep()` hoạt động<br>• Bộ test Backend pass 100%<br>• Slide phần Gateway & tổng kết | Phối hợp **Trí** (K10); đảm bảo `npm test` xanh toàn bộ |
 | **Nguyễn Xuân Tường**<br>*(Shop, Chatbot UI & Nhóm trưởng)* | **Tu3, Tu4** | • **N8–N10 (07/12–09/12):** Tích hợp Widget Chatbot vào Shop (`Chat.jsx`), bổ sung nút *"Phối cả set này"* đẩy danh sách `?items=...` sang Phòng phối đồ; hoàn thiện giỏ hàng hỗ trợ thêm lẻ & thêm cả set kèm kiểm tra tồn kho.<br>• **N11–N12 (10/12–11/12):** Kiểm thử responsive Shop/Cart/Account, viết & chạy API test Catalog/Cart (bao gồm vượt tồn kho `422`), phối hợp test **K08, K09**.<br>• **N13–N14 (12/12–13/12):** Tổng hợp toàn bộ báo cáo cuối kỳ, ghép slide chung, điều phối quay video demo và tổng duyệt phần mở đầu + demo Shop/Cart. | • Luồng Chat → *"Phối cả set này"* → Fitting Room → Cart hoàn chỉnh<br>• Test Catalog/Cart pass 100%<br>• Báo cáo & Slide hoàn chỉnh | Phối hợp **Tùng & Thành** (K08, K09); tổng hợp nộp bài cuối kỳ |
 | **Hoàng Lâm Tùng**<br>*(AI Stylist & Layering)* | **T2, T4** | • **N8–N10 (07/12–09/12):** Hoàn thiện concurrency guard (`chatBusy` `409`, `SESSION_CHANGED` `409`, rate-limit 20 req/phút), cơ chế fallback mượt `llm.mjs` ↔ `rules.mjs` chống hallucination `productId`, tinh chỉnh gợi ý phối set theo dịp/ngân sách.<br>• **N11–N12 (10/12–11/12):** Chạy 20 kịch bản kiểm thử tư vấn tiếng Việt + unit/API test `validate-outfit` & `chat`; phối hợp nghiệm thu **K05, K06, K07, K09**.<br>• **N13–N14 (12/12–13/12):** Hoàn thiện phần tài liệu & slide thuật toán Layering, Dataset 24 SP, AI Stylist và tổng duyệt thuyết trình. | • Chatbot ổn định, chống hallucination & race-condition<br>• Báo cáo 20 kịch bản test Stylist + unit test xanh<br>• Slide phần AI Stylist & Layering | Phối hợp **Tường, Thành, Trí** (K05–K07, K09) |
-| **Nguyễn Phúc Thành**<br>*(Fitting Room & E2E UX)* | **Th3, Th4** | • **N8–N10 (07/12–09/12):** Nối UI Bước 2 hiển thị kết quả thử đồ đa lớp; hoàn thiện thanh kéo **Before/After (`clip-path` chồng khít 100%)**; nối nút *"Lưu kết quả"*, *"Lịch sử phối đồ"* (`?look=<jobId>`) với DB thật; sửa nút *"Thêm cả bộ vào giỏ"* (chọn size) và nhận `?items=...` từ Chatbot.<br>• **N11–N12 (10/12–11/12):** Kiểm thử đa màn hình, viết API test `/api/media`, `/api/try-ons`, `/api/jobs/:id`; phối hợp chạy **K01–K09** và fix lỗi UI.<br>• **N13–N14 (12/12–13/12):** Quay demo phần Phòng thử đồ + Camera Guide + Before/After, hoàn thiện slide và tổng duyệt thuyết trình. | • Phòng phối đồ AI hoàn chỉnh 100% (Bước 1 → Bước 2 → Before/After → Lưu → Giỏ hàng)<br>• API test Media/Jobs pass<br>• Slide & clip demo Phòng thử đồ | Phối hợp **Trí, Tùng, Tường** (K01–K09) |
-| **An Đức Minh Trí**<br>*(AI Try-On Bước 2 & Học thuật)* | **Tr3 (phần deploy), Tr4** | • **N8–N10 (07/12–09/12):** Triển khai hoàn chỉnh **Bước 2** (`POST /api/ai/try-on`): tích hợp CatVTON/Diffusers + `fashion_lora.safetensors` (kèm fallback Pose/Face-Guided cho CPU & cảnh báo `warnings` theo `supportedSlots`), nối qua Gateway Proxy với timeout 25s/35s và cache.<br>• **N11–N12 (10/12–11/12):** Xuất **đồ thị Training Loss Curve**, tính bảng định lượng **SSIM & CLIP Score** trên tập test; viết API test `/api/ai/validate-and-matting` & `/api/ai/try-on` (cache hit + lỗi); phối hợp nghiệm thu **K01–K05, K07, K10**.<br>• **N13–N14 (12/12–13/12):** Hoàn thiện mục hồ sơ học thuật (Loss/SSIM/CLIP) trong báo cáo/slide và tổng duyệt thuyết trình chuyên sâu AI Vision. | • AI Bước 2 chạy ổn định cùng LoRA weights<br>• Hồ sơ học thuật: Loss Curve, bảng SSIM & CLIP Score<br>• API test AI Vision pass 100% | Phối hợp **Lợi, Thành, Tùng** (K01–K05, K07, K10) |
+| **Nguyễn Phúc Thành**<br>*(Fitting Room & E2E UX)* | **Th3, Th4** | • **N8–N10 (07/12–09/12):** Nối UI Bước 2 hiển thị kết quả thử đồ đa lớp; hoàn thiện thanh kéo **Before/After (`clip-path` chồng khít 100%)**; nối nút *"Lưu kết quả"*, *"Lịch sử phối đồ"* (`?look=<jobId>`) với Supabase; sửa nút *"Thêm cả bộ vào giỏ"* / *"Mua ngay cả bộ"* (chọn size) và nhận `?items=...` từ Chatbot.<br>• **N11–N12 (10/12–11/12):** Kiểm thử đa màn hình, viết API test `/api/media`, `/api/try-ons`, `/api/jobs/:id`; phối hợp chạy **K01–K09** và fix lỗi UI.<br>• **N13–N14 (12/12–13/12):** Quay demo phần Phòng thử đồ + Camera Guide + Before/After, hoàn thiện slide và tổng duyệt thuyết trình. | • Phòng phối đồ AI hoàn chỉnh 100% (Bước 1 → Bước 2 → Before/After → Lưu → Giỏ hàng)<br>• API test Media/Jobs pass<br>• Slide & clip demo Phòng thử đồ | Phối hợp **Trí, Tùng, Tường** (K01–K09) |
+| **An Đức Minh Trí**<br>*(AI Try-On Bước 2 HR-VITON & Học thuật)* | **Tr3 (phần deploy), Tr4** | • **N8–N10 (07/12–09/12):** Triển khai hoàn chỉnh **Bước 2** (`POST /api/ai/try-on`): tích hợp **HR-VITON / VITON-HD + Dress Code** từ Kaggle (`hr-viton-train-2`) (kèm fallback Pose/Face-Guided & cảnh báo `warnings` theo `supportedSlots`), nối qua Gateway Proxy với timeout 25s/35s và cache.<br>• **N11–N12 (10/12–11/12):** Xuất **đồ thị Training Loss Curve**, tính bảng định lượng **SSIM / FID / CLIP Score** trên tập test VITON-HD & Dress Code; viết API test `/api/ai/validate-and-matting` & `/api/ai/try-on` (cache hit + lỗi); phối hợp nghiệm thu **K01–K05, K07, K10**.<br>• **N13–N14 (12/12–13/12):** Hoàn thiện mục hồ sơ học thuật (Loss/SSIM/FID) trong báo cáo/slide và tổng duyệt thuyết trình chuyên sâu AI Vision. | • AI Bước 2 chạy ổn định cùng checkpoint HR-VITON<br>• Hồ sơ học thuật: Loss Curve, bảng SSIM / FID / CLIP Score<br>• API test AI Vision pass 100% | Phối hợp **Lợi, Thành, Tùng** (K01–K05, K07, K10) |
 | **Cả nhóm (5 TV)** | **G02, G03** | • **N10 (09/12):** Ghép luồng MVP xuyên suốt (`G02`) từ Shop → Chatbot → Camera → Bước 1 → Bước 2 → Cache/Lưu → Giỏ hàng.<br>• **N12 (11/12):** Chạy xanh `npm.cmd test` & `npm.cmd run build` (`G03`), nghiệm thu đủ **K01–K10**, **đóng băng mã nguồn (Code Freeze)**.<br>• **N14 (13/12):** Tổng duyệt thuyết trình, kiểm tra video demo dự phòng và chốt hồ sơ nộp môn học. | Hệ thống hoàn chỉnh, test & build xanh 100%, bộ tài liệu + slide + video demo sẵn sàng bảo vệ | Toàn nhóm cùng nghiệm thu & bảo vệ |
 
 ---
@@ -540,9 +536,9 @@ TUẦN 2 (07/12/2026 – 13/12/2026): TÍCH HỢP AI BƯỚC 2, KIỂM THỬ E2E
 ### 3.4. Phân chia thuyết trình và kịch bản demo
 
 * **Nguyễn Xuân Tường (Nhóm trưởng)**: Mở đầu báo cáo, giới thiệu bài toán thương mại điện tử thời trang, kiến trúc tổng quan hệ thống và demo giao diện Cửa hàng, Giỏ hàng.
-* **Nguyễn Phúc Thành**: Thuyết trình chi tiết thiết kế Phòng phối đồ AI, giải thích cơ chế Camera Silhouette Guide và demo tương tác thử đồ đa món Before/After.
+* **An Đức Minh Trí**: Thuyết trình chi tiết thiết kế Phòng phối đồ AI, giải thích cơ chế Camera Silhouette Guide và demo tương tác thử đồ đa món Before/After.
 * **Hoàng Lâm Tùng**: Thuyết trình về AI Stylist, thuật toán giải quyết xung đột slot, cơ chế sắp xếp thứ tự phân tầng layer và quy trình chuẩn bị dataset 24 sản phẩm.
-* **An Đức Minh Trí**: Thuyết trình chuyên sâu về AI Vision Pipeline 2 bước: Thuật toán kiểm tra toàn thân YOLOv8, kỹ thuật tách nền BiRefNet, quy trình Huấn luyện LoRA trên GPU PC và phân tích các chỉ số học thuật (Loss, SSIM).
+* **Nguyễn Phúc Thành**: Thuyết trình chuyên sâu về AI Vision Pipeline 2 bước: Thuật toán kiểm tra toàn thân YOLOv8, kỹ thuật tách nền BiRefNet, quy trình Huấn luyện LoRA trên GPU PC và phân tích các chỉ số học thuật (Loss, SSIM).
 * **Doãn Duy Lợi**: Thuyết trình về Kiến trúc Backend Gateway SOA, cơ chế bảo mật xóa ảnh sau 24h (TTL 24h), quản lý phiên khách, hệ thống Caching và tổng kết dự án.
 
 ---
