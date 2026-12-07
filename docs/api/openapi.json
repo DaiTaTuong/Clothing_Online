@@ -774,6 +774,33 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ConversationResponse"
+                },
+                "example": {
+                  "conversationId": "7f3e4b2a-8c1d-4d6e-9f2a-112233445566",
+                  "messages": [
+                    {
+                      "id": "m1",
+                      "role": "user",
+                      "text": "Phối set đi làm dưới 1,2 triệu",
+                      "createdAt": "2026-12-07T02:30:00.000Z"
+                    },
+                    {
+                      "id": "m2",
+                      "role": "assistant",
+                      "text": "Phối Áo dệt kim Rosé với Quần tây Noir. Tổng hai món là 1.058.000 đ.",
+                      "cards": [
+                        {
+                          "productId": "rose-knit",
+                          "recommendedSize": "M"
+                        },
+                        {
+                          "productId": "black-trouser",
+                          "recommendedSize": "M"
+                        }
+                      ],
+                      "createdAt": "2026-12-07T02:30:00.120Z"
+                    }
+                  ]
                 }
               }
             }
@@ -823,6 +850,29 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ValidateOutfitRequest"
+              },
+              "examples": {
+                "slotConflictAndLayering": {
+                  "summary": "Trùng slot quần (blue-jeans -> black-trouser) và xếp áo khoác blazer lớp 2",
+                  "value": {
+                    "productIds": [
+                      "navy-blazer",
+                      "blue-jeans",
+                      "black-trouser",
+                      "sage-tee"
+                    ]
+                  }
+                },
+                "dressOverridesTopBottom": {
+                  "summary": "Chọn đầm thay thế áo và quần hiện tại",
+                  "value": {
+                    "productIds": [
+                      "sage-tee",
+                      "black-trouser",
+                      "olive-dress"
+                    ]
+                  }
+                }
               }
             }
           }
@@ -834,6 +884,64 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidateOutfitResponse"
+                },
+                "examples": {
+                  "slotConflictAndLayering": {
+                    "summary": "Kết quả chuẩn hóa lớp 1 -> lớp 2 kèm thông báo thay thế",
+                    "value": {
+                      "orderedItems": [
+                        {
+                          "id": "black-trouser",
+                          "name": "Quần tây Noir",
+                          "category": "bottoms",
+                          "cut": "pants",
+                          "slot": "bottom",
+                          "layer_level": 1,
+                          "garmentImage": "/images/garments/black-trouser.png"
+                        },
+                        {
+                          "id": "sage-tee",
+                          "name": "Áo thun Sage",
+                          "category": "tops",
+                          "cut": "tee",
+                          "slot": "top",
+                          "layer_level": 1,
+                          "garmentImage": "/images/garments/sage-tee.png"
+                        },
+                        {
+                          "id": "navy-blazer",
+                          "name": "Blazer cổ ve Muse",
+                          "category": "tops",
+                          "cut": "blazer",
+                          "slot": "outer",
+                          "layer_level": 2,
+                          "garmentImage": "/images/garments/navy-blazer.png"
+                        }
+                      ],
+                      "notifications": [
+                        "Đã thay thế Jeans ống đứng Indigo bằng Quần tây Noir."
+                      ]
+                    }
+                  },
+                  "dressOverridesTopBottom": {
+                    "summary": "Kết quả đầm thay thế áo và quần",
+                    "value": {
+                      "orderedItems": [
+                        {
+                          "id": "olive-dress",
+                          "name": "Đầm midi Olive",
+                          "category": "dresses",
+                          "cut": "dress",
+                          "slot": "dress",
+                          "layer_level": 1,
+                          "garmentImage": "/images/garments/olive-dress.png"
+                        }
+                      ],
+                      "notifications": [
+                        "Đầm Đầm midi Olive đã thay thế áo và quần hiện tại."
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -1935,9 +2043,10 @@
               "type": "string"
             },
             "example": [
-              "sage-tee",
+              "navy-blazer",
               "blue-jeans",
-              "navy-blazer"
+              "black-trouser",
+              "sage-tee"
             ]
           }
         }
@@ -1990,6 +2099,40 @@
               "type": "string"
             }
           }
+        },
+        "example": {
+          "orderedItems": [
+            {
+              "id": "black-trouser",
+              "name": "Quần tây Noir",
+              "category": "bottoms",
+              "cut": "pants",
+              "slot": "bottom",
+              "layer_level": 1,
+              "garmentImage": "/images/garments/black-trouser.png"
+            },
+            {
+              "id": "sage-tee",
+              "name": "Áo thun Sage",
+              "category": "tops",
+              "cut": "tee",
+              "slot": "top",
+              "layer_level": 1,
+              "garmentImage": "/images/garments/sage-tee.png"
+            },
+            {
+              "id": "navy-blazer",
+              "name": "Blazer cổ ve Muse",
+              "category": "tops",
+              "cut": "blazer",
+              "slot": "outer",
+              "layer_level": 2,
+              "garmentImage": "/images/garments/navy-blazer.png"
+            }
+          ],
+          "notifications": [
+            "Đã thay thế Jeans ống đứng Indigo bằng Quần tây Noir."
+          ]
         }
       },
       "JobView": {
