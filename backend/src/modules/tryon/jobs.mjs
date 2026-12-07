@@ -159,9 +159,9 @@ export async function createJobs(store) {
     const p = JSON.parse(row.payload);
     const media = p.imageId ? await readMedia(owner, p.imageId) : null;
     if (!media) return null;
-    return { job: view(row), media, engine: p.engine || 'cache' };
+    return { job: view(row), media, engine: p.engine || 'cache', framing: p.framing, warnings: p.warnings || [] };
   }
-  async function recordAiTryOn(owner, cacheKey, items, pngBuffer, engine = 'local-2d') {
+  async function recordAiTryOn(owner, cacheKey, items, pngBuffer, engine = 'local-2d', metadata = {}) {
     const id = uuid();
     const productIds = items.map(i => i.id).filter(Boolean);
     const state = await store.state(owner);
@@ -176,6 +176,8 @@ export async function createJobs(store) {
         faceId: null,
         imageId: media.id,
         engine,
+        framing: metadata.framing,
+        warnings: metadata.warnings || [],
         saved: false,
       };
       await run('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?)', id, owner, 'try-on', cacheKey, 'completed', JSON.stringify(p), now(), now() + day);

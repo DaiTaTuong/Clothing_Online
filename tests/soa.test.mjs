@@ -294,7 +294,8 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     });
     assert.equal(upperTryOn.status, 200);
     assert.equal(upperTryOn.data.framing, 'portrait_upper');
-    assert.equal(upperTryOn.data.warnings.length, 1);
+    assert.ok(upperTryOn.data.warnings.some(w => w.includes('bỏ qua')));
+    assert.ok(upperTryOn.data.warnings.some(w => w.includes('2D')));
 
     // Full-body vertical image should pass Step 1 and pad to 768x1024
     const portrait = await sharp({ create: { width: 480, height: 720, channels: 3, background: '#dcdcdc' } }).png().toBuffer();
