@@ -1260,6 +1260,11 @@
                       "portrait_upper"
                     ],
                     "description": "Chế độ khung hình người dùng chọn (bỏ trống để AI tự phân loại)"
+                  },
+                  "keepBackground": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "true: giữ nguyên nền gốc (chỉ kiểm tra & chuẩn hóa 768x1024); false: tách nền trắng #FFFFFF"
                   }
                 }
               }
@@ -1268,7 +1273,7 @@
         },
         "responses": {
           "200": {
-            "description": "Ảnh đạt chuẩn có khuôn mặt rõ và đã tách nền trắng #FFFFFF (768x1024)",
+            "description": "Ảnh đạt chuẩn có khuôn mặt rõ (giữ nền gốc hoặc tách nền trắng #FFFFFF, 768x1024)",
             "content": {
               "application/json": {
                 "schema": {
@@ -1280,7 +1285,7 @@
                     },
                     "image": {
                       "type": "string",
-                      "description": "Ảnh PNG nền trắng Data URI base64"
+                      "description": "Ảnh PNG Data URI base64"
                     },
                     "framing": {
                       "type": "string",
@@ -1305,6 +1310,10 @@
                         "outer",
                         "dress"
                       ]
+                    },
+                    "keepBackground": {
+                      "type": "boolean",
+                      "example": false
                     },
                     "engine": {
                       "type": "string",

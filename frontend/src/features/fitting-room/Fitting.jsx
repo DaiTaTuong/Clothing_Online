@@ -19,6 +19,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   const [personImage, setPersonImage] = useState(null);
   const [mattedImage, setMattedImage] = useState(null);
   const [framingMode, setFramingMode] = useState('auto'); // 'auto' | 'full_body' | 'half_body' | 'portrait_upper'
+  const [keepBackground, setKeepBackground] = useState(false);
   const [detectedFraming, setDetectedFraming] = useState(null); // { framing, label, supportedSlots }
   const [step1Status, setStep1Status] = useState('idle'); // 'idle' | 'validating' | 'matted' | 'error'
   const [step1Error, setStep1Error] = useState('');
@@ -248,7 +249,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     setStep1Error('');
     setTryOnWarnings([]);
     try {
-      const payload = { image: personImage };
+      const payload = { image: personImage, keepBackground };
       if (framingMode !== 'auto') payload.preferredFraming = framingMode;
       const res = await api('/ai/validate-and-matting', 'POST', payload);
       if (res.success && res.image) {
@@ -598,17 +599,29 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
             </div>
           )}
 
+          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', marginBottom: '10px', cursor: 'pointer', color: '#334155' }}>
+            <input
+              type="checkbox"
+              checked={keepBackground}
+              onChange={e => {
+                setKeepBackground(e.target.checked);
+                if (step1Status === 'matted') setStep1Status('idle');
+              }}
+            />
+            <span>Giữ nền gốc (không tách nền trắng #FFFFFF)</span>
+          </label>
+
           <button
             className="btn btn-primary wide"
             disabled={!personImage || step1Status === 'validating' || step1Status === 'matted'}
             onClick={runStep1ValidateAndMatting}
           >
             {step1Status === 'validating' ? (
-              <><LoaderCircle size={16} className="spin" /> Đang kiểm tra & tách nền...</>
+              <><LoaderCircle size={16} className="spin" /> {keepBackground ? 'Đang kiểm tra ảnh...' : 'Đang kiểm tra & tách nền...'}</>
             ) : step1Status === 'matted' ? (
-              <><Check size={16} /> Đã tách nền trắng thành công</>
+              <><Check size={16} /> {keepBackground ? 'Đã chuẩn hóa ảnh (nền gốc)' : 'Đã tách nền trắng thành công'}</>
             ) : (
-              <><Sparkles size={16} /> Bước 1: Kiểm tra & Tách nền</>
+              <><Sparkles size={16} /> {keepBackground ? 'Bước 1: Kiểm tra & Chuẩn hóa' : 'Bước 1: Kiểm tra & Tách nền'}</>
             )}
           </button>
 

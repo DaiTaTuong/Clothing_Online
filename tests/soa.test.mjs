@@ -78,7 +78,7 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(badLogin.data.code, 'INVALID_LOGIN');
 
     const tables = (await store.all("SELECT name FROM sqlite_master WHERE type='table'")).map(r => r.name);
-    for (const table of ['accounts', 'sessions', 'states', 'media', 'jobs', 'usage']) {
+    for (const table of ['accounts', 'sessions', 'states', 'media', 'jobs', 'usage', 'orders']) {
       assert.ok(tables.includes(table));
     }
 
@@ -133,6 +133,28 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     const overview = await adminClient('/api/admin/overview');
     assert.equal(overview.status, 200);
     assert.equal(overview.data.products, 17);
+
+    // Orders table + atomic transaction + sweep() TTL cleanup (Doãn Duy Lợi)
+    const ownerId = 'u:' + login.data.user.id;
+    const createdOrder = await store.createOrder(ownerId, {
+      items: [{ productId: 'rose-knit', size: 'S', quantity: 2, price: 459000 }],
+      shippingInfo: { name: 'Doan Duy Loi', phone: '0901234567', address: 'Ha Noi' },
+      paymentMethod: 'cod',
+      subtotal: 918000,
+      discount: 0,
+      total: 918000,
+    });
+    assert.ok(createdOrder.orderId);
+    assert.equal(createdOrder.status, 'confirmed');
+    const orders = await store.listOrders(ownerId);
+    assert.equal(orders.length, 1);
+    assert.equal((await store.state(ownerId)).cart.length, 0);
+
+    await store.run('INSERT INTO sessions VALUES (?,?,?,?)', 'expired-tok', 'g:expired-guest', null, 1);
+    await store.state('g:expired-guest');
+    await store.sweep();
+    assert.equal(await store.get('SELECT * FROM sessions WHERE token=?', 'expired-tok'), undefined);
+    assert.equal(await store.get('SELECT * FROM states WHERE owner=?', 'g:expired-guest'), undefined);
   });
 
   await t.test('Service 02 (Tuong): Catalog Pagination, Detail & Cart Stock Integrity', async () => {
@@ -251,6 +273,15 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(step1Portrait.data.success, true);
     assert.equal(step1Portrait.data.framing, 'portrait_upper');
     assert.deepEqual(step1Portrait.data.supportedSlots, ['top', 'outer']);
+    assert.equal(step1Portrait.data.keepBackground, false);
+
+    const step1KeepBg = await client('/api/ai/validate-and-matting', 'POST', {
+      image: 'data:image/png;base64,' + webcamPortrait.toString('base64'),
+      keepBackground: true,
+    });
+    assert.equal(step1KeepBg.status, 200);
+    assert.equal(step1KeepBg.data.keepBackground, true);
+    assert.equal(step1KeepBg.data.engine, 'gateway-sharp-keep-bg');
 
     // Portrait upper try-on with top + bottom should composite top and warn about bottom
     const upperTryOn = await client('/api/ai/try-on', 'POST', {

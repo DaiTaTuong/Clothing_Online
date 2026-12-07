@@ -89,6 +89,7 @@ def pil_to_b64(pil_img: Image.Image, fmt: str = "PNG") -> str:
 class ValidateMattingRequest(BaseModel):
     image: str
     preferred_framing: Optional[str] = None  # 'auto' | 'full_body' | 'half_body' | 'portrait_upper'
+    keep_background: bool = False
 
 
 class GarmentItem(BaseModel):
@@ -471,14 +472,19 @@ async def validate_and_matting(req: ValidateMattingRequest):
         if req.preferred_framing in FRAMING_META:
             framing = req.preferred_framing
 
-        # 5. Tách nền trắng thuần #FFFFFF + lọc vật thể thừa theo keypoints + làm mịn studio
-        kp_for_matting = anchors.get("kp") if anchors else None
-        matted_pil = extract_person_to_white_bg(pil_img, kp=kp_for_matting)
+        # 5. Tùy chọn giữ nền gốc hoặc tách nền trắng thuần #FFFFFF
+        if req.keep_background:
+            processed_pil = pil_img
+            bg_mode_label = "keep-bg"
+        else:
+            kp_for_matting = anchors.get("kp") if anchors else None
+            processed_pil = extract_person_to_white_bg(pil_img, kp=kp_for_matting)
+            bg_mode_label = matting_engine
 
         # Căn khung thông minh: toàn thân căn giữa; nửa người / cận vai căn chạm đáy tự nhiên không lơ lửng
         centering = (0.5, 0.5) if framing == "full_body" else (0.5, 1.0)
         matted_padded = ImageOps.pad(
-            matted_pil,
+            processed_pil,
             (768, 1024),
             method=Image.Resampling.LANCZOS,
             color=(255, 255, 255),
@@ -487,16 +493,22 @@ async def validate_and_matting(req: ValidateMattingRequest):
         out_b64 = pil_to_b64(matted_padded)
 
         meta = FRAMING_META[framing]
-        engine_name = f"{anchors['engine']}+{matting_engine}"
+        engine_name = f"{anchors['engine']}+{bg_mode_label}"
         print(f"[+] Bước 1 ({framing} | {engine_name}) xong trong {time.time() - t0:.2f}s")
+        msg = (
+            f"Nhận diện khung hình {meta['label']} (có khuôn mặt rõ). Giữ nguyên nền gốc và chuẩn hóa 768×1024."
+            if req.keep_background
+            else f"Nhận diện khung hình {meta['label']} (có khuôn mặt rõ). Đã tách nền trắng #FFFFFF thành công."
+        )
         return {
             "success": True,
             "image": out_b64,
             "framing": framing,
             "framingLabel": meta["label"],
             "supportedSlots": meta["supported_slots"],
+            "keepBackground": req.keep_background,
             "engine": engine_name,
-            "message": f"Nhận diện khung hình {meta['label']} (có khuôn mặt rõ). Đã tách nền trắng #FFFFFF thành công.",
+            "message": msg,
         }
 
     except Exception as e:

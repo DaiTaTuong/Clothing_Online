@@ -3,8 +3,10 @@ import { fileURLToPath } from 'node:url';
 import { createStore, hashPassword, uuid, cleanState } from '../backend/src/platform/store.mjs';
 import { sampleProfile } from '../shared/contracts/index.mjs';
 
-const root = fileURLToPath(new URL('../', import.meta.url));
-const dbTarget = process.env.DATABASE_URL || process.env.DATABASE_PATH || resolve(root, '.runtime', 'forme.sqlite');
+const dbTarget = process.env.DATABASE_URL;
+if (!dbTarget) {
+  throw new Error('Thiếu DATABASE_URL (Supabase PostgreSQL) trong file .env.');
+}
 const store = await createStore(dbTarget);
 
 const seedAccounts = [
@@ -40,6 +42,7 @@ const stats = {
   accounts: Number((await store.get('SELECT count(*) AS n FROM accounts')).n),
   states: Number((await store.get('SELECT count(*) AS n FROM states')).n),
   jobs: Number((await store.get('SELECT count(*) AS n FROM jobs')).n),
+  orders: Number((await store.get('SELECT count(*) AS n FROM orders')).n),
 };
 await store.close();
 console.log(`Seeded ${stats.kind} schema & sample data:`, JSON.stringify(stats));

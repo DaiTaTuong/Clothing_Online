@@ -80,6 +80,7 @@ export async function handleAiVisionRoutes(ctx) {
     const data = await body(req, 15_000_000);
     const rawImage = data.image;
     const preferredFraming = Object.hasOwn(FRAMING_META, data.preferredFraming) ? data.preferredFraming : null;
+    const keepBackground = data.keepBackground === true;
     if (!rawImage || typeof rawImage !== 'string') throw fail(400, 'INVALID_IMAGE', 'Thiếu dữ liệu ảnh người dùng.');
 
     if (process.env.AI_SERVICE_URL) {
@@ -87,7 +88,7 @@ export async function handleAiVisionRoutes(ctx) {
         const aiRes = await fetch(`${process.env.AI_SERVICE_URL.replace(/\/$/, '')}/api/ai/validate-and-matting`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: rawImage, preferred_framing: preferredFraming }),
+          body: JSON.stringify({ image: rawImage, preferred_framing: preferredFraming, keep_background: keepBackground }),
           signal: AbortSignal.timeout(25000),
         });
         const result = await aiRes.json();
@@ -136,8 +137,11 @@ export async function handleAiVisionRoutes(ctx) {
         framing,
         framingLabel: framingInfo.label,
         supportedSlots: framingInfo.supportedSlots,
-        engine: 'gateway-sharp-fallback',
-        message: `Ảnh hợp lệ (${framingInfo.label}). Đã chuẩn hóa khung nền trắng #FFFFFF thành công.`,
+        keepBackground,
+        engine: keepBackground ? 'gateway-sharp-keep-bg' : 'gateway-sharp-fallback',
+        message: keepBackground
+          ? `Ảnh hợp lệ (${framingInfo.label}). Giữ nguyên nền gốc và chuẩn hóa khung 768×1024.`
+          : `Ảnh hợp lệ (${framingInfo.label}). Đã chuẩn hóa khung nền trắng #FFFFFF thành công.`,
       });
       return true;
     } catch (err) {
