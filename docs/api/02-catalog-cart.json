@@ -381,7 +381,7 @@
         "properties": {
           "shippingInfo": { "$ref": "#/components/schemas/ShippingInfo" },
           "paymentMethod": { "type": "string", "enum": ["cod", "bank_transfer", "momo", "card"], "default": "cod" },
-          "tryOnJobId": { "type": "string", "nullable": true },
+          "tryOnJobId": { "type": "string", "nullable": true, "maxLength": 100, "description": "Mã lượt thử AI (jobId). Chỉ được gắn khi lượt thử đã hoàn tất, còn hạn, thuộc người đặt và có ít nhất một món trong đơn; không khớp thì đơn vẫn được tạo với tryOnJobId = null. Sai kiểu hoặc chuỗi rỗng trả 422 INVALID_ORDER." },
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/CartItemInput" } }
         }
       },
