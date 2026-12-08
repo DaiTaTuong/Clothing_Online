@@ -4,8 +4,8 @@ import { resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const python = resolve(root, process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python');
-if (!existsSync(python)) {
+const python = ['.venv', '.venv-ai'].map(dir => resolve(root, process.platform === 'win32' ? `${dir}/Scripts/python.exe` : `${dir}/bin/python`)).find(existsSync);
+if (!python) {
   console.error('Missing project .venv. Install the Python environment described in docs/VITON_HD.md first.');
   process.exit(1);
 }

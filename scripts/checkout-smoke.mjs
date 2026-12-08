@@ -35,6 +35,12 @@ try {
   await page.getByRole('button', {name: 'Mua ngay cả bộ (Đi tới Tính tiền)', exact: true}).click();
   await page.waitForURL('**/checkout');
   await page.getByRole('heading', {name: 'Tính tiền', exact: true}).waitFor();
+  // Returning from checkout must restore the products being purchased.
+  await page.getByRole('link', {name: 'Quay lại phòng thử đồ', exact: true}).click();
+  await page.getByLabel('Chọn size cho Áo dệt kim Rosé').waitFor();
+  await page.getByLabel('Chọn size cho Blazer cổ ve Muse').waitFor();
+  await page.goBack();
+  await page.getByRole('heading', {name: 'Tính tiền', exact: true}).waitFor();
   await page.getByRole('button', {name: 'Giỏ hàng (5)', exact: true}).waitFor();
   const cart = await (await page.request.get(base + '/api/cart')).json();
   assert.equal(cart.items.length, 3);
@@ -70,6 +76,19 @@ try {
   await buy.waitFor({state: 'visible'});
   assert.equal(await buy.isEnabled(), true);
   await failure.close();
+
+  // A later out-of-stock item must leave the earlier item unchanged on a retry.
+  const atomic = await browser.newPage();
+  await atomic.goto(base + '/fitting-room?items=rose-knit,navy-blazer');
+  await atomic.getByLabel('Chọn size cho Blazer cổ ve Muse').selectOption('M');
+  assert.equal((await atomic.request.post(base + '/api/cart/items', {data: {productId: 'navy-blazer', size: 'M', quantity: 9}})).status(), 200);
+  await atomic.getByRole('button', {name: 'Mua ngay cả bộ (Đi tới Tính tiền)', exact: true}).click();
+  await atomic.getByRole('status').filter({hasText: 'Size hoặc số lượng không còn đủ trong kho.'}).waitFor();
+  const unchanged = await (await atomic.request.get(base + '/api/cart')).json();
+  assert.equal(unchanged.count, 9);
+  assert.equal(unchanged.items.length, 1);
+  assert.ok(atomic.url().includes('/fitting-room'));
+  await atomic.close();
 
   // An empty checkout works directly; the cart also provides an entry point.
   await page.goto(base + '/checkout');

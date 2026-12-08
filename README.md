@@ -2,7 +2,7 @@
 
 Dự án thực hành môn **Service-Oriented Architecture (SOA)** xây dựng hệ thống thương mại điện tử thời trang cá nhân hóa tích hợp **AI Stylist**, **Virtual Try-On 2 bước** (`CatVTON` / `VITON-HD`) và **Checkout / Quản lý đơn hàng**.
 
-- **Frontend:** React 18 + Vite 7 (`frontend/`)
+- **Frontend:** React 19 + Vite 7 (`frontend/`)
 - **Backend API Gateway (5 SOA routers):** Node.js 24+ (`backend/src/server.mjs`, `backend/src/routes/`)
 - **Database:** PostgreSQL (Supabase / Docker Compose) cho môi trường chạy thật; SQLite `:memory:` cho automated test nhanh (`backend/src/platform/store.mjs`)
 - **AI Microservice:** Python FastAPI (`ai-service/app.py`) hỗ trợ **CatVTON** (mặc định, hỗ trợ áo trong, áo khoác, quần/váy, đầm — tối đa 3 món/lượt) và **VITON-HD** (pretrained, 1 áo thân trên).
@@ -81,6 +81,8 @@ npm.cmd run test:checkout
 ---
 
 ## 3. Tài khoản Demo & Kịch bản sử dụng
+
+Kịch bản đã diễn tập, lỗi đã sửa và giới hạn AI trên máy hiện tại: [Kịch bản demo E2E đã kiểm tra (08/12/2026)](docs/tuan-14/Kich_ban_demo_E2E_da_kiem_tra.md). Chạy `npm.cmd run test:e2e` để kiểm tra toàn luồng bằng Chrome với AI giả lập; AI thật cần diễn tập riêng theo tài liệu này.
 
 - **Admin demo:** `studio@forme.demo` / `FormeStudio2026!` (vào được `/api/admin/overview`).
 - **Luồng End-to-End (MVP):**

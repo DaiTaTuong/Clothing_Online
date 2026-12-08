@@ -163,6 +163,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
         }
       }
       await store.put(to.owner, account);
+      await run('UPDATE orders SET owner=? WHERE owner=?', to.owner, from.owner);
       await run('DELETE FROM states WHERE owner=?', from.owner);
       await run('DELETE FROM jobs WHERE owner=?', from.owner);
       await run('DELETE FROM media WHERE owner=?', from.owner);

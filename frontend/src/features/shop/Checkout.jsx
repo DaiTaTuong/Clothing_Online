@@ -79,7 +79,7 @@ export function Checkout({session, onSession, navigate, tryOnJobId, onOrderCreat
         <div className="cart-total"><span>Tạm tính</span><strong>{money(cart.total)}</strong></div>
         {discount>0 && <div className="cart-total"><span>Ưu đãi phối set (5%)</span><strong>-{money(discount)}</strong></div>}
         <div className="cart-total"><span>Tổng cộng</span><strong>{money(total)}</strong></div>
-        <Link className="text-button" to="/fitting-room" navigate={navigate}>Quay lại phòng thử đồ</Link>
+        <Link className="text-button" to={'/fitting-room?items=' + encodeURIComponent([...new Set(cart.items.map(item => item.productId))].join(','))} navigate={navigate}>Quay lại phòng thử đồ</Link>
       </section>
     </div>
   </main>;

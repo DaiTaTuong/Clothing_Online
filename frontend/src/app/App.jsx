@@ -37,6 +37,7 @@ export function App(){
   const profile=session?.profile, cart=session?.cart||emptyCart;
   async function saveProfile(p,say=true){const value=await api('/profile','PUT',p);setSession(value);if(say)notify('Đã lưu hồ sơ vóc dáng.');return value;}
   async function add(p,size){const next=await api('/cart/items','POST',{productId:p.id,size});setSession(s=>({...s,cart:next}));notify(`Đã thêm ${p.name} · size ${size}`);}
+  async function addOutfit(items){const next=await api('/cart/items','POST',{items});setSession(s=>({...s,cart:next}));}
   async function updateCart(p,quantity){const next=await api('/cart/items',quantity===0?'DELETE':'PATCH',{productId:p.productId,size:p.size,quantity});setSession(s=>({...s,cart:next}));}
   const onCart=p=>setDialog({type:'size',product:p,showTry:false});
   const onDetail=p=>setDialog({type:'size',product:p,showTry:true});
@@ -58,7 +59,7 @@ export function App(){
       </div>
     </div></header>
     {initError&&<div className="shell boot-error" role="alert"><CircleAlert size={16}/> {initError} <button className="text-button" onClick={()=>setRedo(n=>n+1)}>Tải lại</button></div>}
-    {fitting?<Fitting session={session} products={products} itemId={params.get('item_id')||''} itemsParam={params.get('items')||''} look={params.get('look')} navigate={navigate} onSession={setSession} {...{saveProfile,onCart,notify}} addToCart={add} onItem={setItem} onTryOnLinked={setTryOnJobId}/>:
+    {fitting?<Fitting session={session} products={products} itemId={params.get('item_id')||''} itemsParam={params.get('items')||''} look={params.get('look')} navigate={navigate} onSession={setSession} {...{saveProfile,onCart,notify}} addToCart={add} addOutfitToCart={addOutfit} onItem={setItem} onTryOnLinked={setTryOnJobId}/>:
       checkout?<Checkout session={session} onSession={setSession} navigate={navigate} tryOnJobId={params.get('tryOnJobId')||tryOnJobId} onOrderCreated={()=>setTryOnJobId(null)}/>:
       account?<Account session={session} onSession={setSession} {...{products,navigate,editProfile,notify}}/>:
       <Shop {...{session,navigate,query,onCart,onDetail}} openChat={()=>setChat(true)} />}

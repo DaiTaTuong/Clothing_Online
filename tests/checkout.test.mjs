@@ -63,4 +63,28 @@ test('checkout validates the cart, uses server prices, persists an owner-scoped 
   assert.deepEqual((await other('/orders')).items, []);
   await buyer('/orders', 'POST', payload, 422);
   assert.equal((await buyer('/orders')).items.length, 1);
+
+  // Guest purchases must remain visible after upgrading the same session to an account.
+  await buyer('/auth/register', 'POST', {name: 'Nguyễn Văn An', email: 'checkout@forme.test', password: 'CheckoutDemo2026!'}, 201);
+  assert.equal((await buyer('/orders')).items[0]?.orderId, order.orderId, 'guest orders should transfer on registration');
+});
+
+test('adding an outfit is atomic when a later item exceeds stock', async t => {
+  const {server, store} = await createApp({file: ':memory:', demo: false});
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  t.after(async () => {await new Promise(resolve => server.close(resolve)); await store.close();});
+  const base = `http://127.0.0.1:${server.address().port}/api`;
+  const session = await fetch(base + '/session');
+  const cookie = session.headers.get('set-cookie').split(';')[0];
+  const request = (path, data) => fetch(base + path, {method: data ? 'POST' : 'GET', headers: {Cookie: cookie, 'Content-Type': 'application/json'}, body: data ? JSON.stringify(data) : undefined});
+  const items = [{productId: 'rose-knit', size: 'M'}, {productId: 'navy-blazer', size: 'M'}];
+  const invalid = await request('/cart/items', {items: [items[0], {...items[1], quantity: 999}]});
+  assert.equal(invalid.status, 422);
+  assert.equal((await (await request('/cart')).json()).count, 0);
+  const valid = await request('/cart/items', {items});
+  assert.equal(valid.status, 200);
+  assert.equal((await valid.json()).count, 2);
+  const retry = await request('/cart/items', {items: [items[0], {...items[1], size: 'missing'}]});
+  assert.equal(retry.status, 422);
+  assert.equal((await (await request('/cart')).json()).count, 2);
 });

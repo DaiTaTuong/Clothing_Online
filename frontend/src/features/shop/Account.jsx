@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, LogOut, Minus, Plus, Ruler, Shield, ShoppingBag, Trash2, UserRound} from 'lucide-react';
 import {categoryNames,fitSize,measurements,money,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl} from '../../app/api.js';
@@ -39,6 +39,7 @@ export function SizeDialog({product:p,profile,close,navigate,add,showTry=true}) 
 }
 export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId,navigate}) {
   const [busy,setBusy]=useState(''),[error,setError]=useState('');
+  const submitting=useRef(false);
   const [step,setStep]=useState('cart'); // 'cart' | 'checkout' | 'done'
   const [order,setOrder]=useState(null);
   const [shipping,setShipping]=useState({
@@ -59,6 +60,8 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
 
   async function submitCheckout(e) {
     e.preventDefault();
+    if (submitting.current) return;
+    submitting.current=true;
     setBusy('checkout');
     setError('');
     try {
@@ -79,6 +82,7 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
     } catch (ex) {
       setError(ex.message);
     } finally {
+      submitting.current=false;
       setBusy('');
     }
   }
