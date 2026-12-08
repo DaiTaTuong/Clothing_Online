@@ -28,19 +28,18 @@ Cả hai giai đoạn được train lại trên Kaggle (T4) với VITON-HD/Zala
 | Tệp | Kernel Kaggle | Ghi chú |
 | --- | --- | --- |
 | `checkpoints/tocg_final.pth` | `ancminhtr/hr-viton-train-2` | condition generator, 192 × 256 |
-| `checkpoints/gen_model_final.pth` | `ancminhtr/hr-viton-gen-2` | SPADE generator 384 × 512, step 9121, LPIPS 0.0779 tại step 7500 |
+| `checkpoints/gen_model_final.pth` | `ancminhtr/hr-viton-gen-3` | SPADE generator 384 × 512, train tiếp từ gen-2 (step 9121) tới step 13520; LPIPS 0.0746 tại step 12500 (gen-2: 0.0779 tại step 7500) |
 
-Tải về:
+Tải về và cài bằng pipeline (`scripts/hrviton/`, xem [README](../../scripts/hrviton/README.md)):
 
 ```powershell
 $env:PYTHONUTF8='1'
-kaggle kernels output ancminhtr/hr-viton-train-2 -p .runtime/hrviton-tocg
-kaggle kernels output ancminhtr/hr-viton-gen-2 -p .runtime/hrviton-gen
-Copy-Item .runtime/hrviton-tocg/checkpoints/kaggle_tocg/tocg_final.pth models/HR-VITON/checkpoints/
-Copy-Item .runtime/hrviton-gen/checkpoints/kaggle_gen/gen_model_final.pth models/HR-VITON/checkpoints/
+.venv/Scripts/python.exe scripts/hrviton/pipeline.py pull hr-viton-train-2
+.venv/Scripts/python.exe scripts/hrviton/pipeline.py pull hr-viton-gen-3
+.venv/Scripts/python.exe scripts/hrviton/pipeline.py install --gen hr-viton-gen-3
 ```
 
-Thay generator mới (ví dụ `hr-viton-gen-3`): chép `gen_model_final.pth` mới đè lên tệp cũ, đổi `HRVITON_MODEL_VERSION` trong `.env` rồi khởi động lại AI service. Phiên bản model đổi theo kích thước và thời gian sửa tệp, nên ảnh cache của checkpoint cũ không bị dùng lại.
+`install` chép `tocg_final.pth` và `gen_model_final.pth` vào `checkpoints/` và ghi `checkpoints/model.json`; AI service lấy phiên bản model (`kaggle-gen3-step13520`) từ tệp này khi `HRVITON_MODEL_VERSION` để trống. Thay generator mới (ví dụ `hr-viton-gen-4`): `pull hr-viton-gen-4`, `install --gen hr-viton-gen-4`, rồi khởi động lại AI service. Phiên bản model còn đổi theo kích thước và thời gian sửa tệp, nên ảnh cache của checkpoint cũ không bị dùng lại.
 
 ## DensePose xấp xỉ
 

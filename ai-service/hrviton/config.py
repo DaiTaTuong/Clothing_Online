@@ -1,8 +1,17 @@
+import json
 import os
 from dataclasses import dataclass, fields
 from pathlib import Path
 
 from viton.config import Settings, local_path
+
+
+def installed_version(weights):
+    """Model version written by scripts/hrviton/pipeline.py install, or '' without one."""
+    try:
+        return str(json.loads((weights / 'model.json').read_text(encoding='utf-8')).get('version', ''))
+    except (OSError, ValueError, AttributeError):
+        return ''
 
 
 @dataclass(frozen=True)
@@ -22,7 +31,7 @@ class HrVitonSettings(Settings):
             source=local_path('HRVITON_SOURCE_DIR', 'models/HR-VITON'),
             tocg=local_path('HRVITON_TOCG_CHECKPOINT', str(weights / 'tocg_final.pth')),
             gen=local_path('HRVITON_GEN_CHECKPOINT', str(weights / 'gen_model_final.pth')),
-            revision=os.environ.get('HRVITON_MODEL_VERSION', ''),
+            revision=os.environ.get('HRVITON_MODEL_VERSION') or installed_version(weights),
             # The generator was trained at 384 x 512; the condition generator always runs at 192 x 256.
             fine_width=int(os.environ.get('HRVITON_FINE_WIDTH', '384')),
             fine_height=int(os.environ.get('HRVITON_FINE_HEIGHT', '512')),

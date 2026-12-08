@@ -1,4 +1,5 @@
 """HR-VITON adapter tests. No trained checkpoint or GPU: upstream networks run with random weights."""
+import os
 import sys
 import tempfile
 import unittest
@@ -85,6 +86,16 @@ class HrVitonAdapterTests(unittest.TestCase):
             self.assertEqual(status['engine'], 'hr-viton')
             self.assertFalse(status['ready'])
             self.assertEqual(status['capabilities']['supportedSlots'], ['top'])
+
+    def test_model_version_comes_from_installed_model_json_unless_overridden(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / 'model.json').write_text('{"version": "kaggle-gen4-step20000"}', encoding='utf-8')
+            with patch.dict(os.environ, {'HRVITON_CHECKPOINT_DIR': folder, 'HRVITON_MODEL_VERSION': ''}):
+                self.assertEqual(HrVitonSettings.from_env().revision, 'kaggle-gen4-step20000')
+            with patch.dict(os.environ, {'HRVITON_CHECKPOINT_DIR': folder, 'HRVITON_MODEL_VERSION': 'manual'}):
+                self.assertEqual(HrVitonSettings.from_env().revision, 'manual')
+            with patch.dict(os.environ, {'HRVITON_CHECKPOINT_DIR': str(Path(folder) / 'none'), 'HRVITON_MODEL_VERSION': ''}):
+                self.assertEqual(HrVitonSettings.from_env().revision, '')
 
     def test_upstream_networks_run_the_test_generator_flow_on_cpu(self):
         # Verifies the adapter wiring with small random networks, not visual quality.
