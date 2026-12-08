@@ -254,91 +254,21 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(missingConv.data.code, 'NOT_FOUND');
   });
 
-  await t.test('Service 04 & 05 (Thanh + Tri): AI 2-Stage Pipeline (Full/Half/Portrait), Cache Hit & Saved History', async () => {
+  await t.test('Service 04 & 05: VITON-HD status and validation without an AI service', async () => {
     const client = createClient();
-
-    // Extreme panorama / tiny image should be rejected by Step 1
-    const panorama = await sharp({ create: { width: 800, height: 220, channels: 3, background: '#cccccc' } }).png().toBuffer();
-    const badStep1 = await client('/api/ai/validate-and-matting', 'POST', {
-      image: 'data:image/png;base64,' + panorama.toString('base64'),
-    });
-    assert.equal(badStep1.status, 400);
-
-    // Square / webcam half-body or upper-portrait photo should be ACCEPTED and classified properly
-    const webcamPortrait = await sharp({ create: { width: 640, height: 480, channels: 3, background: '#e0e0e0' } }).png().toBuffer();
-    const step1Portrait = await client('/api/ai/validate-and-matting', 'POST', {
-      image: 'data:image/png;base64,' + webcamPortrait.toString('base64'),
-    });
-    assert.equal(step1Portrait.status, 200);
-    assert.equal(step1Portrait.data.success, true);
-    assert.equal(step1Portrait.data.framing, 'portrait_upper');
-    assert.deepEqual(step1Portrait.data.supportedSlots, ['top', 'outer']);
-    assert.equal(step1Portrait.data.keepBackground, false);
-
-    const step1KeepBg = await client('/api/ai/validate-and-matting', 'POST', {
-      image: 'data:image/png;base64,' + webcamPortrait.toString('base64'),
-      keepBackground: true,
-    });
-    assert.equal(step1KeepBg.status, 200);
-    assert.equal(step1KeepBg.data.keepBackground, true);
-    assert.equal(step1KeepBg.data.engine, 'gateway-sharp-keep-bg');
-
-    // Portrait upper try-on with top + bottom should composite top and warn about bottom
-    const upperTryOn = await client('/api/ai/try-on', 'POST', {
-      personImage: step1Portrait.data.image,
-      framing: 'portrait_upper',
-      items: [
-        { id: 'rose-knit', layer_level: 1, slot: 'top' },
-        { id: 'blue-jeans', layer_level: 1, slot: 'bottom' },
-      ],
-    });
-    assert.equal(upperTryOn.status, 200);
-    assert.equal(upperTryOn.data.framing, 'portrait_upper');
-    assert.ok(upperTryOn.data.warnings.some(w => w.includes('bỏ qua')));
-    assert.ok(upperTryOn.data.warnings.some(w => w.includes('2D')));
-
-    // Full-body vertical image should pass Step 1 and pad to 768x1024
-    const portrait = await sharp({ create: { width: 480, height: 720, channels: 3, background: '#dcdcdc' } }).png().toBuffer();
-    const step1 = await client('/api/ai/validate-and-matting', 'POST', {
-      image: 'data:image/png;base64,' + portrait.toString('base64'),
-    });
-    assert.equal(step1.status, 200);
-    assert.equal(step1.data.success, true);
-    assert.equal(step1.data.framing, 'full_body');
-
-    const outMeta = await sharp(Buffer.from(step1.data.image.split(',')[1], 'base64')).metadata();
-    assert.deepEqual([outMeta.width, outMeta.height], [768, 1024]);
-
-    // Step 2: multi-layer try-on + cache hit + save to history
-    const tryOnPayload = {
-      personImage: step1.data.image,
-      framing: 'full_body',
-      items: [
-        { id: 'navy-blazer', layer_level: 2, slot: 'outer' },
-        { id: 'rose-knit', layer_level: 1, slot: 'top' },
-        { id: 'blue-jeans', layer_level: 1, slot: 'bottom' },
-      ],
-    };
-    const first = await client('/api/ai/try-on', 'POST', tryOnPayload);
-    assert.equal(first.status, 200);
-    assert.equal(first.data.success, true);
-    assert.equal(first.data.cached, false);
-    assert.ok(first.data.jobId);
-    assert.ok(first.data.imageUrl);
-
-    const second = await client('/api/ai/try-on', 'POST', tryOnPayload);
-    assert.equal(second.status, 200);
-    assert.equal(second.data.cached, true);
-    assert.equal(second.data.jobId, first.data.jobId);
-    assert.equal(second.data.image, first.data.image, 'Cached image base64 must be valid and identical to first try-on');
-
-    const saved = await client(`/api/try-ons/${first.data.jobId}`, 'PATCH', {});
-    assert.equal(saved.status, 200);
-    assert.equal(saved.data.saved, true);
-
-    const hist = await client('/api/try-ons');
-    assert.equal(hist.status, 200);
-    assert.equal(hist.data.items.length, 1);
-    assert.equal(hist.data.items[0].jobId, first.data.jobId);
+    const status = await client('/api/ai/status');
+    assert.equal(status.status, 200);
+    assert.equal(status.data.engine, 'viton-hd');
+    assert.equal(status.data.ready, false);
+    const invalid = await client('/api/ai/validate-and-matting', 'POST', { image: 'broken' });
+    assert.equal(invalid.status, 400);
+    const png = await sharp({ create: { width: 480, height: 720, channels: 3, background: '#dcdcdc' } }).png().toBuffer();
+    const image = 'data:image/png;base64,' + png.toString('base64');
+    const missing = await client('/api/ai/validate-and-matting', 'POST', { image });
+    assert.equal(missing.status, 503);
+    const unsupported = await client('/api/ai/try-on', 'POST', { personImage: image, items: [{ id: 'blue-jeans' }] });
+    assert.equal(unsupported.status, 422);
+    const unavailable = await client('/api/ai/try-on', 'POST', { personImage: image, items: [{ id: 'rose-knit' }] });
+    assert.equal(unavailable.status, 503);
   });
 });

@@ -1,10 +1,12 @@
 # FORME° Studio
 
-Bản demo của [đề tài bán hàng và phối đồ cá nhân hóa](docs/Tasks.md). Dùng React + Vite, Node.js và SQLite; toàn bộ dữ liệu và hình ảnh mẫu chạy được trên máy mà không cần tài khoản dịch vụ ngoài.
+Bản demo của [đề tài bán hàng và phối đồ cá nhân hóa](docs/Tasks_SOA.md). Dùng React + Vite, Node.js và PostgreSQL/Supabase; SQLite dùng trong kiểm thử. Dịch vụ thử đồ VITON-HD chạy riêng bằng Python.
 
 ## Chạy trên máy
 
 Cần Node.js **24 trở lên**.
+
+Cấu hình `DATABASE_URL` trong `.env` theo `.env.example`. Có thể chạy `docker compose up -d` để dùng PostgreSQL local trước khi seed dữ liệu.
 
 ```powershell
 npm.cmd ci
@@ -53,11 +55,21 @@ Mở biểu tượng tài khoản và chọn **Vào bằng tài khoản quản t
 
 Sửa danh mục tại `data/catalog.mjs`. Chạy `npm run assets` để tạo lại ảnh minh họa từ mẫu trong `scripts/assets.mjs`, hoặc thay ảnh thẻ sản phẩm trong `frontend/public/images/products/` và ảnh đầu vào thử AI trong `frontend/public/images/garments/`. Tăng `imageVersion` khi thay ảnh đầu vào để làm mới khóa cache. Banner lấy từ [Pexels, ảnh số 6311395](https://www.pexels.com/photo/6311395/) theo [giấy phép Pexels](https://www.pexels.com/license/).
 
-## Bật dịch vụ AI
+## Bật dịch vụ AI thử đồ
 
-Tạo `.env` từ [cấu hình mẫu](.env.example), đặt khóa ở máy chạy backend rồi khởi động lại. Không cần khóa cho chế độ mặc định. `OPENAI_API_KEY` bật diễn giải bằng LLM; danh sách thẻ sản phẩm vẫn do bộ lọc chọn. `FASHN_API_KEY` và `TRYON_AI_CATEGORIES` bật thử đồ AI theo nhóm hàng. `REPLICATE_API_TOKEN` và `FACE_SWAP_ENABLED=1` bật tùy chọn hoán đổi khuôn mặt. Phòng thử yêu cầu người dùng đồng ý trước khi gửi ảnh sang dịch vụ AI.
+Luồng thử đồ hiện dùng **VITON-HD pretrained**, hỗ trợ một áo thân trên trên ảnh người thật. Dịch vụ FastAPI mới thay Gemini/Diffusers-LoRA và fallback ghép 2D trong luồng AI. Stylist dùng module riêng.
 
-Các adapter đã được viết theo tài liệu nhà cung cấp, chưa chạy với khóa thật. Bản mặc định dùng ảnh minh họa 2D và gắn nhãn trong giao diện. Xem [kiến trúc, kiểm thử và các việc còn lại](docs/Demo.md) trước khi bật từng loại ảnh AI.
+Đọc [hướng dẫn VITON-HD](docs/VITON_HD.md) để cài checkpoint, OpenPose BODY_25, parser LIP20 và chạy service. Fine-tune dùng trainer riêng cho mô hình trong `models/VITON-HD/`; xem [hướng dẫn huấn luyện](docs/AI_TRAINING_GUIDE.md). Checkpoint được tải riêng và không nằm trong Git. Website báo rõ khi thiếu tài nguyên.
+
+Test local trên Windows có thể dùng DWPose ONNX + LIP20 và SQLite, theo mục **Chạy local trên Windows bằng DWPose** trong hướng dẫn trên. Bộ sinh ảnh vẫn dùng checkpoint VITON-HD; mở `/fitting-room?item_id=rose-knit`, tải ảnh người rồi chọn Bước 1 và Bước 2.
+
+```powershell
+.venv/Scripts/python.exe -X utf8 scripts/check_viton.py
+powershell -NoProfile -File scripts/start_viton.ps1
+npm.cmd run dev
+```
+
+Backend cần DATABASE_URL PostgreSQL/Supabase trong .env; docker compose up -d chạy PostgreSQL local. Gateway đọc AI_SERVICE_URL=http://127.0.0.1:5001. Phòng thử: tải ảnh chính diện rõ vai/tay/hông → chuẩn bị ảnh → thử một áo → lưu kết quả và ảnh trước/sau.
 
 ```powershell
 npm.cmd test
@@ -65,4 +77,4 @@ npm.cmd run build
 npm.cmd run test:browser
 ```
 
-Kiểm thử trình duyệt dùng Chrome đã cài, hoặc đặt `PLAYWRIGHT_CHANNEL=msedge` để dùng Edge. Ảnh kiểm thử được lưu trong `.runtime/qa/`.
+Kiểm thử trình duyệt dùng Chrome đã cài hoặc đặt PLAYWRIGHT_CHANNEL=msedge. Test dùng AI upstream giả lập để kiểm tra tích hợp; không chứng minh chất lượng checkpoint pretrained. Ảnh QA tại .runtime/qa/.

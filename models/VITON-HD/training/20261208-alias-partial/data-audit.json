@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "source_files_sha256_checked": 942,
+  "cache_entries": 157,
+  "split_counts": {
+    "train": 126,
+    "validation": 15,
+    "test": 16
+  },
+  "disjoint_by": [
+    "id",
+    "person_pixel_sha256",
+    "garment_pixel_sha256"
+  ],
+  "cache_provenance_matches_current_files": true,
+  "provenance": {
+    "data": "1a8972261fb2ae669966235bc819b277f414a85cd29b6e7f81d6b6ab19ba5ef7",
+    "precision": "fp16",
+    "pipeline": "415f3da366de887d133d0576a087ea0428f1adc5f94b27bdbc0bd45d4d46f300",
+    "networks": "16fb6c61471bf99a768af00ac882c2dc2dfaffe5a82f8954631276da2d9b59c0",
+    "weights": {
+      "seg": "cbd2b86c84540722bb55046284e5217e2d0323346bb2944358937fa371bd2519",
+      "gmm": "6c611279bc1c6a85f2e9b0cd4caa203472f86b20bd406946426b675ed1c767c1",
+      "alias": "c76a83d3d720558e3daf85b946c9215c6ac4f0609895a9079eb4fe4089546734"
+    }
+  }
+}

@@ -1,25 +1,25 @@
-# 🎨 Hướng dẫn triển khai AI Microservice (Virtual Try-On 2 Bước)
+# VITON-HD inference service
 
-> Dành cho đồ án **Kiến trúc hướng dịch vụ (SOA)** — Chạy trực tiếp trên máy tính có Python (Local GPU / CPU).
+Dịch vụ thử một áo thân trên bằng VITON-HD pretrained. Mã xử lý ảnh và inference ở `viton/`, kiến trúc mạng gốc ở `../models/VITON-HD/`.
 
----
+Đọc [hướng dẫn tích hợp và tài nguyên cần cài](../docs/VITON_HD.md). Không có quá trình train hoặc tự tải trọng số khi khởi động.
 
-## 💻 Chạy trực tiếp trên máy tính (Local)
+Windows có thể dùng `VITON_POSE_BACKEND=dwpose`: chạy `scripts/prepare_viton_assets.py` để tải model ONNX và SCHP LIP20. Backend này chuyển 133 keypoint sang BODY_25, chạy tiền xử lý trên CPU và sinh ảnh VITON-HD trên GPU theo cấu hình.
 
-1. **Cài đặt thư viện** (từ thư mục gốc dự án):
-   ```bash
-   pip install -r requirements.txt
-   ```
+Từ thư mục gốc dự án:
 
-2. **Khởi chạy Server**:
-   ```bash
-   python app.py
-   ```
-   Server sẽ lắng nghe tại `http://127.0.0.1:5001`.
+```powershell
+.venv/Scripts/python.exe -X utf8 scripts/check_viton.py
+powershell -NoProfile -File scripts/start_viton.ps1
+```
 
-3. **Cấu hình vào `.env`** (ở thư mục gốc `Clothing_Online`):
-   ```env
-   AI_SERVICE_URL=http://127.0.0.1:5001
-   ```
+`GET /health` luôn phản hồi; `ready=false` và `missing` liệt kê tài nguyên còn thiếu. `preprocessingReady` phản ánh OpenPose/LIP20; `modelLoaded` chỉ thành true sau khi nạp thành công ba checkpoint. Kiểm tra tài nguyên tồn tại chưa xác nhận chất lượng hoặc khả năng chạy trên GPU cụ thể.
 
-   *(Nếu triển khai trên PC riêng để cả nhóm kết nối qua Gateway, có thể dùng Cloudflare Tunnel `cloudflared tunnel --url http://localhost:5001` và dán URL vào `AI_SERVICE_URL`.)*
+`POST /api/ai/validate-and-matting` nhận ảnh Data URI và `keep_background`. `POST /api/ai/try-on` nhận `person_image`, đúng một phần tử `garments` chứa `garment_image` Data URI, tùy chọn `garment_mask`. Chỉ hỗ trợ `category=tops`, `slot=top`, `layer_level=1`. Backend Node quản lý job, owner, cache và lưu ảnh; Python xử lý một request model mỗi lượt.
+
+Kiểm thử không tải model:
+
+```powershell
+.venv/Scripts/python.exe -X utf8 -m pip install -r ai-service/requirements-dev.txt
+.venv/Scripts/python.exe -X utf8 -m unittest discover -s ai-service -p test_app.py
+```

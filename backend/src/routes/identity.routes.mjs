@@ -34,8 +34,8 @@ export async function buildMergedOpenApi(root) {
     openapi: '3.0.3',
     info: {
       title: 'FORME Studio SOA API (Merged Specification)',
-      version: '2.0.0',
-      description: 'Hợp đồng OpenAPI 3.0 JSON hợp nhất từ 5 phân hệ dịch vụ SOA của nhóm. Versioning: Semantic version qua info.version (2.0.0), định hướng nâng cấp URL /api/v1 khi có breaking change.',
+      version: '3.0.0',
+      description: 'Hợp đồng SOA hợp nhất. Phiên bản 3 bổ sung VITON-HD với job bất đồng bộ cho ảnh người thật và loại bỏ fallback trong luồng AI.',
     },
     servers: [
       { url: 'http://127.0.0.1:5173', description: 'Local Development Gateway' },
