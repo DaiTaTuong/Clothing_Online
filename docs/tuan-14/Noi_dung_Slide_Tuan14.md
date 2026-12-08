@@ -49,10 +49,11 @@
 
 ## Slide 5 — AI Stylist & Thuật toán Layering (Hoàng Lâm Tùng)
 - **API Design Pattern:** *Strategy / Fallback Pattern* (`llm.mjs` ↔ `rules.mjs`) chống hallucination `productId` và đảm bảo hoạt động cả khi không có API key LLM.
-- **Thuật toán `validateAndOrderOutfit`:**
+- **Thuật toán `validateAndOrderOutfit` & Combo Pricing:**
   - Giải quyết xung đột slot (`dress` xung đột với `top`/`bottom`).
   - Sắp xếp thứ tự lớp mặc chuẩn: `bottom` → `top` → `dress` → `outer`.
-- **Xử lý đồng thời:** Chống spam/đụng độ bằng `409 CONFLICT` (`chatBusy`, `SESSION_CHANGED`) và rate-limit 20 req/phút.
+  - Chuẩn hóa hàm dùng chung `calculateComboPricing()` (`shared/contracts/index.mjs`) giảm **5%** khi set có `>= 2` danh mục cho cả `validate-outfit` và Checkout `/api/orders`.
+- **Xử lý đồng thời & Kiểm thử:** Chống spam/đụng độ bằng `409 CONFLICT` (`chatBusy`, `SESSION_CHANGED`), rate-limit 20 req/phút, và vượt qua **20/20 kịch bản tư vấn tiếng Việt** (`tests/demo.test.mjs`).
 
 ---
 
@@ -76,7 +77,7 @@
 ## Slide 8 — OpenAPI 3.0.3 & Bằng chứng kiểm thử (Test Report)
 - **Tài liệu hóa 100%:** 6 file spec JSON hợp nhất thành `docs/api/openapi.json` (**27 endpoints**) + Swagger UI tương tác tại `/api/docs`.
 - **Kết quả Automated Tests:**
-  - **Node.js SOA & API Tests (`npm.cmd test`):** **16/16 PASS** (0 fail, thời gian `1.73s`).
+  - **Node.js SOA & API Tests (`npm.cmd test`):** **16/16 PASS** (0 fail, bao gồm **20/20 kịch bản Stylist tiếng Việt**, `K05/06/07/09`, `409 CHAT_BUSY` & combo 5%).
   - **Python AI Microservice Tests (`test_app.py`):** **17/17 PASS**.
   - **Frontend Build (`npm.cmd run build`):** **PASS** (0 lỗi, 1588 modules).
   - **Live GPU Test (RTX 3050 6GB):** CatVTON xuất ảnh `768×1024` thành công.

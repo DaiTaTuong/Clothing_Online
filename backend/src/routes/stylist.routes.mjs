@@ -1,4 +1,5 @@
 import { byId } from '../../../data/catalog.mjs';
+import { calculateComboPricing } from '../../../shared/contracts/index.mjs';
 import { digest, fail, uuid } from '../platform/store.mjs';
 import { answer } from '../modules/stylist/rules.mjs';
 import { narrate } from '../modules/stylist/llm.mjs';
@@ -20,6 +21,7 @@ export function validateAndOrderOutfit(productIds) {
       name: prod.name,
       category: prod.category,
       cut: prod.cut || '',
+      price: prod.price,
       slot,
       layer_level,
       garmentImage: prod.garmentImage,
@@ -48,7 +50,7 @@ export function validateAndOrderOutfit(productIds) {
     .filter(Boolean)
     .sort((a, b) => (a.layer_level - b.layer_level) || ((SLOT_ORDER[a.slot] || 9) - (SLOT_ORDER[b.slot] || 9)));
 
-  return { orderedItems, notifications };
+  return { orderedItems, notifications, pricing: calculateComboPricing(orderedItems) };
 }
 
 /**
