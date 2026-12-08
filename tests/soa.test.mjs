@@ -193,6 +193,10 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(bad.status, 422);
     assert.equal(bad.data.code, 'INVALID_OUTFIT');
 
+    const badType = await client('/api/stylist/validate-outfit', 'POST', { productIds: 'sage-tee' });
+    assert.equal(badType.status, 422);
+    assert.equal(badType.data.code, 'INVALID_OUTFIT');
+
     const unknownIds = await client('/api/stylist/validate-outfit', 'POST', { productIds: ['khong-ton-tai'] });
     assert.equal(unknownIds.status, 422);
     assert.equal(unknownIds.data.code, 'INVALID_OUTFIT');
