@@ -110,6 +110,12 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     for (const item of [null, {}, { id: 'unknown' }, { id: 'rose-knit', garmentImage: '/images/garments/../../../../package.json' }]) {
       assert.equal((await a('/ai/try-on', { ...payload, items: [item] })).status, 400);
     }
+    // Client riêng để không chạm giới hạn 25 lượt/phút của client a dùng ở các test sau.
+    const c = client();
+    for (const garmentImage of ['/images/garments/olive-dress.png', 123, {}]) {
+      const res = await c('/ai/try-on', { ...payload, items: [{ id: 'rose-knit', garmentImage }] });
+      assert.equal(res.status, 400); assert.equal(res.data.code, 'INVALID_TRYON');
+    }
     assert.equal((await a('/ai/try-on', { ...payload, personImage: 'broken' })).status, 400);
     assert.equal(renderCalls, count);
   });
