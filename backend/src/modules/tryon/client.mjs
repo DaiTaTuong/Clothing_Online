@@ -26,7 +26,7 @@ export async function serviceRequest(path, body, timeout = modelTimeout()) {
   }
 }
 
-const SUPPORTED_ENGINES = new Set(['viton-hd', 'catvton']);
+const SUPPORTED_ENGINES = new Set(['viton-hd', 'hr-viton', 'catvton']);
 
 export async function modelStatus() {
   try {

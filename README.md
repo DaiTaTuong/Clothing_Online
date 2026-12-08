@@ -5,7 +5,7 @@ Dự án thực hành môn **Service-Oriented Architecture (SOA)** xây dựng h
 - **Frontend:** React 18 + Vite 7 (`frontend/`)
 - **Backend API Gateway (5 SOA routers):** Node.js 24+ (`backend/src/server.mjs`, `backend/src/routes/`)
 - **Database:** PostgreSQL (Supabase / Docker Compose) cho môi trường chạy thật; SQLite `:memory:` cho automated test nhanh (`backend/src/platform/store.mjs`)
-- **AI Microservice:** Python FastAPI (`ai-service/app.py`) hỗ trợ **CatVTON** (mặc định, hỗ trợ áo trong, áo khoác, quần/váy, đầm — tối đa 3 món/lượt) và **VITON-HD** (pretrained, 1 áo thân trên).
+- **AI Microservice:** Python FastAPI (`ai-service/app.py`) hỗ trợ **CatVTON** (mặc định, hỗ trợ áo trong, áo khoác, quần/váy, đầm — tối đa 3 món/lượt), **VITON-HD** (pretrained, 1 áo thân trên) và **HR-VITON** (nhóm tự train trên Kaggle, 1 áo thân trên — xem `models/HR-VITON/README.md`).
 
 ---
 
@@ -51,10 +51,10 @@ Mở trình duyệt tại:
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# Chạy AI Microservice (đọc VTON_ENGINE=catvton hoặc viton-hd từ .env)
+# Chạy AI Microservice (đọc VTON_ENGINE=catvton, viton-hd hoặc hr-viton từ .env)
 .venv\Scripts\python.exe ai-service/app.py
 ```
-Kiểm tra trạng thái AI service tại `http://127.0.0.1:5001/health`. Trọng số model nằm trong `.runtime/vton-models/` (CatVTON) hoặc `models/VITON-HD/checkpoints/` (VITON-HD) và không lưu trên Git.
+Kiểm tra trạng thái AI service tại `http://127.0.0.1:5001/health`. Trọng số model nằm trong `.runtime/vton-models/` (CatVTON) hoặc `models/VITON-HD/checkpoints/` (VITON-HD), `models/HR-VITON/checkpoints/` (HR-VITON) và không lưu trên Git.
 
 ---
 
@@ -70,7 +70,7 @@ npm.cmd test
 # Kiểm tra build production frontend
 npm.cmd run build
 
-# Chạy unit tests cho AI Python Microservice (17 test cases)
+# Chạy unit tests cho AI Python Microservice (23 test cases)
 $env:VTON_ENGINE='viton-hd'; .venv\Scripts\python.exe -m unittest discover -s ai-service -p "test_*.py" -q
 ```
 

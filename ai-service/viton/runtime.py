@@ -9,6 +9,9 @@ from .preprocessing import PersonPreprocessor
 
 
 class VitonRuntime:
+    engine_name = 'viton-hd'
+    label = 'VITON-HD'
+
     def __init__(self, settings):
         self.settings = settings
         self.preprocessor = PersonPreprocessor(settings)
@@ -21,7 +24,7 @@ class VitonRuntime:
         missing = self.settings.missing()
         prep_missing = self.settings.missing(prepare_only=True)
         return {
-            'status': 'ok', 'engine': 'viton-hd', 'ready': not missing,
+            'status': 'ok', 'engine': self.engine_name, 'ready': not missing,
             'preprocessingReady': not prep_missing, 'modelLoaded': self.engine.loaded,
             'modelVersion': self.version, 'preprocessingVersion': self.settings.preprocessing_version,
             'missing': missing, 'device': str(self.engine.device or self.settings.device),
@@ -60,6 +63,6 @@ class VitonRuntime:
             self._ensure_unchanged()
             missing = self.settings.missing()
             if missing:
-                raise ModelUnavailable('Thiếu tài nguyên VITON-HD: ' + ', '.join(missing))
+                raise ModelUnavailable(f'Thiếu tài nguyên {self.label}: ' + ', '.join(missing))
             prepared = self.prepare(person, keep_background=True)
             return self.engine.render(prepared, garment, mask), prepared.framing

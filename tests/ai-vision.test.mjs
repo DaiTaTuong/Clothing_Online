@@ -18,7 +18,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
   const image = uri(png);
   let ready = true, version = 'pretrained-1', prepareStatus = 200, renderStatus = 200;
   let receivedPrepare, receivedGarment, renderCalls = 0, active = 0, peak = 0;
-  let wrongEngine = false, wrongVersion = false, wrongSize = false;
+  let wrongEngine = false, wrongVersion = false, wrongSize = false, engine = 'viton-hd';
   let hold = false;
   const releases = [];
   const ai = createServer(async (req, res) => {
@@ -26,7 +26,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     const data = chunks.length ? JSON.parse(Buffer.concat(chunks)) : null;
     let status = 200, result;
     if (req.url === '/health') {
-      result = { ready, preprocessingReady: ready, engine: 'viton-hd', modelVersion: version,
+      result = { ready, preprocessingReady: ready, engine, modelVersion: version,
         preprocessingVersion: 'body25-lip20-v1', capabilities: { supportedSlots: ['top'], maxGarments: 1 } };
     } else if (req.url === '/api/ai/validate-and-matting') {
       receivedPrepare = data;
@@ -39,7 +39,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
       if (hold) await new Promise(resolve => releases.push(resolve));
       status = renderStatus;
       result = status === 200 ? { success: true, image: wrongSize ? uri(await sharp(png).resize(96, 128).png().toBuffer()) : uri(output),
-        engine: wrongEngine ? 'gateway-2d-fallback' : 'viton-hd', modelVersion: wrongVersion ? 'unexpected' : version,
+        engine: wrongEngine ? 'gateway-2d-fallback' : engine, modelVersion: wrongVersion ? 'unexpected' : version,
         framing: 'half_body', warnings: ['Ảnh tham khảo.'] } : { detail: 'Checkpoint chưa sẵn sàng.' };
       active--;
     }
@@ -206,5 +206,16 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     const row = await store.get('SELECT * FROM jobs WHERE id=?', saved.jobId);
     const media = await store.get('SELECT * FROM media WHERE id=?', JSON.parse(row.payload).sourceImageId);
     assert.equal(media.owner, row.owner); assert.ok(Math.abs(media.expires - row.expires) < 1000);
+  });
+
+  await t.test('accepts the HR-VITON engine with the same one-top contract', async () => {
+    process.env.AI_DAILY_LIMIT = '99999';
+    engine = 'hr-viton'; version = 'hrviton-gen2';
+    const d = client();
+    assert.equal((await d('/ai/status')).data.ready, true);
+    assert.equal((await d('/ai/try-on', { ...payload, items: [{ id: 'olive-dress' }] })).status, 422);
+    const job = await complete(d, await d('/ai/try-on', payload));
+    assert.equal(job.status, 'completed'); assert.equal(job.engine, 'hr-viton');
+    engine = 'viton-hd'; version = 'pretrained-1';
   });
 });
