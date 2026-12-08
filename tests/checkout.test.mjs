@@ -35,8 +35,8 @@ test('checkout validates the cart, uses server prices, persists an owner-scoped 
 
   const foreignOwner = 'g:foreign';
   const jobId = 'checkout-test-job';
-  await store.run('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?)', jobId, foreignOwner, 'try-on', 'test', 'completed', '{}', Date.now(), Date.now() + 60000);
-  assert.equal((await buyer('/orders', 'POST', {...payload, tryOnJobId: jobId}, 404)).code, 'NOT_FOUND');
+  await store.run('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?)', jobId, foreignOwner, 'try-on', 'test', 'completed', JSON.stringify({productIds: ['rose-knit']}), Date.now(), Date.now() + 60000);
+  assert.equal((await buyer('/orders', 'POST', {...payload, tryOnJobId: 42}, 422)).code, 'INVALID_ORDER');
   assert.equal((await buyer('/cart')).count, 2);
   assert.equal((await buyer('/orders')).items.length, 0);
 

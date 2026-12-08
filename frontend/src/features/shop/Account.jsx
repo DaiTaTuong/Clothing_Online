@@ -37,7 +37,7 @@ export function SizeDialog({product:p,profile,close,navigate,add,showTry=true}) 
     <button className="btn btn-primary wide" disabled={!size||busy} onClick={async()=>{setBusy(true);setError('');try{await add(p,size);close();}catch(e){setError(e.message);}finally{setBusy(false);}}}><ShoppingBag size={17}/> Thêm vào giỏ</button>
   </Dialog>;
 }
-export function Cart({cart,session,close,update,onOrderCreated,notify,navigate}) {
+export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId,navigate}) {
   const [busy,setBusy]=useState(''),[error,setError]=useState('');
   const [step,setStep]=useState('cart'); // 'cart' | 'checkout' | 'done'
   const [order,setOrder]=useState(null);
@@ -70,6 +70,7 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,navigate})
           note: shipping.note,
         },
         paymentMethod: shipping.paymentMethod,
+        ...(tryOnJobId ? { tryOnJobId } : {}),
       });
       setOrder(res.order);
       onOrderCreated?.(res.cart);
@@ -142,7 +143,7 @@ export function Account({session,products,navigate,onSession,editProfile,notify}
       </div><section className="account-history"><h2>Lượt thử đã lưu</h2>{history===null?<p className="muted">Đang tải…</p>:!history.length?<Empty icon={Bookmark} title="Chưa lưu lượt thử nào"><Link className="btn btn-outline" to={tryUrl()} navigate={navigate}>Vào phòng thử đồ</Link></Empty>:<div className="history-grid">{history.map(j=>{const ids=(j.productIds?.length?j.productIds:[j.productId]).filter(Boolean);const title=ids.map(id=>products[id]?.name||id).join(' + ')||'Lượt thử';const link=ids.length>1?`/fitting-room?items=${encodeURIComponent(ids.join(','))}&look=${encodeURIComponent(j.jobId)}`:`${tryUrl(j.productId)}${j.productId?'&':'?'}look=${encodeURIComponent(j.jobId)}`;return <Link key={j.jobId} to={link} navigate={navigate} className="history-item"><img src={j.imageUrl} alt="Ảnh thử trang phục đã lưu"/><strong>{title}</strong><small>{j.mode==='ai'?'AI':'Minh họa 2D'}</small></Link>;})}</div>}
         <h2 style={{marginTop:'28px'}}>Đơn hàng gần đây</h2>
         {orders===null?<p className="muted">Đang tải…</p>:!orders.length?<p className="muted">Chưa có đơn hàng nào.</p>:<div className="cart-lines">{orders.map(o=><article className="cart-line" key={o.orderId}>
-          <div><strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong><small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small><small>{o.shippingInfo.fullName} · {o.paymentMethod.toUpperCase()} · {o.status}</small></div>
+          <div><strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong><small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small><small>{o.shippingInfo.fullName} · {o.paymentMethod.toUpperCase()} · {o.status}{o.tryOnJobId?' · Đã thử đồ AI':''}</small></div>
           <div className="cart-line-end"><strong>{money(o.total)}</strong>{o.discount>0&&<small style={{color:'#1e5631'}}>-{money(o.discount)}</small>}</div>
         </article>)}</div>}
       </section>

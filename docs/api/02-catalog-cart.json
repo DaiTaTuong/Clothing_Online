@@ -263,7 +263,7 @@
       "post": {
         "tags": ["Orders"],
         "summary": "Tạo đơn hàng mới (Checkout) từ giỏ hàng hoặc danh sách món chỉ định",
-        "description": "Kiểm tra tồn kho từng size, áp dụng ưu đãi phối set 5% khi có từ 2 danh mục trở lên và lưu đơn trong transaction. Đặt từ giỏ sẽ xóa giỏ; truyền items tường minh sẽ giữ giỏ. tryOnJobId phải thuộc phiên hiện tại, đã hoàn tất và chưa hết hạn. Catalog hiện là dữ liệu tĩnh, chưa trừ kho hoặc tích hợp cổng thanh toán trực tuyến.",
+        "description": "Kiểm tra tồn kho từng size, áp dụng ưu đãi phối set 5% khi có từ 2 danh mục trở lên, lưu đơn vào DB trong transaction và tự động xóa giỏ hàng hiện tại.",
         "requestBody": {
           "required": true,
           "content": {
@@ -319,12 +319,8 @@
               }
             }
           },
-          "404": {
-            "description": "Kết quả thử đồ không thuộc owner, đã hết hạn hoặc chưa hoàn tất",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
-          },
           "422": {
-            "description": "Giỏ hàng trống, vượt tồn kho hoặc thông tin giao hàng/thanh toán/tryOnJobId không hợp lệ",
+            "description": "Giỏ hàng trống, vượt tồn kho hoặc thông tin giao hàng/thanh toán không hợp lệ",
             "content": {
               "application/json": {
                 "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" },
@@ -385,7 +381,7 @@
         "properties": {
           "shippingInfo": { "$ref": "#/components/schemas/ShippingInfo" },
           "paymentMethod": { "type": "string", "enum": ["cod", "bank_transfer", "momo", "card"], "default": "cod" },
-          "tryOnJobId": { "type": "string", "minLength": 1, "maxLength": 100, "nullable": true },
+          "tryOnJobId": { "type": "string", "nullable": true, "maxLength": 100, "description": "Mã lượt thử AI (jobId). Chỉ được gắn khi lượt thử đã hoàn tất, còn hạn, thuộc người đặt và có ít nhất một món trong đơn; không khớp thì đơn vẫn được tạo với tryOnJobId = null. Sai kiểu hoặc chuỗi rỗng trả 422 INVALID_ORDER." },
           "items": { "type": "array", "items": { "$ref": "#/components/schemas/CartItemInput" } }
         }
       },

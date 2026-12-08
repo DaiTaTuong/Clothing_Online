@@ -15,7 +15,7 @@ function pickDefaultSize(product, profile) {
   return Object.entries(product.stock || {}).find(([, qty]) => qty > 0)?.[0] || 'M';
 }
 
-export function Fitting({ session, products, itemId, itemsParam, look, navigate, onCart, addToCart, notify, onItem }) {
+export function Fitting({ session, products, itemId, itemsParam, look, navigate, onCart, addToCart, notify, onItem, onTryOnLinked }) {
   // --- 1. State Quản lý Ảnh Người dùng & Bước 1 (Kiểm tra & Tách nền) ---
   const [personImage, setPersonImage] = useState(null);
   const [mattedImage, setMattedImage] = useState(null);
@@ -506,6 +506,8 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
         await addToCart(item, chosenSizeFor(item));
         added += 1;
       }
+      // Gắn lượt thử AI hiện tại với đơn hàng sắp đặt (gửi kèm tryOnJobId khi thanh toán).
+      if (resultJobId) onTryOnLinked?.(resultJobId);
       notify?.(`Đã thêm trọn bộ ${added} món vào giỏ hàng!`);
       if (goToCheckout) {
         navigate('/checkout' + (resultJobId ? `?tryOnJobId=${encodeURIComponent(resultJobId)}` : ''));

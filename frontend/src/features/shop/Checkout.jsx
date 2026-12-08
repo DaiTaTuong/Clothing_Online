@@ -1,10 +1,10 @@
 import React, {useRef, useState} from 'react';
 import {ArrowRight, Check, LoaderCircle} from 'lucide-react';
-import {money} from '../../../../shared/contracts/index.mjs';
+import {calculateComboPricing, money} from '../../../../shared/contracts/index.mjs';
 import {api} from '../../app/api.js';
 import {Empty, Link} from '../../components/ui/index.jsx';
 
-export function Checkout({session, onSession, navigate, tryOnJobId}) {
+export function Checkout({session, onSession, navigate, tryOnJobId, onOrderCreated}) {
   const [shippingInfo, setShippingInfo] = useState({fullName: session?.user?.name || '', phone: '', address: ''});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -24,6 +24,7 @@ export function Checkout({session, onSession, navigate, tryOnJobId}) {
         ...(tryOnJobId ? {tryOnJobId} : {}),
       });
       onSession(current => ({...current, cart: result.cart}));
+      onOrderCreated?.();
       setOrder(result.order);
     } catch (err) {
       setError(err.message || 'Chưa thể đặt hàng. Vui lòng thử lại.');
@@ -49,9 +50,7 @@ export function Checkout({session, onSession, navigate, tryOnJobId}) {
   if (!cart?.items.length) return <main className="shell checkout-page">
     <Empty title="Giỏ hàng đang trống"><Link className="btn btn-primary" to="/" navigate={navigate}>Chọn sản phẩm</Link></Empty>
   </main>;
-  const categories = new Set(cart.items.map(item => item.product.category));
-  const discount = categories.size >= 2 ? Math.round(cart.total * 0.05) : 0;
-  const total = cart.total - discount;
+  const {discount, total} = calculateComboPricing(cart.items.map(item => ({category: item.product.category, unitPrice: item.product.price, quantity: item.quantity})));
 
   return <main className="shell checkout-page">
     <div className="page-head"><span className="eyebrow">FORME° CHECKOUT</span><h1>Tính tiền</h1><p>Kiểm tra giỏ hàng và thông tin nhận hàng trước khi đặt.</p></div>
