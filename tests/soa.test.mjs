@@ -256,6 +256,41 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     const missingConv = await client('/api/conversations/00000000-0000-4000-8000-000000000000');
     assert.equal(missingConv.status, 404);
     assert.equal(missingConv.data.code, 'NOT_FOUND');
+
+    // Concurrency guard (409 CHAT_BUSY) & Strategy fallback (Gemini error -> rules.mjs)
+    const prevGeminiKey = process.env.GEMINI_API_KEY;
+    const origFetch = globalThis.fetch;
+    let markGeminiStarted;
+    let releaseGemini;
+    const geminiStarted = new Promise(resolve => { markGeminiStarted = resolve; });
+    const geminiGate = new Promise(resolve => { releaseGemini = resolve; });
+    process.env.GEMINI_API_KEY = 'test-key';
+    globalThis.fetch = async (url, init) => {
+      if (String(url).includes('generativelanguage.googleapis.com')) {
+        markGeminiStarted();
+        await geminiGate;
+        return new Response(JSON.stringify({ error: 'simulated outage' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return origFetch(url, init);
+    };
+    try {
+      const pendingChat = client('/api/chat', 'POST', { message: 'Phối set đi làm dưới 1,2 triệu' });
+      await geminiStarted;
+      const busyChat = await client('/api/chat', 'POST', { message: 'Hỏi tiếp lúc đang xử lý' });
+      assert.equal(busyChat.status, 409);
+      assert.equal(busyChat.data.code, 'CHAT_BUSY');
+      releaseGemini();
+      const fallbackRes = await pendingChat;
+      assert.equal(fallbackRes.status, 200);
+      assert.ok(fallbackRes.data.messages.at(-1).cards.length >= 2);
+    } finally {
+      globalThis.fetch = origFetch;
+      if (prevGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGeminiKey;
+    }
   });
 
   await t.test('Service 04 & 05 (Thanh + Tri): AI 2-Stage Pipeline (Full/Half/Portrait), Cache Hit & Saved History', async () => {
