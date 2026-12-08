@@ -23,20 +23,21 @@
 * **Hoàn thiện chức năng & Chất lượng code (Mục A.1, A.2):**
   * Rà soát toàn bộ endpoint thuộc `backend/src/routes/identity.routes.mjs` (`/api/health`, `/api/session`, `/api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `/api/profile`, `/api/admin/overview`).
   * Đảm bảo **chuẩn hóa cấu trúc `ErrorResponse`** (`{ code, message, requestId }`) thống nhất toàn hệ thống, xử lý edge cases (CSRF `Origin` `403`, rate-limit `429`, RBAC `403 FORBIDDEN`, merge guest session) và logging cơ bản.
-  * Đảm bảo cơ chế `store.sweep()` (TTL 24h), Cache Hash (`SHA-256`) và kết nối **PostgreSQL (Supabase / Docker)** hoạt động ổn định trong `backend/src/platform/store.mjs` (`DATABASE_URL`, `npm.cmd run db:seed`).
+  * Đảm bảo cơ chế `store.sweep()` (TTL 24h), Cache Hash (`SHA-256`), kết nối **PostgreSQL (Supabase)** và **bảng `orders` + `store.createOrder()`/`listOrders()`** hoạt động ổn định trong `backend/src/platform/store.mjs` (`DATABASE_URL`, `npm.cmd run db:seed`).
   * Chuẩn bị phần giải thích **tổ chức module/service/data access** (hạn chế phụ thuộc giữa 5 router SOA) và **trade-offs** (VD: dùng Adapter hỗ trợ cả PostgreSQL trên Supabase/Docker cho môi trường chạy thật và SQLite `:memory:` cho automated test nhanh; chọn Cookie `HttpOnly` + Guest ID `g:<uuid>`).
 * **Tài liệu & Kiểm thử (Mục A.3):**
   * Kiểm tra `docs/api/common-schemas.json`, `docs/api/01-identity-profile.json` và đầu ra hợp nhất `GET /api/openapi.json` khớp 100% với code thực tế.
   * Chạy và tổng hợp kết quả từ `tests/soa.test.mjs` và `tests/demo.test.mjs` (bao gồm happy path, input validation `422`, unauthorized `401`, forbidden `403`).
 * **Demo & Vấn đáp (Mục C):** Sẵn sàng giải thích và demo trực tiếp các endpoint Auth/Profile/RBAC/Cache/TTL khi giảng viên chỉ định ngẫu nhiên.
 
-### 2.2. Nguyễn Xuân Tường *(Nhóm trưởng)* — Catalog, Search, Cart, Shop UI & Tổng hợp nộp bài
+### 2.2. Nguyễn Xuân Tường *(Nhóm trưởng)* — Catalog, Search, Cart, Checkout & Tổng hợp nộp bài
 * **Hoàn thiện chức năng & API Design (Mục A.1):**
   * Rà soát `backend/src/routes/catalog-cart.routes.mjs`: kiểm tra pagination (`page`, `limit`), filtering/search (`/api/products`, `/api/recommendations`, `/api/search`), và validation tồn kho `stock[size]` khi thêm/cập nhật giỏ hàng (`/api/cart/items`).
-  * Đảm bảo luồng Shop (`frontend/src/features/shop/Shop.jsx`) → Chatbot (`Chat.jsx`) → nút *"Thử ngay"* / *"Phối cả set này"* → Fitting Room → Giỏ hàng chạy thông suốt.
+  * Bổ sung API **`POST /api/orders`** & **`GET /api/orders`** (tạo đơn hàng lưu bảng `orders` trên Supabase, kiểm tra giỏ rỗng/tồn kho, xóa giỏ) và **Giao diện Tính tiền (Checkout)** + lịch sử đơn hàng trong `Account.jsx`.
+  * Đảm bảo luồng Shop (`frontend/src/features/shop/Shop.jsx`) → Chatbot (`Chat.jsx`) → nút *"Thử ngay"* / *"Phối cả set này"* → Fitting Room → Giỏ hàng → **Thanh toán (Checkout)** chạy thông suốt.
 * **Tài liệu & Kiểm thử (Mục A.3, A.4):**
-  * Cập nhật `docs/api/02-catalog-cart.json` kèm đầy đủ ví dụ request/response thực tế.
-  * Viết và chạy API test cho Catalog & Cart (bao gồm happy path, lọc/phân trang, lỗi không tìm thấy `404`, lỗi vượt tồn kho `422`).
+  * Cập nhật `docs/api/02-catalog-cart.json` (bao gồm `/api/orders`) kèm đầy đủ ví dụ request/response thực tế.
+  * Viết và chạy API test cho Catalog, Cart & Order (bao gồm happy path, lọc/phân trang, lỗi không tìm thấy `404`, lỗi vượt tồn kho/giỏ rỗng `422`).
   * Hoàn thiện **`README.md`** ở thư mục gốc: hướng dẫn cài đặt, cấu hình `.env`, khởi tạo DB, seed 24 sản phẩm, khởi động Backend/Frontend/AI Service và lệnh chạy test (`npm.cmd test`, `npm.cmd run build`).
 * **Tổng hợp sản phẩm nộp trước buổi học (Mục B, E):**
   * Soạn **Báo cáo tiến độ Tuần 14 (1–2 trang)**: ghi rõ việc đã làm, việc chưa xong, vấn đề cần hỗ trợ, kế hoạch tuần tới, thành viên chịu trách nhiệm và đính kèm bằng chứng (commit/PR, ảnh chụp API response, test results).
@@ -46,27 +47,28 @@
 ### 2.3. Hoàng Lâm Tùng — AI Stylist, Thuật toán Layering & Dataset 24 Sản phẩm
 * **Hoàn thiện chức năng & API Design Pattern (Mục A.1, A.2):**
   * Rà soát `backend/src/routes/stylist.routes.mjs`, `rules.mjs`, `llm.mjs`: đảm bảo `POST /api/stylist/validate-outfit` xử lý đúng xung đột slot (`top`, `bottom`, `outer`, `dress`) và thứ tự lớp (`bottom` → `top` → `dress` → `outer`).
-  * Kiểm tra xử lý edge cases & concurrency: `chatBusy` (`409`), `SESSION_CHANGED` (`409`), rate-limit (`20 req/phút`), fallback mượt `llm.mjs` ↔ `rules.mjs` (chống hallucination `productId`).
+  * Kiểm tra xử lý edge cases & concurrency: `chatBusy` (`409`), `SESSION_CHANGED` (`409`), rate-limit (`20 req/phút`), fallback mượt `llm.mjs` ↔ `rules.mjs` (Gemini API free + chống hallucination `productId`).
+  * Chuẩn hóa quy tắc **tính giá / giảm giá combo theo set đồ** cho luồng Checkout và kiểm tra nhất quán `stock[size]` trong `data/catalog.mjs`.
   * Chuẩn bị phần phân tích **API Design Pattern** đã áp dụng (ví dụ: *Strategy / Fallback Pattern* giữa LLM và Rule-based Engine, hoặc *Pipeline / Validation Pattern* cho `validateAndOrderOutfit`) kèm lý do kỹ thuật rõ ràng.
 * **Tài liệu & Kiểm thử (Mục A.3):**
   * Cập nhật `docs/api/03-stylist-chat.json` khớp implementation, kèm ví dụ request/response (cả trường hợp có xung đột slot và trả `notifications`).
   * Chạy 20 kịch bản kiểm thử tư vấn tiếng Việt và viết unit/API test cho `validate-outfit` và `chat` (happy path, `409`, `422`), tổng hợp số lượng test cases & danh sách lỗi đã sửa.
 
-### 2.4. An Đức Minh Trí — Media, Async Try-On Jobs, Phòng Phối Đồ & Kịch bản Demo
+### 2.4. Nguyễn Phúc Thành — Media, Async Try-On Jobs, Phòng Phối Đồ & Kịch bản Demo
 * **Hoàn thiện chức năng & API Design Pattern (Mục A.1, A.2):**
   * Rà soát `backend/src/routes/media-jobs.routes.mjs`: upload/stream/delete ảnh theo `owner`, cơ chế **Asynchronous Request-Reply (`202 Accepted` + Polling `GET /api/jobs/:id`)**, lưu lịch sử và gia hạn TTL (`PATCH /api/try-ons/:id`).
-  * Đảm bảo giao diện `frontend/src/features/fitting-room/Fitting.jsx` chạy mượt: Camera Silhouette Guide + đếm ngược 3s/5s, thanh kéo Before/After `clip-path`, nhận `?items=...` từ Chatbot, mở lại lịch sử `?look=<jobId>`, và nút *"Thêm cả bộ vào giỏ"*.
+  * Đảm bảo giao diện `frontend/src/features/fitting-room/Fitting.jsx` chạy mượt: Camera Silhouette Guide + đếm ngược 3s/5s, tùy chọn **Giữ nền gốc / Tách nền trắng (`keepBackground`)**, thanh kéo Before/After `clip-path`, nhận `?items=...` từ Chatbot, mở lại lịch sử `?look=<jobId>`, nút *"Thêm cả bộ vào giỏ"* và nút **"Mua ngay cả bộ (Đi tới Tính tiền)"**.
   * Chuẩn bị phân tích **API Design Pattern** cho phân hệ của mình (*Async Request-Reply / Polling Pattern* với `202 Accepted` cho tác vụ AI nặng).
 * **Tài liệu, Kiểm thử & Môi trường Demo (Mục A.3, A.4, C):**
   * Cập nhật `docs/api/04-media-tryon-jobs.json` kèm ví dụ request/response.
   * Viết và chạy API test cho `/api/media`, `/api/avatars`, `/api/try-ons`, `/api/jobs/:id` (happy path + lỗi `404`, `413` quá dung lượng, `429`).
-  * Chuẩn bị **kịch bản demo 1 use case hoàn chỉnh** (Shop/Chat → Camera/Upload → Bước 1 tách nền → Bước 2 Try-On → Before/After → Lưu & Thêm giỏ hàng), dữ liệu mẫu khôi phục nhanh và **video/phương án demo dự phòng** nếu mạng hoặc GPU gặp sự cố.
+  * Chuẩn bị **kịch bản demo 1 use case hoàn chỉnh** (Shop/Chat → Camera/Upload → Bước 1 giữ nền gốc hoặc tách nền → Bước 2 Try-On → Before/After → Lưu & Thanh toán Checkout), dữ liệu mẫu khôi phục nhanh và **video/phương án demo dự phòng** nếu mạng hoặc GPU gặp sự cố.
 
 ### 2.5. An Đức Minh Trí — AI Vision Microservice, Gateway Proxy & Huấn luyện HR-VITON (Kaggle)
 * **Hoàn thiện chức năng & Xử lý lỗi (Mục A.1, A.2):**
   * Rà soát `ai-service/app.py` và `backend/src/routes/ai-vision.routes.mjs`:
-    * Bước 1 (`POST /api/ai/validate-and-matting`): kiểm tra kích thước, độ nét, độ sáng, YOLOv8-Pose đúng 1 người + rõ mặt, phân loại 3 framing (`full_body`, `half_body`, `portrait_upper`), BiRefNet/Rembg tách nền `#FFFFFF` (`768×1024`).
-    * Bước 2 (`POST /api/ai/try-on`): tích hợp mô hình **HR-VITON / VITON-HD** huấn luyện trên Kaggle ([HR-VITON train 2](https://www.kaggle.com/code/ancminhtr/hr-viton-train-2/notebook)) với tập **VITON-HD** & **Dress Code** (kèm fallback Pose/Face-Guided và mảng `warnings` khi món đồ không hợp framing), Gateway timeout 25s/35s và cache.
+    * Bước 1 (`POST /api/ai/validate-and-matting`): kiểm tra kích thước, độ nét, độ sáng, YOLOv8-Pose đúng 1 người + rõ mặt, phân loại 3 framing (`full_body`, `half_body`, `portrait_upper`), tùy chọn giữ nền gốc hoặc BiRefNet/Rembg tách nền `#FFFFFF` (`keep_background`, `768×1024`).
+    * Bước 2 (`POST /api/ai/try-on`): tích hợp mô hình **HR-VITON / VITON-HD** huấn luyện trên Kaggle ([HR-VITON train 2](https://www.kaggle.com/code/ancminhtr/hr-viton-train-2/notebook)) với tập **VITON-HD** & **Dress Code** (kèm fallback Pose/Face-Guided và mảng `warnings` khi món đồ không hợp framing), Gateway timeout 25s/35s, cache và gắn `tryOnJobId` vào đơn hàng Checkout.
   * Đảm bảo trả lỗi tiếng Việt rõ ràng (`400`) khi ảnh thiếu mặt, nhiều người, quá tối/mờ.
 * **Tài liệu, Kiểm thử & Bằng chứng kỹ thuật (Mục A.3, A.4):**
   * Cập nhật `docs/api/05-ai-vision.json` khớp implementation, có ví dụ request/response (cả thành công và lỗi `400`).
@@ -84,11 +86,11 @@
 - [ ] **Báo cáo kiểm thử (Test Report):** Tổng hợp số lượng unit/integration/API test cases, tỉ lệ pass/fail, coverage (nếu đo được) và danh sách lỗi đã sửa (kèm ảnh chụp/log chạy test).
 - [ ] **Báo cáo tiến độ (1–2 trang):** Nêu rõ việc đã làm (kèm bằng chứng commit/PR, API response, test results), việc chưa xong, vấn đề cần hỗ trợ, kế hoạch tuần tới và tên thành viên phụ trách.
 - [ ] **Slide thuyết trình (7–10 slide):** Nhấn mạnh kiến trúc SOA, API design pattern, error handling, trade-offs, kết quả kiểm thử và kết quả kỹ thuật/AI.
-- [ ] **Database thật (PostgreSQL / Supabase):** Cả nhóm dùng chung `DATABASE_URL` (Supabase Session Pooler hoặc Docker), đã chạy `npm.cmd run db:seed` tạo đủ 6 bảng (`accounts`, `sessions`, `states`, `media`, `jobs`, `usage`).
+- [ ] **Database thật (PostgreSQL / Supabase):** Cả nhóm dùng chung `DATABASE_URL` (Supabase Session Pooler hoặc Docker), đã chạy `npm.cmd run db:seed` tạo đủ **7 bảng** (`accounts`, `sessions`, `states`, `media`, `jobs`, `usage`, `orders`).
 - [ ] **Môi trường demo & Phương án dự phòng:** Service chạy ổn định, dữ liệu mẫu khôi phục được, có sẵn script/video dự phòng.
 
 ### 3.2. Kịch bản Demo & Vấn đáp trên lớp (Mục C)
-1. **Demo Use Case hoàn chỉnh:** Shop → Chatbot (*"Phối cả set này"*) → Fitting Room (Upload/Camera) → Bước 1 (Validate & Tách nền `#FFFFFF`) → Bước 2 (Try-On đa lớp + Before/After) → Lưu kết quả / Thêm cả bộ vào giỏ.
+1. **Demo Use Case hoàn chỉnh:** Shop → Chatbot (*"Phối cả set này"*) → Fitting Room (Upload/Camera) → Bước 1 (Validate & Giữ nền gốc / Tách nền `#FFFFFF`) → Bước 2 (Try-On đa lớp + Before/After) → Lưu kết quả → Thêm giỏ hàng → **Thanh toán (Checkout) lưu bảng `orders`**.
 2. **Demo Swagger UI (`/api/docs`) + DB thật song song:** Gọi live các API trên Swagger UI (`Try it out`, giữ cookie qua `withCredentials: true`) kết hợp mở **Supabase Table Editor** (hoặc DBeaver) để chứng minh dữ liệu được ghi/cập nhật thật trong PostgreSQL.
 3. **Minh họa API Design Pattern thực tế:** Chỉ trực tiếp trong code/OpenAPI (`202 Accepted` Async Job Polling của Thành + Strategy/Fallback LLM↔Rules của Tùng + Gateway Cache/ErrorResponse của Lợi).
 4. **Thực hiện request thành công & request lỗi:** Demo `200/201/202` và các case lỗi điển hình (`400` ảnh nhiều người/thiếu mặt, `401/403` auth/RBAC, `422` validation/vượt tồn kho).
