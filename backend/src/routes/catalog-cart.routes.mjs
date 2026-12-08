@@ -126,7 +126,19 @@ export async function handleCatalogCartRoutes(ctx) {
       throw fail(422, 'INVALID_PAYMENT', 'Phương thức thanh toán không hợp lệ (chấp nhận: cod, bank_transfer, momo, card).');
     }
 
-    const tryOnJobId = typeof d.tryOnJobId === 'string' && d.tryOnJobId.trim() ? d.tryOnJobId.trim().slice(0, 100) : null;
+    // Chỉ gắn lượt thử AI đã hoàn tất, còn hạn, của chính người đặt và có ít nhất một món trong đơn.
+    // Lượt thử hết hạn hoặc không khớp thì bỏ qua (tryOnJobId = null), không chặn việc đặt hàng.
+    if (d.tryOnJobId != null && (typeof d.tryOnJobId !== 'string' || !d.tryOnJobId.trim() || d.tryOnJobId.length > 100)) {
+      throw fail(422, 'INVALID_ORDER', 'Mã lượt thử đồ không hợp lệ.');
+    }
+    let tryOnJobId = null;
+    if (d.tryOnJobId) {
+      const job = await store.get("SELECT id, payload FROM jobs WHERE id=? AND owner=? AND type='try-on' AND status='completed' AND expires>?",
+        d.tryOnJobId.trim(), s.owner, Date.now());
+      const meta = job ? JSON.parse(job.payload) : null;
+      const tried = meta ? (meta.productIds?.length ? meta.productIds : [meta.productId]) : [];
+      if (orderItems.some(item => tried.includes(item.productId))) tryOnJobId = job.id;
+    }
     const { subtotal, discount, total } = calculateComboPricing(pricingLines);
 
     const order = await store.createOrder(s.owner, {

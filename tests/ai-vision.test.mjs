@@ -165,6 +165,31 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     assert.notEqual(custom.data.jobId, changed.data.jobId); await complete(a, custom);
   });
 
+  await t.test('order links the AI try-on only for its owner and tried products (Try-on -> Cart -> Checkout)', async () => {
+    const shippingInfo = { fullName: 'An Đức Minh Trí', phone: '0901234567', address: '1 Đại Cồ Việt, Hà Nội' };
+    const order = async (request, items, tryOnJobId) => {
+      for (const productId of items) {
+        assert.equal((await request('/cart/items', { productId, size: 'M' })).status, 200);
+      }
+      return request('/orders', { shippingInfo, paymentMethod: 'cod', tryOnJobId });
+    };
+    const linked = await order(a, ['rose-knit', 'black-trouser'], first.data.jobId);
+    assert.equal(linked.status, 201);
+    assert.equal(linked.data.order.tryOnJobId, first.data.jobId);
+    assert.equal(linked.data.cart.count, 0);
+    const listed = await a('/orders');
+    assert.equal(listed.data.items[0].tryOnJobId, first.data.jobId);
+    // Lượt thử của người khác, lượt thử không chứa món nào trong đơn, hoặc mã không tồn tại: đơn vẫn tạo nhưng không gắn.
+    assert.equal((await order(b, ['rose-knit'], first.data.jobId)).data.order.tryOnJobId, null);
+    assert.equal((await order(a, ['black-trouser'], first.data.jobId)).data.order.tryOnJobId, null);
+    assert.equal((await order(a, ['rose-knit'], 'missing-job')).data.order.tryOnJobId, null);
+    for (const bad of [123, '', 'x'.repeat(101)]) {
+      const res = await order(a, ['rose-knit'], bad);
+      assert.equal(res.status, 422); assert.equal(res.data.code, 'INVALID_ORDER');
+      await a('/cart/items', { productId: 'rose-knit', size: 'M', quantity: 0 }, 'DELETE');
+    }
+  });
+
   await t.test('service errors, wrong engine/version and invalid output fail jobs without fallback', async () => {
     const c = client();
     renderStatus = 503;
