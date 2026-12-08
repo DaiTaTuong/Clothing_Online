@@ -1846,7 +1846,7 @@
                         },
                         "garmentImage": {
                           "type": "string",
-                          "description": "Tùy chọn Data URI hoặc đường dẫn /images/garments/ hợp lệ."
+                          "description": "Tùy chọn: Data URI ảnh tự tải lên, hoặc đúng đường dẫn ảnh /images/garments/ của chính sản phẩm này; ảnh của sản phẩm khác trả 400 INVALID_TRYON."
                         }
                       }
                     }

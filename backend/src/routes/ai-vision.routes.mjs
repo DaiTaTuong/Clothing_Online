@@ -65,7 +65,13 @@ export async function handleAiVisionRoutes(ctx) {
         throw fail(400, 'INVALID_TRYON', 'Mã sản phẩm không hợp lệ.');
       }
       const product = byId.get(raw.id);
-      const slot = raw.slot || (product.category === 'dresses' ? 'dress' : product.category === 'bottoms' ? 'bottom' : product.cut === 'blazer' ? 'outer' : 'top');
+      // Slot lấy từ catalog, không tin client (tránh khai đầm thành áo).
+      const slot = product.category === 'dresses' ? 'dress' : product.category === 'bottoms' ? 'bottom' : product.cut === 'blazer' ? 'outer' : 'top';
+      // Chỉ nhận đúng ảnh của sản phẩm hoặc ảnh tự tải lên (data URL); không mượn ảnh sản phẩm khác.
+      const clientImage = raw.garmentImage || raw.garment_image || null;
+      if (typeof clientImage === 'string' && !clientImage.startsWith('data:image/') && clientImage !== product.garmentImage) {
+        throw fail(400, 'INVALID_TRYON', `Ảnh áo không khớp sản phẩm ${product.name}.`);
+      }
       if (!isCatvton) {
         if (product.category !== 'tops' || product.cut === 'blazer' || (raw.slot && raw.slot !== 'top') || (raw.category && raw.category !== 'tops') || (raw.layer_level && raw.layer_level !== 1)) {
           throw fail(422, 'UNSUPPORTED_OUTFIT', 'VITON-HD hiện hỗ trợ một áo thân trên; chưa hỗ trợ áo khoác, quần và đầm.');
@@ -73,7 +79,7 @@ export async function handleAiVisionRoutes(ctx) {
       } else if (!['top', 'outer', 'bottom', 'dress'].includes(slot)) {
         throw fail(422, 'UNSUPPORTED_OUTFIT', `Không hỗ trợ loại trang phục: ${slot}.`);
       }
-      const bytes = await garmentBytes(root, raw.garmentImage || raw.garment_image || product.garmentImage);
+      const bytes = await garmentBytes(root, clientImage || product.garmentImage);
       let garment;
       try { garment = await sharp(bytes, { limitInputPixels: 25_000_000 }).rotate().png().toBuffer(); }
       catch { throw fail(400, 'INVALID_TRYON', 'Ảnh áo bị hỏng hoặc quá lớn.'); }
@@ -81,7 +87,7 @@ export async function handleAiVisionRoutes(ctx) {
       garmentDigests.push([product.id, slot, digest(garment)]);
       payloads.push({
         id: product.id, name: product.name, category: product.category, slot, cut: product.cut || '',
-        layer_level: raw.layer_level || (slot === 'outer' ? 2 : 1),
+        layer_level: slot === 'outer' ? 2 : 1,
         garment_image: 'data:image/png;base64,' + garment.toString('base64'),
       });
     }
