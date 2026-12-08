@@ -202,7 +202,7 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         response = await self.client.get('/health')
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        self.assertEqual(data['engine'], 'viton-hd')
+        self.assertEqual(data['engine'], vision.runtime.engine_name)
         self.assertFalse(data['capabilities']['training'])
         self.assertEqual(data['capabilities']['supportedSlots'], ['top'])
 
@@ -225,7 +225,7 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
             response = await self.client.post('/api/ai/try-on', json={'person_image': self.image, 'garments': [self.garment]})
         data = response.json()
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(data['engine'], 'viton-hd')
+        self.assertEqual(data['engine'], vision.runtime.engine_name)
         self.assertEqual(data['modelVersion'], vision.runtime.settings.model_version())
         self.assertEqual(decode_image(data['image']).getpixel((10, 10)), (18, 52, 86))
 
