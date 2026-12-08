@@ -1,5 +1,11 @@
 # Bàn giao Tuần 14 — Nguyễn Phúc Thành — AI Vision
 
+> **Bản ghi lịch sử trước khi đồng bộ `origin/main`:** các ảnh/log CPU và hướng dẫn
+> YOLO/OpenCV/2D bên dưới thuộc phiên bản cũ (được lưu trong commit `e556be3`).
+> Sau khi đồng bộ, ứng dụng dùng pipeline CatVTON/VITON-HD và job bất đồng bộ;
+> không dùng script `demo-vision.mjs` cũ để xác nhận hành vi phiên bản hiện tại.
+> Xem `README.md`, `docs/VITON_HD.md` và `npm.cmd run test:checkout` cho luồng mới.
+
 Ngày kiểm tra: **07/12/2026 (Asia/Saigon)**. Nhánh: `feat/tuan-14-thanh-ai-vision`.
 
 ## 1. Phạm vi và yêu cầu

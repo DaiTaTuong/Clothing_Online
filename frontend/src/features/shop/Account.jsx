@@ -37,14 +37,82 @@ export function SizeDialog({product:p,profile,close,navigate,add,showTry=true}) 
     <button className="btn btn-primary wide" disabled={!size||busy} onClick={async()=>{setBusy(true);setError('');try{await add(p,size);close();}catch(e){setError(e.message);}finally{setBusy(false);}}}><ShoppingBag size={17}/> Thêm vào giỏ</button>
   </Dialog>;
 }
-export function Cart({cart,close,update,navigate}) {
+export function Cart({cart,session,close,update,onOrderCreated,notify,navigate}) {
   const [busy,setBusy]=useState(''),[error,setError]=useState('');
+  const [step,setStep]=useState('cart'); // 'cart' | 'checkout' | 'done'
+  const [order,setOrder]=useState(null);
+  const [shipping,setShipping]=useState({
+    fullName: session?.user?.name || '',
+    phone: '',
+    address: '',
+    note: '',
+    paymentMethod: 'cod',
+  });
+  const categories = new Set(cart.items.map(i => i.product?.category).filter(Boolean));
+  const discount = categories.size >= 2 ? Math.round(cart.total * 0.05) : 0;
+  const finalTotal = Math.max(0, cart.total - discount);
+
   const apply=async(item,quantity)=>{
     setBusy(item.productId+item.size);setError('');
     try{await update(item,quantity);}catch(e){setError(e.message);}finally{setBusy('');}
   };
-  return <Dialog title={`Giỏ hàng (${cart.count})`} eyebrow="TÚI ĐỒ CỦA BẠN" close={close} drawer>
-    {!cart.items.length?<Empty title="Giỏ hàng đang trống"><button className="btn btn-primary" onClick={close}>Tiếp tục khám phá</button></Empty>:<>
+
+  async function submitCheckout(e) {
+    e.preventDefault();
+    setBusy('checkout');
+    setError('');
+    try {
+      const res = await api('/orders', 'POST', {
+        shippingInfo: {
+          fullName: shipping.fullName,
+          phone: shipping.phone,
+          address: shipping.address,
+          note: shipping.note,
+        },
+        paymentMethod: shipping.paymentMethod,
+      });
+      setOrder(res.order);
+      onOrderCreated?.(res.cart);
+      setStep('done');
+      notify?.(`Đặt hàng thành công · Mã đơn ${res.order.orderId.slice(0, 8).toUpperCase()}`);
+    } catch (ex) {
+      setError(ex.message);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  return <Dialog title={step==='done'?'Đặt hàng thành công':step==='checkout'?'Thanh toán (Checkout)':`Giỏ hàng (${cart.count})`} eyebrow="TÚI ĐỒ & THANH TOÁN" close={close} drawer>
+    {step==='done'&&order ? <div className="form-stack">
+      <div style={{background:'#f0f7f2',border:'1px solid #c5e1cd',borderRadius:'8px',padding:'12px'}}>
+        <strong style={{display:'flex',alignItems:'center',gap:'6px',color:'#1e5631'}}><Check size={17}/> Đơn hàng đã được xác nhận</strong>
+        <p className="muted" style={{margin:'6px 0 0'}}>Mã đơn: <strong>{order.orderId.slice(0, 8).toUpperCase()}</strong></p>
+        <p className="muted" style={{margin:'4px 0 0'}}>Người nhận: {order.shippingInfo.fullName} · {order.shippingInfo.phone}</p>
+        <p className="muted" style={{margin:'4px 0 0'}}>Địa chỉ: {order.shippingInfo.address}</p>
+      </div>
+      <div className="cart-total"><span>Tổng thanh toán</span><strong>{money(order.total)}</strong></div>
+      <button className="btn btn-primary wide" onClick={close}>Tiếp tục mua sắm <ArrowRight size={16}/></button>
+    </div>
+    : !cart.items.length ? <Empty title="Giỏ hàng đang trống"><button className="btn btn-primary" onClick={close}>Tiếp tục khám phá</button></Empty>
+    : step==='checkout' ? <form className="form-stack" onSubmit={submitCheckout}>
+      <label>Họ và tên người nhận<input required minLength={2} maxLength={80} placeholder="Nguyễn Xuân Tường" value={shipping.fullName} onChange={e=>setShipping(s=>({...s,fullName:e.target.value}))}/></label>
+      <label>Số điện thoại<input required placeholder="0901234567" value={shipping.phone} onChange={e=>setShipping(s=>({...s,phone:e.target.value}))}/></label>
+      <label>Địa chỉ giao hàng<input required minLength={5} maxLength={240} placeholder="Số nhà, đường, quận/huyện, tỉnh/thành" value={shipping.address} onChange={e=>setShipping(s=>({...s,address:e.target.value}))}/></label>
+      <label>Phương thức thanh toán<select value={shipping.paymentMethod} onChange={e=>setShipping(s=>({...s,paymentMethod:e.target.value}))}>
+        <option value="cod">Thanh toán khi nhận hàng (COD)</option>
+        <option value="bank_transfer">Chuyển khoản ngân hàng</option>
+        <option value="momo">Ví điện tử MoMo</option>
+        <option value="card">Thẻ tín dụng / ghi nợ</option>
+      </select></label>
+      <label>Ghi chú <small>(tùy chọn)</small><input maxLength={240} placeholder="Giao giờ hành chính..." value={shipping.note} onChange={e=>setShipping(s=>({...s,note:e.target.value}))}/></label>
+      <div className="cart-total"><span>Tạm tính ({cart.count} món)</span><strong>{money(cart.total)}</strong></div>
+      {discount>0&&<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set (5%)</span><strong>-{money(discount)}</strong></div>}
+      <div className="cart-total"><span>Tổng cộng</span><strong>{money(finalTotal)}</strong></div>
+      {error&&<p role="alert" className="error">{error}</p>}
+      <button className="btn btn-primary wide" disabled={busy==='checkout'}>{busy==='checkout'?'Đang tạo đơn hàng...':'Xác nhận đặt hàng'} <ArrowRight size={16}/></button>
+      <button type="button" className="text-button center" disabled={busy==='checkout'} onClick={()=>{setStep('cart');setError('');}}>Quay lại giỏ hàng</button>
+    </form>
+    : <>
       <div className="cart-lines">{cart.items.map(item=><article className="cart-line" key={item.productId+item.size}>
         <img src={item.product.image} alt={item.product.name}/><div><strong>{item.product.name}</strong><small>{item.product.color} · Size {item.size}</small><div className="stepper">
           <IconButton label="Giảm số lượng" disabled={!!busy||item.quantity===1} onClick={()=>apply(item,item.quantity-1)}><Minus size={14}/></IconButton><span>{item.quantity}</span><IconButton label="Tăng số lượng" disabled={!!busy||item.quantity>=item.product.stock[item.size]} onClick={()=>apply(item,item.quantity+1)}><Plus size={14}/></IconButton>
@@ -52,15 +120,18 @@ export function Cart({cart,close,update,navigate}) {
       </article>)}</div>
       {error&&<p role="alert" className="error">{error}</p>}
       <div className="cart-total"><span>Tạm tính</span><strong>{money(cart.total)}</strong></div>
-      <button className="btn btn-primary wide" disabled={!!busy} onClick={()=>{close();navigate('/checkout');}}>Đi tới Tính tiền <ArrowRight size={16}/></button>
-      <button className="text-button center" onClick={close}>Tiếp tục khám phá</button>
+      {discount>0&&<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set (5%)</span><strong>-{money(discount)}</strong></div>}
+      <div className="cart-total"><span>Tổng thanh toán</span><strong>{money(finalTotal)}</strong></div>
+      <button className="btn btn-outline wide" disabled={!!busy} onClick={()=>{close();navigate('/checkout');}}>Đi tới Tính tiền <ArrowRight size={16}/></button>
+      <button className="btn btn-primary wide" onClick={()=>{setStep('checkout');setError('');}}>Tiến hành thanh toán <ArrowRight size={16}/></button>
+      <button type="button" className="text-button center" onClick={close}>Tiếp tục khám phá</button>
     </>}
   </Dialog>;
 }
 export function Account({session,products,navigate,onSession,editProfile,notify}) {
   const [mode,setMode]=useState('login'),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const [history,setHistory]=useState(null),[overview,setOverview]=useState(null);
-  useEffect(()=>{let active=true;setHistory(null);setOverview(null);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'&&session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}return()=>{active=false;};},[session?.user?.id]);
+  const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[overview,setOverview]=useState(null);
+  useEffect(()=>{let active=true;setHistory(null);setOrders(null);setOverview(null);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items);}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'&&session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}return()=>{active=false;};},[session?.user?.id]);
   async function submit(data,type) {setBusy(true);setError('');try{onSession(await api('/auth/'+type,'POST',data));notify(type==='logout'?'Bạn đã đăng xuất.':type==='register'?'Đã tạo tài khoản.':'Đã đăng nhập.');}catch(e){setError(e.message);}finally{setBusy(false);}}
   if (!session) return <main className="shell page-loading" aria-busy="true">Đang tải tài khoản…</main>;
   if (session.user) return <main className="shell account-page">
@@ -68,7 +139,13 @@ export function Account({session,products,navigate,onSession,editProfile,notify}
     <div className="account-layout">
       <div className="account-tools"><button className="account-row" onClick={editProfile}><Ruler size={19}/><span>Hồ sơ vóc dáng</span><ChevronRight size={17}/></button><button className="account-row" disabled={busy} onClick={()=>submit(undefined,'logout')}><LogOut size={19}/><span>Đăng xuất</span><ChevronRight size={17}/></button>
         {overview&&<section className="admin-overview"><h2><Shield size={18}/> Quản trị demo</h2><dl><div><dt>Sản phẩm</dt><dd>{overview.products}</dd></div><div><dt>Tài khoản</dt><dd>{overview.accounts}</dd></div><div><dt>Lượt xử lý còn lưu</dt><dd>{overview.jobs}</dd></div></dl></section>}
-      </div><section className="account-history"><h2>Lượt thử đã lưu</h2>{history===null?<p className="muted">Đang tải…</p>:!history.length?<Empty icon={Bookmark} title="Chưa lưu lượt thử nào"><Link className="btn btn-outline" to={tryUrl()} navigate={navigate}>Vào phòng thử đồ</Link></Empty>:<div className="history-grid">{history.map(j=>{const ids=(j.productIds?.length?j.productIds:[j.productId]).filter(Boolean);const title=ids.map(id=>products[id]?.name||id).join(' + ')||'Lượt thử';const link=ids.length>1?`/fitting-room?items=${encodeURIComponent(ids.join(','))}&look=${encodeURIComponent(j.jobId)}`:`${tryUrl(j.productId)}${j.productId?'&':'?'}look=${encodeURIComponent(j.jobId)}`;return <Link key={j.jobId} to={link} navigate={navigate} className="history-item"><img src={j.imageUrl} alt="Ảnh thử trang phục đã lưu"/><strong>{title}</strong><small>{j.mode==='ai'?'AI':'Minh họa 2D'}</small></Link>;})}</div>}</section>
+      </div><section className="account-history"><h2>Lượt thử đã lưu</h2>{history===null?<p className="muted">Đang tải…</p>:!history.length?<Empty icon={Bookmark} title="Chưa lưu lượt thử nào"><Link className="btn btn-outline" to={tryUrl()} navigate={navigate}>Vào phòng thử đồ</Link></Empty>:<div className="history-grid">{history.map(j=>{const ids=(j.productIds?.length?j.productIds:[j.productId]).filter(Boolean);const title=ids.map(id=>products[id]?.name||id).join(' + ')||'Lượt thử';const link=ids.length>1?`/fitting-room?items=${encodeURIComponent(ids.join(','))}&look=${encodeURIComponent(j.jobId)}`:`${tryUrl(j.productId)}${j.productId?'&':'?'}look=${encodeURIComponent(j.jobId)}`;return <Link key={j.jobId} to={link} navigate={navigate} className="history-item"><img src={j.imageUrl} alt="Ảnh thử trang phục đã lưu"/><strong>{title}</strong><small>{j.mode==='ai'?'AI':'Minh họa 2D'}</small></Link>;})}</div>}
+        <h2 style={{marginTop:'28px'}}>Đơn hàng gần đây</h2>
+        {orders===null?<p className="muted">Đang tải…</p>:!orders.length?<p className="muted">Chưa có đơn hàng nào.</p>:<div className="cart-lines">{orders.map(o=><article className="cart-line" key={o.orderId}>
+          <div><strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong><small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small><small>{o.shippingInfo.fullName} · {o.paymentMethod.toUpperCase()} · {o.status}</small></div>
+          <div className="cart-line-end"><strong>{money(o.total)}</strong>{o.discount>0&&<small style={{color:'#1e5631'}}>-{money(o.discount)}</small>}</div>
+        </article>)}</div>}
+      </section>
     </div>{error&&<p className="error" role="alert">{error}</p>}
   </main>;
   return <main className="shell auth-page"><div className="auth-photo"><img src="/images/studio.jpg" alt="Ảnh bộ sưu tập Forme Studio"/><span className="eyebrow">FORME° STUDIO / COLLECTION 01</span></div><section className="auth-content">

@@ -132,7 +132,7 @@ select{border:1px solid var(--line);background:#fff;border-radius:5px;padding:7p
 .numeric input{width:100%;padding-right:27px!important}
 .numeric small{position:absolute;bottom:9px;right:9px;color:var(--muted)}
 .fit-stage{min-width:0}
-.stage-tools{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:9px}
+.stage-tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;margin-bottom:9px}
 .stage-actions{display:flex;gap:5px}
 .segmented{display:flex;gap:3px;padding:3px;border-radius:6px;background:#eeefe9;border:1px solid #e6e8df}
 .segmented button{background:transparent;border:0;border-radius:4px;min-height:33px;padding:6px 10px;font-size:12px;font-weight:600;white-space:nowrap}

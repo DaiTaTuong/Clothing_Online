@@ -1,72 +1,22 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "02 - Catalog, Search & Cart API",
-    "version": "2.0.0",
-    "description": "Phụ trách: Nguyễn Xuân Tường — Danh mục sản phẩm (17 sản phẩm active có ảnh thật), phân trang, tìm kiếm/gợi ý cá nhân hóa theo vóc dáng và quản lý giỏ hàng kiểm tra tồn kho."
+    "title": "02 - Catalog, Search, Cart & Orders API",
+    "version": "2.1.0",
+    "description": "Phụ trách: Nguyễn Xuân Tường — Danh mục sản phẩm, phân trang, tìm kiếm/gợi ý cá nhân hóa theo vóc dáng, quản lý giỏ hàng kiểm tra tồn kho và đặt hàng (Checkout)."
   },
   "tags": [
     { "name": "Catalog & Search", "description": "Danh mục sản phẩm, chi tiết, gợi ý và tìm kiếm" },
     { "name": "Cart", "description": "Giỏ hàng và kiểm tra tồn kho theo size" },
-    { "name": "Orders", "description": "Tính tiền COD và đơn hàng theo phiên người dùng" }
+    { "name": "Orders", "description": "Đặt hàng (Checkout) và lịch sử đơn hàng" }
   ],
   "paths": {
-    "/api/orders": {
-      "get": {
-        "tags": ["Orders"],
-        "summary": "Lấy tối đa 50 đơn hàng của phiên hiện tại, mới nhất trước",
-        "responses": {
-          "200": {
-            "description": "Danh sách đơn hàng, chỉ thuộc owner hiện tại",
-            "content": { "application/json": { "schema": {
-              "type": "object", "required": ["items"], "properties": {
-                "items": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } }
-              }
-            } } }
-          }
-        }
-      },
-      "post": {
-        "tags": ["Orders"],
-        "summary": "Đặt toàn bộ giỏ hàng với thanh toán khi nhận hàng (COD)",
-        "description": "Kiểm tra tồn kho theo size, tính giá từ catalog ở server, lưu đơn và xóa giỏ bằng transaction. Chưa tích hợp cổng thanh toán hoặc trừ tồn kho catalog tĩnh. Không nhận giá/chiết khấu từ client. Có thể gắn tryOnJobId thuộc owner hiện tại, đã completed và chưa hết hạn.",
-        "requestBody": {
-          "required": true,
-          "content": { "application/json": {
-            "schema": { "$ref": "#/components/schemas/CheckoutInput" },
-            "example": {
-              "shippingInfo": { "name": "Nguyễn Văn An", "phone": "0901234567", "address": "12 Nguyễn Trãi, TP.HCM" },
-              "paymentMethod": "cod"
-            }
-          } }
-        },
-        "responses": {
-          "201": {
-            "description": "Đơn hàng đã lưu, giỏ hàng được xóa",
-            "content": { "application/json": { "schema": {
-              "type": "object", "required": ["order", "cart"], "properties": {
-                "order": { "$ref": "#/components/schemas/Order" },
-                "cart": { "$ref": "#/components/schemas/CartResponse" }
-              }
-            } } }
-          },
-          "422": {
-            "description": "EMPTY_CART, INVALID_CART, INVALID_SHIPPING, INVALID_PAYMENT hoặc INVALID_TRY_ON",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
-          },
-          "404": {
-            "description": "Kết quả thử đồ không thuộc owner, đã hết hạn hoặc chưa hoàn tất",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
-          }
-        }
-      }
-    },
     "/api/products": {
       "get": {
         "tags": ["Catalog & Search"],
         "summary": "Lấy danh sách sản phẩm có lọc và phân trang",
         "parameters": [
-          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Từ khóa tìm kiếm tiếng Việt" },
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "description": "Từ khóa tìm kiếm tiếng Việt", "example": "áo" },
           { "name": "category", "in": "query", "schema": { "type": "string", "enum": ["tops", "bottoms", "dresses"] } },
           { "name": "occasion", "in": "query", "schema": { "type": "string", "enum": ["office", "casual", "formal"] } },
           { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
@@ -81,9 +31,30 @@
                   "type": "object",
                   "properties": {
                     "items": { "type": "array", "items": { "$ref": "#/components/schemas/Product" } },
-                    "total": { "type": "integer" },
-                    "page": { "type": "integer" }
+                    "total": { "type": "integer", "example": 17 },
+                    "page": { "type": "integer", "example": 1 },
+                    "limit": { "type": "integer", "example": 6 },
+                    "totalPages": { "type": "integer", "example": 3 }
                   }
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "rose-knit",
+                      "name": "Áo dệt kim Rosé",
+                      "category": "tops",
+                      "cut": "knit",
+                      "color": "Hồng đất",
+                      "price": 459000,
+                      "stock": { "XS": 4, "S": 6, "M": 8, "L": 5, "XL": 3 },
+                      "image": "/images/products/rose-knit.png",
+                      "garmentImage": "/images/garments/rose-knit.png"
+                    }
+                  ],
+                  "total": 17,
+                  "page": 1,
+                  "limit": 6,
+                  "totalPages": 3
                 }
               }
             }
@@ -106,13 +77,29 @@
                 "schema": {
                   "type": "object",
                   "properties": { "product": { "$ref": "#/components/schemas/Product" } }
+                },
+                "example": {
+                  "product": {
+                    "id": "rose-knit",
+                    "name": "Áo dệt kim Rosé",
+                    "category": "tops",
+                    "cut": "knit",
+                    "color": "Hồng đất",
+                    "price": 459000,
+                    "stock": { "XS": 4, "S": 6, "M": 8, "L": 5, "XL": 3 }
+                  }
                 }
               }
             }
           },
           "404": {
             "description": "Không tìm thấy sản phẩm (NOT_FOUND)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" },
+                "example": { "code": "NOT_FOUND", "message": "Sản phẩm không tồn tại.", "requestId": "req-02-404" }
+              }
+            }
           }
         }
       }
@@ -146,10 +133,11 @@
                 "type": "object",
                 "properties": {
                   "q": { "type": "string", "example": "áo sơ mi đi làm cho da ngăm dưới 500k" },
-                  "category": { "type": "string" },
-                  "occasion": { "type": "string" }
+                  "category": { "type": "string", "enum": ["tops", "bottoms", "dresses"] },
+                  "occasion": { "type": "string", "enum": ["office", "casual", "formal"] }
                 }
-              }
+              },
+              "example": { "q": "áo đi làm dưới 500k", "category": "tops", "occasion": "office" }
             }
           }
         },
@@ -168,7 +156,18 @@
         "responses": {
           "200": {
             "description": "Thông tin giỏ hàng và tổng tiền",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CartResponse" },
+                "example": {
+                  "items": [
+                    { "productId": "rose-knit", "size": "M", "quantity": 1, "subtotal": 459000 }
+                  ],
+                  "count": 1,
+                  "total": 459000
+                }
+              }
+            }
           }
         }
       }
@@ -179,11 +178,24 @@
         "summary": "Thêm sản phẩm vào giỏ hàng (cộng dồn nếu trùng size)",
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartItemInput" } } }
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CartItemInput" },
+              "example": { "productId": "rose-knit", "size": "M", "quantity": 1 }
+            }
+          }
         },
         "responses": {
           "200": { "description": "Giỏ hàng sau khi thêm", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartResponse" } } } },
-          "422": { "description": "Sai size hoặc vượt tồn kho (INVALID_CART)", "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } } }
+          "422": {
+            "description": "Sai size hoặc vượt tồn kho (INVALID_CART)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" },
+                "example": { "code": "INVALID_CART", "message": "Size hoặc số lượng không còn đủ trong kho.", "requestId": "req-cart-422" }
+              }
+            }
+          }
         }
       },
       "patch": {
@@ -191,7 +203,12 @@
         "summary": "Cập nhật số lượng cụ thể của một dòng trong giỏ",
         "requestBody": {
           "required": true,
-          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartItemInput" } } }
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CartItemInput" },
+              "example": { "productId": "rose-knit", "size": "M", "quantity": 2 }
+            }
+          }
         },
         "responses": {
           "200": { "description": "Giỏ hàng sau khi cập nhật", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartResponse" } } } },
@@ -212,7 +229,8 @@
                   "productId": { "type": "string", "example": "rose-knit" },
                   "size": { "type": "string", "example": "M" }
                 }
-              }
+              },
+              "example": { "productId": "rose-knit", "size": "M" }
             }
           }
         },
@@ -220,48 +238,106 @@
           "200": { "description": "Giỏ hàng sau khi xóa", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CartResponse" } } } }
         }
       }
+    },
+    "/api/orders": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "Lấy danh sách đơn hàng của phiên/tài khoản hiện tại",
+        "responses": {
+          "200": {
+            "description": "Danh sách đơn hàng mới nhất (tối đa 50 đơn)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } },
+                    "total": { "type": "integer", "example": 1 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Tạo đơn hàng mới (Checkout) từ giỏ hàng hoặc danh sách món chỉ định",
+        "description": "Kiểm tra tồn kho từng size, áp dụng ưu đãi phối set 5% khi có từ 2 danh mục trở lên và lưu đơn trong transaction. Đặt từ giỏ sẽ xóa giỏ; truyền items tường minh sẽ giữ giỏ. tryOnJobId phải thuộc phiên hiện tại, đã hoàn tất và chưa hết hạn. Catalog hiện là dữ liệu tĩnh, chưa trừ kho hoặc tích hợp cổng thanh toán trực tuyến.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OrderInput" },
+              "example": {
+                "shippingInfo": {
+                  "fullName": "Nguyễn Xuân Tường",
+                  "phone": "0901234567",
+                  "address": "123 Cầu Giấy, Hà Nội",
+                  "note": "Giao giờ hành chính"
+                },
+                "paymentMethod": "cod"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tạo đơn hàng thành công (kèm header Location: /api/orders/{orderId})",
+            "headers": {
+              "Location": {
+                "description": "URI của đơn hàng mới tạo",
+                "schema": { "type": "string", "example": "/api/orders/550e8400-e29b-41d4-a716-446655440000" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": { "$ref": "#/components/schemas/Order" },
+                    "cart": { "$ref": "#/components/schemas/CartResponse" }
+                  }
+                },
+                "example": {
+                  "order": {
+                    "orderId": "550e8400-e29b-41d4-a716-446655440000",
+                    "items": [
+                      { "productId": "rose-knit", "name": "Áo dệt kim Rosé", "size": "M", "quantity": 1, "unitPrice": 459000, "subtotal": 459000 }
+                    ],
+                    "shippingInfo": { "fullName": "Nguyễn Xuân Tường", "phone": "0901234567", "address": "123 Cầu Giấy, Hà Nội", "note": "Giao giờ hành chính" },
+                    "paymentMethod": "cod",
+                    "subtotal": 459000,
+                    "discount": 0,
+                    "total": 459000,
+                    "status": "confirmed",
+                    "tryOnJobId": null,
+                    "createdAt": "2026-12-08T08:30:00.000Z"
+                  },
+                  "cart": { "items": [], "count": 0, "total": 0 }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Kết quả thử đồ không thuộc owner, đã hết hạn hoặc chưa hoàn tất",
+            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+          },
+          "422": {
+            "description": "Giỏ hàng trống, vượt tồn kho hoặc thông tin giao hàng/thanh toán/tryOnJobId không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" },
+                "example": { "code": "EMPTY_CART", "message": "Giỏ hàng đang trống. Vui lòng thêm sản phẩm trước khi đặt hàng.", "requestId": "req-order-422" }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
-      "ShippingInfo": {
-        "type": "object",
-        "required": ["name", "phone", "address"],
-        "properties": {
-          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
-          "phone": { "type": "string", "minLength": 9, "maxLength": 20, "description": "Ít nhất 9 chữ số; cho phép dấu +, dấu cách, dấu ngoặc và gạch ngang" },
-          "address": { "type": "string", "minLength": 5, "maxLength": 300 }
-        }
-      },
-      "CheckoutInput": {
-        "type": "object",
-        "required": ["shippingInfo", "paymentMethod"],
-        "properties": {
-          "shippingInfo": { "$ref": "#/components/schemas/ShippingInfo" },
-          "paymentMethod": { "type": "string", "enum": ["cod"] },
-          "tryOnJobId": { "type": "string", "minLength": 1, "maxLength": 100, "nullable": true }
-        }
-      },
-      "Order": {
-        "type": "object",
-        "properties": {
-          "orderId": { "type": "string" },
-          "items": { "type": "array", "items": {
-            "type": "object", "properties": {
-              "productId": { "type": "string" }, "name": { "type": "string" }, "size": { "type": "string" },
-              "quantity": { "type": "integer", "minimum": 1 }, "price": { "type": "integer" }, "subtotal": { "type": "integer" }
-            }
-          } },
-          "shippingInfo": { "$ref": "#/components/schemas/ShippingInfo" },
-          "paymentMethod": { "type": "string", "enum": ["cod"] },
-          "subtotal": { "type": "integer" },
-          "discount": { "type": "integer", "enum": [0] },
-          "total": { "type": "integer" },
-          "status": { "type": "string", "enum": ["confirmed"] },
-          "tryOnJobId": { "type": "string", "nullable": true },
-          "createdAt": { "type": "string", "format": "date-time" }
-        }
-      },
       "Product": {
         "type": "object",
         "properties": {
@@ -291,6 +367,41 @@
           "items": { "type": "array", "items": { "type": "object" } },
           "count": { "type": "integer", "example": 2 },
           "total": { "type": "integer", "example": 978000 }
+        }
+      },
+      "ShippingInfo": {
+        "type": "object",
+        "required": ["fullName", "phone", "address"],
+        "properties": {
+          "fullName": { "type": "string", "minLength": 2, "maxLength": 80, "example": "Nguyễn Xuân Tường" },
+          "phone": { "type": "string", "example": "0901234567" },
+          "address": { "type": "string", "minLength": 5, "maxLength": 240, "example": "123 Cầu Giấy, Hà Nội" },
+          "note": { "type": "string", "maxLength": 240, "example": "Giao giờ hành chính" }
+        }
+      },
+      "OrderInput": {
+        "type": "object",
+        "required": ["shippingInfo"],
+        "properties": {
+          "shippingInfo": { "$ref": "#/components/schemas/ShippingInfo" },
+          "paymentMethod": { "type": "string", "enum": ["cod", "bank_transfer", "momo", "card"], "default": "cod" },
+          "tryOnJobId": { "type": "string", "minLength": 1, "maxLength": 100, "nullable": true },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/CartItemInput" } }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "orderId": { "type": "string" },
+          "items": { "type": "array", "items": { "type": "object" } },
+          "shippingInfo": { "$ref": "#/components/schemas/ShippingInfo" },
+          "paymentMethod": { "type": "string", "enum": ["cod", "bank_transfer", "momo", "card"] },
+          "subtotal": { "type": "integer" },
+          "discount": { "type": "integer" },
+          "total": { "type": "integer" },
+          "status": { "type": "string", "example": "confirmed" },
+          "tryOnJobId": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" }
         }
       }
     }

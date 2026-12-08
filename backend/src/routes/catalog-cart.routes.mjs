@@ -2,8 +2,10 @@ import { byId } from '../../../data/catalog.mjs';
 import { fail } from '../platform/store.mjs';
 import { ranked } from '../modules/stylist/rules.mjs';
 
+const PAYMENT_METHODS = new Set(['cod', 'bank_transfer', 'momo', 'card']);
+
 /**
- * Service 02: Catalog, Search & Cart (Nguyễn Xuân Tường)
+ * Service 02: Catalog, Search, Cart & Checkout Orders (Nguyễn Xuân Tường)
  */
 export async function handleCatalogCartRoutes(ctx) {
   const { req, res, m, p, params, s, store, state, body, json, cartInfo } = ctx;
@@ -12,7 +14,15 @@ export async function handleCatalogCartRoutes(ctx) {
     const { results } = ranked(params, (await state()).profile);
     const limit = Math.max(1, Math.min(24, Number(params.limit) || 24));
     const page = Math.max(1, Math.floor(Number(params.page) || 1));
-    json(res, { items: results.slice((page - 1) * limit, page * limit).map(r => r.product), total: results.length, page });
+    const total = results.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    json(res, {
+      items: results.slice((page - 1) * limit, page * limit).map(r => r.product),
+      total,
+      page,
+      limit,
+      totalPages,
+    });
     return true;
   }
 
@@ -55,40 +65,71 @@ export async function handleCatalogCartRoutes(ctx) {
   }
 
   if (p === '/api/orders' && m === 'GET') {
-    json(res, { items: await store.listOrders(s.owner) });
+    const items = await store.listOrders(s.owner);
+    json(res, { items, total: items.length });
     return true;
   }
 
   if (p === '/api/orders' && m === 'POST') {
     const d = await body(req);
-    const shippingInfo = Object.fromEntries(['name', 'phone', 'address'].map(key => [
-      key, typeof d.shippingInfo?.[key] === 'string' ? d.shippingInfo[key].trim() : '',
-    ]));
-    if (!shippingInfo.name || shippingInfo.name.length > 100 ||
-        !/^[+\d ()-]{9,20}$/.test(shippingInfo.phone) ||
-        shippingInfo.phone.replace(/\D/g, '').length < 9 ||
-        shippingInfo.address.length < 5 || shippingInfo.address.length > 300) {
-      throw fail(422, 'INVALID_SHIPPING', 'Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ nhận hàng hợp lệ.');
-    }
-    if (d.paymentMethod !== 'cod') {
-      throw fail(422, 'INVALID_PAYMENT', 'Vui lòng chọn thanh toán khi nhận hàng (COD).');
-    }
     const current = await state();
-    if (!current.cart.length) throw fail(422, 'EMPTY_CART', 'Giỏ hàng đang trống. Vui lòng chọn sản phẩm trước.');
-    const items = current.cart.map(line => {
-      const product = byId.get(line.productId);
-      if (!product || !Object.hasOwn(product.stock, line.size) ||
-          !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > product.stock[line.size]) {
-        throw fail(422, 'INVALID_CART', 'Size hoặc số lượng không còn đủ trong kho. Vui lòng kiểm tra lại giỏ hàng.');
+    const useExplicitItems = Array.isArray(d.items) && d.items.length > 0;
+    const sourceLines = useExplicitItems ? d.items : current.cart;
+
+    if (!sourceLines.length) {
+      throw fail(422, 'EMPTY_CART', 'Giỏ hàng đang trống. Vui lòng thêm sản phẩm trước khi đặt hàng.');
+    }
+
+    const orderItems = [];
+    const categories = new Set();
+    let subtotal = 0;
+
+    for (const line of sourceLines) {
+      const product = byId.get(line?.productId);
+      const size = typeof line?.size === 'string' ? line.size : '';
+      const quantity = Number(line?.quantity);
+      if (!product || !Object.hasOwn(product.stock, size) || !Number.isInteger(quantity) || quantity < 1 || quantity > product.stock[size]) {
+        throw fail(422, 'INVALID_ORDER', `Sản phẩm ${product?.name || line?.productId || ''} (size ${size || '?'}) không còn đủ tồn kho.`);
       }
-      return {
-        productId: product.id, name: product.name, size: line.size,
-        quantity: line.quantity, price: product.price, subtotal: product.price * line.quantity,
-      };
-    });
+      const lineSubtotal = product.price * quantity;
+      subtotal += lineSubtotal;
+      categories.add(product.category);
+      orderItems.push({
+        productId: product.id,
+        name: product.name,
+        color: product.color,
+        image: product.image,
+        size,
+        quantity,
+        unitPrice: product.price,
+        subtotal: lineSubtotal,
+      });
+    }
+
+    const rawShip = d.shippingInfo && typeof d.shippingInfo === 'object' ? d.shippingInfo : {};
+    const fullName = String(rawShip.fullName || '').trim();
+    const phone = String(rawShip.phone || '').replace(/\s+/g, '');
+    const address = String(rawShip.address || '').trim();
+    const note = String(rawShip.note || '').trim().slice(0, 240);
+
+    if (fullName.length < 2 || fullName.length > 80) {
+      throw fail(422, 'INVALID_SHIPPING', 'Họ tên người nhận cần từ 2 đến 80 ký tự.');
+    }
+    if (!/^(\+84|0)[0-9]{8,10}$/.test(phone)) {
+      throw fail(422, 'INVALID_SHIPPING', 'Số điện thoại nhận hàng không hợp lệ (VD: 0901234567).');
+    }
+    if (address.length < 5 || address.length > 240) {
+      throw fail(422, 'INVALID_SHIPPING', 'Địa chỉ giao hàng cần từ 5 đến 240 ký tự.');
+    }
+
+    const paymentMethod = String(d.paymentMethod || 'cod').toLowerCase();
+    if (!PAYMENT_METHODS.has(paymentMethod)) {
+      throw fail(422, 'INVALID_PAYMENT', 'Phương thức thanh toán không hợp lệ (chấp nhận: cod, bank_transfer, momo, card).');
+    }
+
     const tryOnJobId = d.tryOnJobId ?? null;
     if (tryOnJobId !== null) {
-      if (typeof tryOnJobId !== 'string' || !tryOnJobId || tryOnJobId.length > 100) {
+      if (typeof tryOnJobId !== 'string' || !tryOnJobId.trim() || tryOnJobId.length > 100) {
         throw fail(422, 'INVALID_TRY_ON', 'Kết quả thử đồ không hợp lệ.');
       }
       const job = await ctx.jobs.job(s.owner, tryOnJobId);
@@ -96,11 +137,23 @@ export async function handleCatalogCartRoutes(ctx) {
         throw fail(404, 'NOT_FOUND', 'Kết quả thử đồ không còn khả dụng. Vui lòng mở Tính tiền từ giỏ hàng.');
       }
     }
-    const subtotal = items.reduce((total, item) => total + item.subtotal, 0);
-    const { owner, ...order } = await store.createOrder(s.owner, {
-      items, shippingInfo, paymentMethod: 'cod', subtotal, discount: 0, total: subtotal, tryOnJobId,
+    // Combo set discount: 5% off when ordering items from 2+ categories
+    const discount = categories.size >= 2 ? Math.round(subtotal * 0.05) : 0;
+    const total = Math.max(0, subtotal - discount);
+
+    const order = await store.createOrder(s.owner, {
+      items: orderItems,
+      shippingInfo: { fullName, phone, address, note },
+      paymentMethod,
+      subtotal,
+      discount,
+      total,
+      tryOnJobId,
+      clearCart: !useExplicitItems,
     });
-    json(res, { order, cart: cartInfo([]) }, 201);
+
+    res.setHeader('Location', `/api/orders/${order.orderId}`);
+    json(res, { order, cart: cartInfo((await state()).cart) }, 201);
     return true;
   }
 

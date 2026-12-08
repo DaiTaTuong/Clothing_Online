@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "engine": "ai-service/viton/engine.py:VitonEngine.render",
+  "architecture_source": "models/VITON-HD/networks.py",
+  "alias_checkpoint": "D:\\Tai_Lieu\\Service-Oriented Architecture\\Th\u1ef1c h\u00e0nh\\Clothing_Online\\.runtime\\viton-finetune\\alias_finetuned.pth",
+  "person_id": "12749_00",
+  "different_garment_id": "08256_00",
+  "input_preparation": "Original VITON-HD parsing and BODY_25 annotations; no live parser/OpenPose used.",
+  "image_size": [
+    768,
+    1024
+  ],
+  "device": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "precision": "fp16",
+  "seconds": 4.35899999999674,
+  "peak_vram_mib": 2704.208984375,
+  "image_sha256": "378379851b0bce26c8b08468a384187390166f1c5064e3404fb90d17bb578452"
+}

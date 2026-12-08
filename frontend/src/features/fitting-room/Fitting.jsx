@@ -7,6 +7,7 @@ import {
 import { fitSize, money } from '../../../../shared/contracts/index.mjs';
 import { api } from '../../app/api.js';
 import { Dialog, Empty, IconButton } from '../../components/ui/index.jsx';
+import { sourceImage, waitForTryOn } from './jobs.js';
 
 function pickDefaultSize(product, profile) {
   const recommended = fitSize(product, profile);
@@ -19,7 +20,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   const [personImage, setPersonImage] = useState(null);
   const [mattedImage, setMattedImage] = useState(null);
   const [framingMode, setFramingMode] = useState('auto'); // 'auto' | 'full_body' | 'half_body' | 'portrait_upper'
-  const [keepBackground, setKeepBackground] = useState(false);
+  const [keepBackground, setKeepBackground] = useState(true);
   const [detectedFraming, setDetectedFraming] = useState(null); // { framing, label, supportedSlots }
   const [step1Status, setStep1Status] = useState('idle'); // 'idle' | 'validating' | 'matted' | 'error'
   const [step1Error, setStep1Error] = useState('');
@@ -41,7 +42,9 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   const [resultImage, setResultImage] = useState(null);
   const [resultJobId, setResultJobId] = useState(null);
   const [resultEngine, setResultEngine] = useState('');
-  const [tryOnMethod, setTryOnMethod] = useState('auto'); // 'auto' | 'gemini' | 'lora'
+  const [aiStatus, setAiStatus] = useState(null);
+  const [jobStage, setJobStage] = useState('queued');
+  const aiRequestRef = useRef(null);
   const [step2Status, setStep2Status] = useState('idle'); // 'idle' | 'fitting' | 'completed' | 'error'
   const [step2Error, setStep2Error] = useState('');
   const [viewMode, setViewMode] = useState('after'); // 'before' | 'after' | 'split'
@@ -54,15 +57,49 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   const [buyingSet, setBuyingSet] = useState(false);
   const cartActionRef = useRef(false);
 
+  async function refreshAiStatus() {
+    try { setAiStatus(await api('/ai/status')); }
+    catch { setAiStatus({ ready: false, message: 'Không kết nối được dịch vụ thử đồ.' }); }
+  }
+
+  useEffect(() => {
+    let active = true;
+    let retry;
+    async function checkStatus() {
+      let ready = false;
+      try {
+        const value = await api('/ai/status');
+        ready = value.ready === true;
+        if (active) setAiStatus(value);
+      } catch {
+        if (active) setAiStatus({ ready: false, message: 'Không kết nối được dịch vụ thử đồ.' });
+      }
+      if (active && !ready) retry = setTimeout(checkStatus, 3000);
+    }
+    checkStatus();
+    return () => { active = false; clearTimeout(retry); aiRequestRef.current?.abort(); };
+  }, []);
+
+  function invalidateResult(clearPrepared = false) {
+    aiRequestRef.current?.abort();
+    setResultImage(null); setResultJobId(null); setResultEngine('');
+    setStep2Status('idle'); setStep2Error(''); setTryOnWarnings([]); setIsSaved(false);
+    if (clearPrepared) {
+      setMattedImage(null); setDetectedFraming(null); setStep1Status('idle'); setStep1Error('');
+    }
+  }
+
   // Đồng bộ ?item_id=..., ?items=id1,id2 hoặc ?look=jobId từ URL (Shop / Chatbot / Tài khoản)
   useEffect(() => {
     if (!products || Object.keys(products).length === 0) return;
+    const abort = new AbortController();
 
     function applyProductIdsToSlots(ids, customNotice = '') {
       const validIds = ids.filter(id => products[id]);
       if (validIds.length === 0) return;
-      api('/stylist/validate-outfit', 'POST', { productIds: validIds })
+      api('/stylist/validate-outfit', 'POST', { productIds: validIds }, abort.signal)
         .then(res => {
+          if (abort.signal.aborted) return;
           const next = { top: null, bottom: null, outer: null, dress: null };
           for (const item of res.orderedItems || []) {
             if (products[item.id] && item.slot in next) next[item.slot] = products[item.id];
@@ -73,6 +110,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
           else if (res.notifications?.length) setSlotNotification(res.notifications.at(-1));
         })
         .catch(() => {
+          if (abort.signal.aborted) return;
           const next = { top: null, bottom: null, outer: null, dress: null };
           for (const id of validIds) {
             const p = products[id];
@@ -88,11 +126,25 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     }
 
     if (look) {
-      api('/jobs/' + encodeURIComponent(look))
-        .then(job => {
+      invalidateResult(true);
+      setPersonImage(null);
+      api('/jobs/' + encodeURIComponent(look), 'GET', undefined, abort.signal)
+        .then(async job => {
+          let original = null;
+          const warnings = [...(job.warnings || [])];
+          if (job.sourceImageUrl) {
+            try { original = await sourceImage(job.sourceImageUrl, abort.signal); }
+            catch (error) { if (abort.signal.aborted) return; warnings.push('Ảnh trước khi thử không còn khả dụng.'); }
+          }
+          if (abort.signal.aborted) return;
           if (job?.imageUrl) {
             setResultImage(job.imageUrl);
-            setPersonImage(prev => prev || job.imageUrl);
+            setPersonImage(original);
+            setMattedImage(original);
+            setStep1Status(original ? 'matted' : 'idle');
+            setDetectedFraming(original ? { framing: job.framing || 'full_body', label: job.framing === 'half_body' ? 'Thân trên và hông' : 'Toàn thân', supportedSlots: ['top'] } : null);
+            setResultEngine(job.engine || '');
+            setTryOnWarnings(warnings);
             setResultJobId(job.jobId);
             setIsSaved(Boolean(job.saved));
             setStep2Status('completed');
@@ -103,14 +155,15 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
             applyProductIdsToSlots(jobProducts, `Đã nạp lại bộ phối đã lưu (${jobProducts.length} món).`);
           }
         })
-        .catch(() => {});
+        .catch(error => { if (!abort.signal.aborted) setStep2Error(error.message); });
+      return () => abort.abort();
     }
 
     if (itemsParam) {
       const ids = itemsParam.split(',').map(s => s.trim()).filter(id => products[id]);
       if (ids.length > 0) {
         applyProductIdsToSlots(ids, `Đã nạp sẵn set ${ids.length} món từ Stylist.`);
-        return;
+        return () => abort.abort();
       }
     }
     if (itemId && products[itemId]) {
@@ -118,6 +171,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
       onItem?.(p.id);
       handleSelectGarment(p);
     }
+    return () => abort.abort();
   }, [itemId, itemsParam, look, products]);
 
   // Quản lý Camera Stream + kiểm tra độ sáng realtime
@@ -194,6 +248,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     }
     const reader = new FileReader();
     reader.onload = ev => {
+      invalidateResult(true);
       setPersonImage(ev.target.result);
       setMattedImage(null);
       setResultImage(null);
@@ -216,6 +271,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL('image/png');
+    invalidateResult(true);
     setPersonImage(dataUrl);
     setMattedImage(null);
     setResultImage(null);
@@ -250,29 +306,37 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     setStep1Status('validating');
     setStep1Error('');
     setTryOnWarnings([]);
+    aiRequestRef.current?.abort();
+    const controller = new AbortController();
+    aiRequestRef.current = controller;
     try {
       const payload = { image: personImage, keepBackground };
       if (framingMode !== 'auto') payload.preferredFraming = framingMode;
-      const res = await api('/ai/validate-and-matting', 'POST', payload);
-      if (res.success && res.image) {
+      const res = await api('/ai/validate-and-matting', 'POST', payload, controller.signal);
+      if (controller.signal.aborted) return;
+      if (res.success && res.image && res.validationVerified) {
         setMattedImage(res.image);
         setDetectedFraming({
           framing: res.framing || 'full_body',
           label: res.framingLabel || 'Toàn thân',
-          supportedSlots: res.supportedSlots || ['top', 'outer', 'bottom', 'dress'],
+          supportedSlots: res.supportedSlots || ['top'],
         });
         setStep1Status('matted');
-        notify?.(res.message || 'Bước 1 thành công: Đã tách nền trắng chuẩn #FFFFFF.');
+        setTryOnWarnings(res.warnings || []);
+        refreshAiStatus();
+        notify?.(res.message || 'Ảnh đã được chuẩn bị để thử áo.');
       } else {
         throw new Error(res.error || 'Ảnh không đạt tiêu chuẩn.');
       }
     } catch (err) {
+      if (controller.signal.aborted) return;
       setStep1Status('error');
       setStep1Error(err.message || 'Chưa nhận diện rõ khuôn mặt trong ảnh. Vui lòng chụp rõ mặt ở nơi đủ sáng.');
     }
   }
 
   function handleSelectGarment(p) {
+    invalidateResult();
     setSlotNotification('');
     const isBlazer = p.cut === 'blazer';
     const isTop = p.category === 'tops' && !isBlazer;
@@ -308,6 +372,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   }
 
   function removeSlot(slotKey) {
+    invalidateResult();
     setOutfit(o => ({ ...o, [slotKey]: null }));
   }
 
@@ -317,6 +382,11 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     outfit.dress && { ...outfit.dress, slot: 'dress', layer: 1 },
     outfit.outer && { ...outfit.outer, slot: 'outer', layer: 2 },
   ].filter(Boolean);
+  const supportedSlots = aiStatus?.capabilities?.supportedSlots || detectedFraming?.supportedSlots || ['top'];
+  const maxGarments = aiStatus?.capabilities?.maxGarments || 1;
+  const selectionError = selectedItems.length === 0
+    || selectedItems.length > maxGarments
+    || selectedItems.some(item => !supportedSlots.includes(item.slot));
 
   function chosenSizeFor(item) {
     return sizes[item.id] || pickDefaultSize(item, session?.profile);
@@ -331,17 +401,26 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
       notify?.('Vui lòng chọn ít nhất một món đồ từ tủ đồ.');
       return;
     }
+    if (selectionError) {
+      setStep2Error(maxGarments > 1 ? `Chọn từ 1 đến ${maxGarments} món đồ hợp lệ để thử.` : 'Chọn đúng một áo thân trên; bỏ áo khoác, quần và đầm khỏi lượt thử.');
+      return;
+    }
 
     setStep2Status('fitting');
     setStep2Error('');
     setTryOnWarnings([]);
     setIsSaved(false);
     setResultJobId(null);
+    setResultImage(null);
+    setResultEngine('');
+    setJobStage('queued');
+    aiRequestRef.current?.abort();
+    const controller = new AbortController();
+    aiRequestRef.current = controller;
 
     try {
       const res = await api('/ai/try-on', 'POST', {
         personImage: mattedImage,
-        method: tryOnMethod,
         framing: detectedFraming?.framing || (framingMode !== 'auto' ? framingMode : undefined),
         items: selectedItems.map(item => ({
           id: item.id,
@@ -352,20 +431,23 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
           layer_level: item.layer,
           slot: item.slot
         }))
-      });
+      }, controller.signal);
 
-      if (res.success && res.image) {
-        setResultImage(res.image);
-        setResultJobId(res.jobId || null);
-        setResultEngine(res.engine || '');
-        setTryOnWarnings(Array.isArray(res.warnings) ? res.warnings : []);
+      if (res.success && res.jobId) {
+        const job = await waitForTryOn(res, controller.signal, value => { if (!controller.signal.aborted) setJobStage(value.status); });
+        if (controller.signal.aborted) return;
+        setResultImage(job.imageUrl);
+        setResultJobId(job.jobId);
+        setResultEngine(job.engine || 'viton-hd');
+        setTryOnWarnings(Array.isArray(job.warnings) ? job.warnings : []);
         setStep2Status('completed');
         setViewMode('after');
-        notify?.(res.cached ? 'Đã lấy kết quả phối đồ tức thì từ bộ nhớ đệm.' : `Bước 2 thành công (${res.engine || 'AI'}): Đã phối đồ hoàn tất.`);
+        notify?.(res.cached ? 'Đã lấy kết quả thử áo từ bộ nhớ đệm.' : 'Đã tạo ảnh thử áo.');
       } else {
         throw new Error(res.error || 'Không thể phối đồ đạt chất lượng yêu cầu.');
       }
     } catch (err) {
+      if (controller.signal.aborted) return;
       setStep2Status('error');
       setStep2Error(err.message || 'Lỗi xử lý phối đồ AI. Vui lòng thử lại với tư thế đứng thẳng hơn.');
     }
@@ -474,9 +556,9 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     <main className="shell fitting-page">
       <header className="page-head">
         <span className="eyebrow"><span /> FORME° AI VIRTUAL TRY-ON STUDIO</span>
-        <h1>Phòng Phối Đồ AI Thực Tế</h1>
+        <h1>Phòng thử đồ</h1>
         <p className="muted">
-          Quy trình 2 bước chuẩn công nghệ: Tách nền trắng thuần #FFFFFF giữ nguyên 100% người thật &rarr; Phối đồ ôm dáng chuẩn theo tư thế đứng.
+          Tải ảnh chính diện, chuẩn bị ảnh và thử một áo thân trên. So sánh trước/sau rồi lưu lượt thử.
         </p>
       </header>
 
@@ -490,7 +572,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
           </div>
 
           <p style={{ fontSize: '11px', color: '#55695d', marginBottom: '8px' }}>
-            Hỗ trợ chụp <strong>toàn thân, nửa người hoặc cận mặt &amp; vai</strong> (bắt buộc thấy rõ khuôn mặt, 1 người, đủ sáng).
+            Chụp <strong>chính diện từ đầu đến hông hoặc toàn thân</strong>, rõ hai vai và tay, một người, đủ sáng.
           </p>
 
           {/* Chọn chế độ khung hình */}
@@ -499,7 +581,6 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
               ['auto', 'Tự động'],
               ['full_body', 'Toàn thân'],
               ['half_body', 'Nửa người'],
-              ['portrait_upper', 'Cận mặt & vai'],
             ].map(([key, label]) => (
               <button
                 key={key}
@@ -508,9 +589,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
                 style={{ fontSize: '11px', padding: '4px 8px' }}
                 onClick={() => {
                   setFramingMode(key);
-                  if (step1Status === 'matted' || step1Status === 'error') {
-                    setStep1Status('idle');
-                  }
+                  invalidateResult(true);
                 }}
               >
                 {label}
@@ -595,9 +674,9 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
             <div style={{ position: 'relative', width: '100%', aspectRatio: '3/4', background: '#f8f8f8', borderRadius: '6px', overflow: 'hidden', marginBottom: '12px', border: '1px solid var(--line)' }}>
               <img src={mattedImage || personImage} alt="Ảnh người dùng" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
               <span className="frame-label" style={{ top: '6px', left: '6px' }}>
-                <span /> {mattedImage ? `${(detectedFraming?.label || 'NỀN TRẮNG').toUpperCase()} · #FFFFFF` : 'ẢNH GỐC'}
+                <span /> {mattedImage ? 'ẢNH ĐÃ CHUẨN BỊ' : 'ẢNH GỐC'}
               </span>
-              <IconButton label="Xóa ảnh" style={{ position: 'absolute', top: '6px', right: '6px' }} onClick={() => { setPersonImage(null); setMattedImage(null); setDetectedFraming(null); setTryOnWarnings([]); setResultImage(null); setResultJobId(null); setIsSaved(false); setStep1Status('idle'); setStep2Status('idle'); }}>
+              <IconButton label="Xóa ảnh" style={{ position: 'absolute', top: '6px', right: '6px' }} onClick={() => { invalidateResult(true); setPersonImage(null); }}>
                 <Trash2 size={16} />
               </IconButton>
             </div>
@@ -616,7 +695,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
               checked={keepBackground}
               onChange={e => {
                 setKeepBackground(e.target.checked);
-                if (step1Status === 'matted') setStep1Status('idle');
+                invalidateResult(true);
               }}
             />
             <span>Giữ nền gốc (không tách nền trắng #FFFFFF)</span>
@@ -630,14 +709,14 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
             {step1Status === 'validating' ? (
               <><LoaderCircle size={16} className="spin" /> {keepBackground ? 'Đang kiểm tra ảnh...' : 'Đang kiểm tra & tách nền...'}</>
             ) : step1Status === 'matted' ? (
-              <><Check size={16} /> {keepBackground ? 'Đã chuẩn hóa ảnh (nền gốc)' : 'Đã tách nền trắng thành công'}</>
+              <><Check size={16} /> Đã chuẩn bị ảnh</>
             ) : (
-              <><Sparkles size={16} /> {keepBackground ? 'Bước 1: Kiểm tra & Chuẩn hóa' : 'Bước 1: Kiểm tra & Tách nền'}</>
+              <><Sparkles size={16} /> Bước 1: Chuẩn bị ảnh</>
             )}
           </button>
 
           <small className="muted" style={{ display: 'block', marginTop: '8px', textAlign: 'center' }}>
-            Hệ thống bảo vệ quyền riêng tư: Tự động xóa ảnh sau 24 giờ.
+            Ảnh tạm hết hạn sau 24 giờ; lượt thử lưu vào tài khoản được giữ 30 ngày.
           </small>
         </section>
 
@@ -645,13 +724,13 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
         <section className="fit-stage">
           <div className="stage-tools">
             <div className="segmented">
-              <button className={viewMode === 'before' ? 'current' : ''} onClick={() => setViewMode('before')}>
+              <button disabled={!personImage && !mattedImage} className={viewMode === 'before' ? 'current' : ''} onClick={() => setViewMode('before')}>
                 Trước (Gốc)
               </button>
               <button className={viewMode === 'after' ? 'current' : ''} onClick={() => setViewMode('after')}>
                 Sau (Thử đồ)
               </button>
-              <button className={viewMode === 'split' ? 'current' : ''} onClick={() => setViewMode('split')}>
+              <button disabled={!mattedImage || !resultImage} className={viewMode === 'split' ? 'current' : ''} onClick={() => setViewMode('split')}>
                 <ArrowRightLeft size={13} /> So sánh
               </button>
             </div>
@@ -660,14 +739,14 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
               <IconButton label="Lượt thử đã lưu" onClick={openHistory}>
                 <History size={18} />
               </IconButton>
-              <IconButton label="Tải ảnh kết quả" onClick={downloadResult} disabled={!personImage}>
+              <IconButton label="Tải ảnh kết quả" onClick={downloadResult} disabled={!personImage && !resultImage}>
                 <Download size={18} />
               </IconButton>
             </div>
           </div>
 
           <div className="model-frame" style={{ position: 'relative', background: '#FFFFFF' }}>
-            {!personImage ? (
+            {!personImage && !resultImage ? (
               <div style={{ display: 'grid', placeItems: 'center', height: '100%', color: 'var(--muted)', textAlign: 'center', padding: '20px' }}>
                 <div>
                   <ImageIcon size={48} strokeWidth={1.5} style={{ margin: '0 auto 12px', opacity: 0.4 }} />
@@ -719,7 +798,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
               <div className="frame-label">
                 <span />
                 {viewMode === 'before'
-                  ? 'ẢNH NỀN TRẮNG (BƯỚC 1)'
+                  ? 'ẢNH TRƯỚC KHI THỬ'
                   : (resultImage ? `KẾT QUẢ AI VTO · ${(resultEngine || 'BƯỚC 2').toUpperCase()}` : 'CHỜ PHỐI ĐỒ')}
               </div>
             )}
@@ -727,7 +806,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
             {step2Status === 'fitting' && (
               <div className="model-status" role="status">
                 <LoaderCircle size={18} className="spin" />
-                <span>AI đang phân tích pose & uốn nếp trang phục...</span>
+                <span>{jobStage === 'queued' ? 'Đang chờ đến lượt xử lý...' : 'Đang tạo ảnh thử áo...'}</span>
               </div>
             )}
 
@@ -756,7 +835,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
 
           <div className="fitting-purchase">
             <p className="stage-caption" style={{ margin: 0 }}>
-              AI giữ 100% gương mặt, màu da và bối cảnh trắng. Quần áo ôm theo tư thế tự nhiên.
+              Ảnh thử đồ mang tính tham khảo; chi tiết trang phục có thể sai khác và không xác nhận độ vừa của size.
             </p>
             {selectedItems.length > 0 && (
               <div className="fitting-purchase-actions">
@@ -777,7 +856,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
           <div className="panel-title">
             <span>02</span>
             <Shirt size={19} />
-            <h2>Tủ Đồ & Phối Lớp</h2>
+            <h2>Tủ đồ</h2>
           </div>
 
           <div style={{ background: '#f4f6f3', border: '1px solid #e1e7dc', borderRadius: '6px', padding: '10px', marginBottom: '12px' }}>
@@ -798,39 +877,31 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
               </p>
             )}
 
-            <div style={{ marginTop: '8px' }}>
-              <small style={{ display: 'block', fontSize: '10px', color: '#55695d', fontWeight: 600, marginBottom: '4px' }}>
-                PHƯƠNG PHÁP PHỐI ĐỒ AI (BƯỚC 2):
-              </small>
-              <div className="tabs" style={{ gap: '4px', flexWrap: 'wrap' }}>
-                {[
-                  ['auto', 'Tự động (Ưu tiên Gemini)'],
-                  ['gemini', 'PP2: Gemini API'],
-                  ['lora', 'PP1: Local / LoRA'],
-                ].map(([mKey, mLabel]) => (
-                  <button
-                    key={mKey}
-                    type="button"
-                    className={tryOnMethod === mKey ? 'current' : ''}
-                    style={{ fontSize: '10px', padding: '3px 7px' }}
-                    onClick={() => setTryOnMethod(mKey)}
-                  >
-                    {mLabel}
-                  </button>
-                ))}
-              </div>
+            <div style={{ marginTop: '8px' }} aria-live="polite">
+              <p className="muted">
+                {maxGarments > 1
+                  ? `Hỗ trợ thử áo trong, áo khoác, quần/váy và đầm (tối đa ${maxGarments} món mỗi lượt).`
+                  : 'Thử một áo thân trên mỗi lượt. Áo khoác, quần, đầm và phối nhiều lớp chưa hỗ trợ.'}
+              </p>
+              <p className="muted">{aiStatus ? (aiStatus.ready ? 'Dịch vụ thử đồ sẵn sàng.' : aiStatus.message) : 'Đang kiểm tra dịch vụ thử đồ...'}</p>
+              {!aiStatus?.ready && <button type="button" className="text-button" onClick={refreshAiStatus}>Kiểm tra lại dịch vụ</button>}
+              {selectedItems.length > 0 && selectionError && (
+                <p className="error" role="alert">
+                  {maxGarments > 1 ? `Chọn tối đa ${maxGarments} món đồ hợp lệ để thử.` : 'Hãy chỉ giữ một áo trong ô Áo trong để thử.'}
+                </p>
+              )}
             </div>
 
             <button
               className="btn btn-primary wide"
               style={{ marginTop: '10px' }}
-              disabled={selectedItems.length === 0 || step1Status !== 'matted' || step2Status === 'fitting'}
+              disabled={selectionError || !aiStatus?.ready || step1Status !== 'matted' || step2Status === 'fitting'}
               onClick={runStep2TryOn}
             >
               {step2Status === 'fitting' ? (
-                <><LoaderCircle size={16} className="spin" /> Đang phối đồ AI...</>
+                <><LoaderCircle size={16} className="spin" /> {jobStage === 'queued' ? 'Đang chờ xử lý...' : 'Đang thử đồ...'}</>
               ) : (
-                <><Sparkles size={16} /> Bước 2: Bắt đầu phối đồ AI</>
+                <><Sparkles size={16} /> Bước 2: Thử đồ</>
               )}
             </button>
           </div>
@@ -890,14 +961,8 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
                     key={item.jobId}
                     type="button"
                     onClick={() => {
-                      if (item.imageUrl) {
-                        setResultImage(item.imageUrl);
-                        setPersonImage(prev => prev || item.imageUrl);
-                        setResultJobId(item.jobId);
-                        setIsSaved(true);
-                        setViewMode('after');
-                      }
                       setHistory(null);
+                      navigate('/fitting-room?look=' + encodeURIComponent(item.jobId));
                     }}
                     style={{ textAlign: 'left', border: '1px solid var(--line)', borderRadius: '6px', overflow: 'hidden', background: '#fff', padding: 0, cursor: 'pointer' }}
                   >

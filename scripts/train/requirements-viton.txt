@@ -1,0 +1,4 @@
+# Install the root inference requirements first. These are training/evaluation extras.
+lpips==0.1.4
+scipy>=1.12,<2
+matplotlib>=3.9,<4

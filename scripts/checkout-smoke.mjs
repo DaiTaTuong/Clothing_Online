@@ -17,7 +17,7 @@ try {
   const page = await browser.newPage({viewport: {width: 1440, height: 1000}});
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(base + '/fitting-room');
-  await page.getByRole('heading', {name: 'Phòng Phối Đồ AI Thực Tế'}).waitFor();
+  await page.getByRole('heading', {name: 'Phòng thử đồ', exact: true}).waitFor();
   assert.equal(await page.getByRole('button', {name: 'Mua ngay cả bộ (Đi tới Tính tiền)', exact: true}).count(), 0);
 
   await page.goto(base + '/fitting-room?items=rose-knit,navy-blazer');
@@ -28,13 +28,18 @@ try {
   await page.getByRole('button', {name: 'Giỏ hàng (2)', exact: true}).waitFor();
   assert.ok(page.url().includes('/fitting-room'));
 
+  // Preserve a previously added item and apply the existing 5% multi-category discount.
+  const preexisting = await page.request.post(base + '/api/cart/items', {data: {productId: 'blue-jeans', size: 'M'}});
+  assert.equal(preexisting.status(), 200);
+
   await page.getByRole('button', {name: 'Mua ngay cả bộ (Đi tới Tính tiền)', exact: true}).click();
   await page.waitForURL('**/checkout');
   await page.getByRole('heading', {name: 'Tính tiền', exact: true}).waitFor();
-  await page.getByRole('button', {name: 'Giỏ hàng (4)', exact: true}).waitFor();
+  await page.getByRole('button', {name: 'Giỏ hàng (5)', exact: true}).waitFor();
   const cart = await (await page.request.get(base + '/api/cart')).json();
-  assert.equal(cart.items.length, 2);
-  assert.deepEqual(cart.items.map(i => [i.productId, i.size, i.quantity]), [['rose-knit', 'M', 2], ['navy-blazer', 'L', 2]]);
+  assert.equal(cart.items.length, 3);
+  assert.deepEqual(cart.items.map(i => [i.productId, i.size, i.quantity]), [['rose-knit', 'M', 2], ['navy-blazer', 'L', 2], ['blue-jeans', 'M', 1]]);
+  await page.getByText('Ưu đãi phối set (5%)', {exact: true}).waitFor();
   await page.screenshot({path: out + '/checkout-desktop.png', fullPage: true});
   await page.reload();
   await page.getByRole('heading', {name: 'Tính tiền', exact: true}).waitFor();
@@ -48,7 +53,8 @@ try {
   await page.getByRole('button', {name: 'Giỏ hàng (0)', exact: true}).waitFor();
   const orders = await (await page.request.get(base + '/api/orders')).json();
   assert.equal(orders.items.length, 1);
-  assert.equal(orders.items[0].total, cart.total);
+  assert.equal(orders.items[0].discount, Math.round(cart.total * 0.05));
+  assert.equal(orders.items[0].total, cart.total - Math.round(cart.total * 0.05));
 
   // A rejected item must not send the user to checkout.
   const failure = await browser.newPage();

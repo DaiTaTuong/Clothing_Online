@@ -157,13 +157,23 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(await store.get('SELECT * FROM states WHERE owner=?', 'g:expired-guest'), undefined);
   });
 
-  await t.test('Service 02 (Tuong): Catalog Pagination, Detail & Cart Stock Integrity', async () => {
+  await t.test('Service 02 (Tuong): Catalog Pagination, Search, Cart Stock & Checkout Orders', async () => {
     const client = createClient();
 
     const prodList = await client('/api/products?page=1&limit=8');
     assert.equal(prodList.status, 200);
     assert.equal(prodList.data.items.length, 8);
     assert.equal(prodList.data.total, 17);
+    assert.equal(prodList.data.limit, 8);
+    assert.equal(prodList.data.totalPages, 3);
+
+    const filtered = await client('/api/products?category=tops&limit=24');
+    assert.equal(filtered.status, 200);
+    assert.ok(filtered.data.items.every(item => item.category === 'tops'));
+
+    const searched = await client('/api/search', 'POST', { q: 'áo', category: 'tops' });
+    assert.equal(searched.status, 200);
+    assert.ok(Array.isArray(searched.data.results) && searched.data.results.length > 0);
 
     const detail = await client('/api/products/rose-knit');
     assert.equal(detail.status, 200);
@@ -171,6 +181,7 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
 
     const missing = await client('/api/products/khong-ton-tai');
     assert.equal(missing.status, 404);
+    assert.equal(missing.data.code, 'NOT_FOUND');
 
     const added = await client('/api/cart/items', 'POST', { productId: 'rose-knit', size: 'M', quantity: 1 });
     assert.equal(added.status, 200);
@@ -184,6 +195,48 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     const removed = await client('/api/cart/items', 'DELETE', { productId: 'rose-knit', size: 'M' });
     assert.equal(removed.status, 200);
     assert.equal(removed.data.count, 0);
+
+    // Checkout: empty cart -> 422 EMPTY_CART
+    const emptyOrder = await client('/api/orders', 'POST', {
+      shippingInfo: { fullName: 'Nguyễn Xuân Tường', phone: '0901234567', address: '123 Cầu Giấy, Hà Nội' },
+      paymentMethod: 'cod',
+    });
+    assert.equal(emptyOrder.status, 422);
+    assert.equal(emptyOrder.data.code, 'EMPTY_CART');
+
+    // Add 2 categories (top + bottom) to verify 5% combo set discount
+    await client('/api/cart/items', 'POST', { productId: 'rose-knit', size: 'M', quantity: 1 });
+    await client('/api/cart/items', 'POST', { productId: 'ivory-pants', size: 'M', quantity: 1 });
+
+    const badShip = await client('/api/orders', 'POST', {
+      shippingInfo: { fullName: 'Nguyễn Xuân Tường', phone: '123', address: '123 Cầu Giấy, Hà Nội' },
+      paymentMethod: 'cod',
+    });
+    assert.equal(badShip.status, 422);
+    assert.equal(badShip.data.code, 'INVALID_SHIPPING');
+
+    const badPay = await client('/api/orders', 'POST', {
+      shippingInfo: { fullName: 'Nguyễn Xuân Tường', phone: '0901234567', address: '123 Cầu Giấy, Hà Nội' },
+      paymentMethod: 'bitcoin',
+    });
+    assert.equal(badPay.status, 422);
+    assert.equal(badPay.data.code, 'INVALID_PAYMENT');
+
+    const created = await client('/api/orders', 'POST', {
+      shippingInfo: { fullName: 'Nguyễn Xuân Tường', phone: '0901234567', address: '123 Cầu Giấy, Hà Nội', note: 'Giao giờ hành chính' },
+      paymentMethod: 'momo',
+    });
+    assert.equal(created.status, 201);
+    assert.ok(created.headers.get('location')?.startsWith('/api/orders/'));
+    assert.equal(created.data.order.status, 'confirmed');
+    assert.ok(created.data.order.discount > 0);
+    assert.equal(created.data.order.total, created.data.order.subtotal - created.data.order.discount);
+    assert.equal(created.data.cart.count, 0);
+
+    const listed = await client('/api/orders');
+    assert.equal(listed.status, 200);
+    assert.equal(listed.data.total, 1);
+    assert.equal(listed.data.items[0].orderId, created.data.order.orderId);
   });
 
   await t.test('Service 03 (Tung): Stylist Outfit Conflict Resolution & Layering Order', async () => {
@@ -192,6 +245,10 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     const bad = await client('/api/stylist/validate-outfit', 'POST', { productIds: [] });
     assert.equal(bad.status, 422);
     assert.equal(bad.data.code, 'INVALID_OUTFIT');
+
+    const badType = await client('/api/stylist/validate-outfit', 'POST', { productIds: 'sage-tee' });
+    assert.equal(badType.status, 422);
+    assert.equal(badType.data.code, 'INVALID_OUTFIT');
 
     const unknownIds = await client('/api/stylist/validate-outfit', 'POST', { productIds: ['khong-ton-tai'] });
     assert.equal(unknownIds.status, 422);
@@ -252,93 +309,58 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     const missingConv = await client('/api/conversations/00000000-0000-4000-8000-000000000000');
     assert.equal(missingConv.status, 404);
     assert.equal(missingConv.data.code, 'NOT_FOUND');
+
+    // Concurrency guard (409 CHAT_BUSY) & Strategy fallback (Gemini error -> rules.mjs)
+    const prevGeminiKey = process.env.GEMINI_API_KEY;
+    const origFetch = globalThis.fetch;
+    let markGeminiStarted;
+    let releaseGemini;
+    const geminiStarted = new Promise(resolve => { markGeminiStarted = resolve; });
+    const geminiGate = new Promise(resolve => { releaseGemini = resolve; });
+    process.env.GEMINI_API_KEY = 'test-key';
+    globalThis.fetch = async (url, init) => {
+      if (String(url).includes('generativelanguage.googleapis.com')) {
+        markGeminiStarted();
+        await geminiGate;
+        return new Response(JSON.stringify({ error: 'simulated outage' }), {
+          status: 500,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return origFetch(url, init);
+    };
+    try {
+      const pendingChat = client('/api/chat', 'POST', { message: 'Phối set đi làm dưới 1,2 triệu' });
+      await geminiStarted;
+      const busyChat = await client('/api/chat', 'POST', { message: 'Hỏi tiếp lúc đang xử lý' });
+      assert.equal(busyChat.status, 409);
+      assert.equal(busyChat.data.code, 'CHAT_BUSY');
+      releaseGemini();
+      const fallbackRes = await pendingChat;
+      assert.equal(fallbackRes.status, 200);
+      assert.ok(fallbackRes.data.messages.at(-1).cards.length >= 2);
+    } finally {
+      globalThis.fetch = origFetch;
+      if (prevGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGeminiKey;
+    }
   });
 
-  await t.test('Service 04 & 05 (Thanh + Tri): AI 2-Stage Pipeline (Full/Half/Portrait), Cache Hit & Saved History', async () => {
+  await t.test('Service 04 & 05: VITON-HD status and validation without an AI service', async () => {
     const client = createClient();
-
-    // Extreme panorama / tiny image should be rejected by Step 1
-    const panorama = await sharp({ create: { width: 800, height: 220, channels: 3, background: '#cccccc' } }).png().toBuffer();
-    const badStep1 = await client('/api/ai/validate-and-matting', 'POST', {
-      image: 'data:image/png;base64,' + panorama.toString('base64'),
-    });
-    assert.equal(badStep1.status, 400);
-
-    // Square / webcam half-body or upper-portrait photo should be ACCEPTED and classified properly
-    const webcamPortrait = await sharp({ create: { width: 640, height: 480, channels: 3, background: '#e0e0e0' } }).png().toBuffer();
-    const step1Portrait = await client('/api/ai/validate-and-matting', 'POST', {
-      image: 'data:image/png;base64,' + webcamPortrait.toString('base64'),
-    });
-    assert.equal(step1Portrait.status, 200);
-    assert.equal(step1Portrait.data.success, true);
-    assert.equal(step1Portrait.data.framing, 'portrait_upper');
-    assert.deepEqual(step1Portrait.data.supportedSlots, ['top', 'outer']);
-    assert.equal(step1Portrait.data.keepBackground, false);
-
-    const step1KeepBg = await client('/api/ai/validate-and-matting', 'POST', {
-      image: 'data:image/png;base64,' + webcamPortrait.toString('base64'),
-      keepBackground: true,
-    });
-    assert.equal(step1KeepBg.status, 200);
-    assert.equal(step1KeepBg.data.keepBackground, true);
-    assert.equal(step1KeepBg.data.engine, 'gateway-sharp-keep-bg');
-
-    // Portrait upper try-on with top + bottom should composite top and warn about bottom
-    const upperTryOn = await client('/api/ai/try-on', 'POST', {
-      personImage: step1Portrait.data.image,
-      framing: 'portrait_upper',
-      items: [
-        { id: 'rose-knit', layer_level: 1, slot: 'top' },
-        { id: 'blue-jeans', layer_level: 1, slot: 'bottom' },
-      ],
-    });
-    assert.equal(upperTryOn.status, 200);
-    assert.equal(upperTryOn.data.framing, 'portrait_upper');
-    assert.ok(upperTryOn.data.warnings.some(w => w.includes('bỏ qua')));
-    assert.ok(upperTryOn.data.warnings.some(w => w.includes('2D')));
-
-    // Full-body vertical image should pass Step 1 and pad to 768x1024
-    const portrait = await sharp({ create: { width: 480, height: 720, channels: 3, background: '#dcdcdc' } }).png().toBuffer();
-    const step1 = await client('/api/ai/validate-and-matting', 'POST', {
-      image: 'data:image/png;base64,' + portrait.toString('base64'),
-    });
-    assert.equal(step1.status, 200);
-    assert.equal(step1.data.success, true);
-    assert.equal(step1.data.framing, 'full_body');
-
-    const outMeta = await sharp(Buffer.from(step1.data.image.split(',')[1], 'base64')).metadata();
-    assert.deepEqual([outMeta.width, outMeta.height], [768, 1024]);
-
-    // Step 2: multi-layer try-on + cache hit + save to history
-    const tryOnPayload = {
-      personImage: step1.data.image,
-      framing: 'full_body',
-      items: [
-        { id: 'navy-blazer', layer_level: 2, slot: 'outer' },
-        { id: 'rose-knit', layer_level: 1, slot: 'top' },
-        { id: 'blue-jeans', layer_level: 1, slot: 'bottom' },
-      ],
-    };
-    const first = await client('/api/ai/try-on', 'POST', tryOnPayload);
-    assert.equal(first.status, 200);
-    assert.equal(first.data.success, true);
-    assert.equal(first.data.cached, false);
-    assert.ok(first.data.jobId);
-    assert.ok(first.data.imageUrl);
-
-    const second = await client('/api/ai/try-on', 'POST', tryOnPayload);
-    assert.equal(second.status, 200);
-    assert.equal(second.data.cached, true);
-    assert.equal(second.data.jobId, first.data.jobId);
-    assert.equal(second.data.image, first.data.image, 'Cached image base64 must be valid and identical to first try-on');
-
-    const saved = await client(`/api/try-ons/${first.data.jobId}`, 'PATCH', {});
-    assert.equal(saved.status, 200);
-    assert.equal(saved.data.saved, true);
-
-    const hist = await client('/api/try-ons');
-    assert.equal(hist.status, 200);
-    assert.equal(hist.data.items.length, 1);
-    assert.equal(hist.data.items[0].jobId, first.data.jobId);
+    const status = await client('/api/ai/status');
+    assert.equal(status.status, 200);
+    assert.equal(status.data.engine, 'viton-hd');
+    assert.equal(status.data.ready, false);
+    const invalid = await client('/api/ai/validate-and-matting', 'POST', { image: 'broken' });
+    assert.equal(invalid.status, 400);
+    const png = await sharp({ create: { width: 480, height: 720, channels: 3, background: '#dcdcdc' } }).png().toBuffer();
+    const image = 'data:image/png;base64,' + png.toString('base64');
+    const missing = await client('/api/ai/validate-and-matting', 'POST', { image });
+    assert.equal(missing.status, 503);
+    const unsupported = await client('/api/ai/try-on', 'POST', { personImage: image, items: [{ id: 'blue-jeans' }] });
+    assert.equal(unsupported.status, 422);
+    const unavailable = await client('/api/ai/try-on', 'POST', { personImage: image, items: [{ id: 'rose-knit' }] });
+    assert.equal(unavailable.status, 503);
   });
 });

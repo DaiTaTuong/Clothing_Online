@@ -17,6 +17,7 @@ test-results/
 
 # Python & Virtual Environments
 .venv/
+.venv-ai/
 venv/
 env/
 ENV/
@@ -24,6 +25,12 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
+*.pth
+*.pkl
+*.ckpt
+*.onnx
+*.caffemodel
+*.safetensors
 .Python
 .pytest_cache/
 .mypy_cache/

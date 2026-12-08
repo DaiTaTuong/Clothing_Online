@@ -5,7 +5,7 @@ import {api} from '../../app/api.js';
 import {Empty, Link} from '../../components/ui/index.jsx';
 
 export function Checkout({session, onSession, navigate, tryOnJobId}) {
-  const [shippingInfo, setShippingInfo] = useState({name: session?.user?.name || '', phone: '', address: ''});
+  const [shippingInfo, setShippingInfo] = useState({fullName: session?.user?.name || '', phone: '', address: ''});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [order, setOrder] = useState(null);
@@ -39,7 +39,7 @@ export function Checkout({session, onSession, navigate, tryOnJobId}) {
       <Check size={32}/><h1>Đặt hàng thành công</h1>
       <p>Mã đơn hàng: <strong>{order.orderId}</strong></p>
       <p>Thanh toán khi nhận hàng: <strong>{money(order.total)}</strong></p>
-      <p>Giao đến {order.shippingInfo.name} · {order.shippingInfo.phone}</p>
+      <p>Giao đến {order.shippingInfo.fullName} · {order.shippingInfo.phone}</p>
       <p>{order.shippingInfo.address}</p>
       <Link className="btn btn-primary" to="/" navigate={navigate}>Tiếp tục mua sắm <ArrowRight size={16}/></Link>
     </section>
@@ -49,6 +49,9 @@ export function Checkout({session, onSession, navigate, tryOnJobId}) {
   if (!cart?.items.length) return <main className="shell checkout-page">
     <Empty title="Giỏ hàng đang trống"><Link className="btn btn-primary" to="/" navigate={navigate}>Chọn sản phẩm</Link></Empty>
   </main>;
+  const categories = new Set(cart.items.map(item => item.product.category));
+  const discount = categories.size >= 2 ? Math.round(cart.total * 0.05) : 0;
+  const total = cart.total - discount;
 
   return <main className="shell checkout-page">
     <div className="page-head"><span className="eyebrow">FORME° CHECKOUT</span><h1>Tính tiền</h1><p>Kiểm tra giỏ hàng và thông tin nhận hàng trước khi đặt.</p></div>
@@ -56,9 +59,9 @@ export function Checkout({session, onSession, navigate, tryOnJobId}) {
       <form className="checkout-panel form-stack" onSubmit={submit}>
         <h2>Thông tin giao hàng</h2>
         <fieldset className="checkout-fields" disabled={busy}>
-          <label>Họ và tên<input autoComplete="name" required maxLength={100} value={shippingInfo.name} onChange={e=>setShippingInfo(s=>({...s,name:e.target.value}))}/></label>
+          <label>Họ và tên<input autoComplete="name" required minLength={2} maxLength={80} value={shippingInfo.fullName} onChange={e=>setShippingInfo(s=>({...s,fullName:e.target.value}))}/></label>
           <label>Số điện thoại<input type="tel" autoComplete="tel" required minLength={9} maxLength={20} value={shippingInfo.phone} onChange={e=>setShippingInfo(s=>({...s,phone:e.target.value}))}/></label>
-          <label>Địa chỉ nhận hàng<input autoComplete="street-address" required minLength={5} maxLength={300} value={shippingInfo.address} onChange={e=>setShippingInfo(s=>({...s,address:e.target.value}))}/></label>
+          <label>Địa chỉ nhận hàng<input autoComplete="street-address" required minLength={5} maxLength={240} value={shippingInfo.address} onChange={e=>setShippingInfo(s=>({...s,address:e.target.value}))}/></label>
         </fieldset>
         <div><h2>Phương thức thanh toán</h2><p className="muted">Thanh toán khi nhận hàng (COD)</p></div>
         {error && <p className="error" role="alert">{error}</p>}
@@ -74,7 +77,9 @@ export function Checkout({session, onSession, navigate, tryOnJobId}) {
           <img src={item.product.image} alt={item.product.name}/>
           <div><strong>{item.product.name}</strong><small>Size {item.size} · Số lượng {item.quantity}</small><strong>{money(item.subtotal)}</strong></div>
         </article>)}</div>
-        <div className="cart-total"><span>Tổng cộng</span><strong>{money(cart.total)}</strong></div>
+        <div className="cart-total"><span>Tạm tính</span><strong>{money(cart.total)}</strong></div>
+        {discount>0 && <div className="cart-total"><span>Ưu đãi phối set (5%)</span><strong>-{money(discount)}</strong></div>}
+        <div className="cart-total"><span>Tổng cộng</span><strong>{money(total)}</strong></div>
         <Link className="text-button" to="/fitting-room" navigate={navigate}>Quay lại phòng thử đồ</Link>
       </section>
     </div>

@@ -1,4 +1,5 @@
-// Real HTTP smoke demo. Start the Python service before running this command.
+// Historical CPU/2D smoke demo for commit e556be3, before the async VITON merge.
+// Current VITON jobs use scripts/browser-viton-smoke.mjs; this preserves the old evidence recipe.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';

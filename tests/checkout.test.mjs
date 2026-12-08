@@ -23,14 +23,14 @@ test('checkout validates the cart, uses server prices, persists an owner-scoped 
     };
   }
   const buyer = client(), other = client();
-  const payload = {shippingInfo: {name: ' Nguyễn Văn An ', phone: '0901234567', address: '12 Nguyễn Trãi, TP.HCM'}, paymentMethod: 'cod'};
+  const payload = {shippingInfo: {fullName: ' Nguyễn Văn An ', phone: '0901234567', address: '12 Nguyễn Trãi, TP.HCM'}, paymentMethod: 'cod'};
   assert.equal((await buyer('/orders', 'POST', payload, 422)).code, 'EMPTY_CART');
   const spec = await buyer('/openapi.json');
   assert.ok(spec.paths['/api/orders'].post && spec.paths['/api/orders'].get);
   await buyer('/cart/items', 'POST', {productId: 'rose-knit', size: 'M'});
   const cart = await buyer('/cart/items', 'POST', {productId: 'navy-blazer', size: 'M'});
   assert.equal((await buyer('/orders', 'POST', {...payload, shippingInfo: {...payload.shippingInfo, phone: 'bad'}}, 422)).code, 'INVALID_SHIPPING');
-  await buyer('/orders', 'POST', {...payload, paymentMethod: 'card'}, 422);
+  await buyer('/orders', 'POST', {...payload, paymentMethod: 'bitcoin'}, 422);
   assert.equal((await buyer('/cart')).count, 2);
 
   const foreignOwner = 'g:foreign';
@@ -44,18 +44,17 @@ test('checkout validates the cart, uses server prices, persists an owner-scoped 
   const owner = (await store.all('SELECT owner FROM states')).find(row => row.owner !== foreignOwner).owner;
   const current = await store.state(owner);
   await store.put(owner, {...current, cart: [{productId: 'rose-knit', size: 'M', quantity: 999}]});
-  assert.equal((await buyer('/orders', 'POST', payload, 422)).code, 'INVALID_CART');
+  assert.equal((await buyer('/orders', 'POST', payload, 422)).code, 'INVALID_ORDER');
   await store.put(owner, current);
   await store.run('UPDATE jobs SET owner=? WHERE id=?', owner, jobId);
 
   const {order, cart: emptied} = await buyer('/orders', 'POST', {
     ...payload, tryOnJobId: jobId, total: 1, discount: 9999999,
-    items: [{productId: 'rose-knit', size: 'M', quantity: 1, price: 1}],
   }, 201);
   assert.equal(order.total, cart.total);
   assert.equal(order.discount, 0);
   assert.equal(order.items.length, 2);
-  assert.equal(order.shippingInfo.name, 'Nguyễn Văn An');
+  assert.equal(order.shippingInfo.fullName, 'Nguyễn Văn An');
   assert.equal(order.tryOnJobId, jobId);
   assert.equal(order.status, 'confirmed');
   assert.equal(emptied.count, 0);
