@@ -54,6 +54,19 @@ class PseudoDensePoseTests(unittest.TestCase):
         self.assertEqual(parts[300, 225], 0)     # hair below the neck is not body
         self.assertEqual(parts[900, 100], 0)
 
+    def test_head_keeps_the_skull_and_fills_a_bare_neck(self):
+        parse, keypoints = front_person()
+        draw = ImageDraw.Draw(parse)
+        draw.ellipse((320, 36, 448, 90), fill=2)                       # hair on top of the head
+        draw.rectangle((250, 110, 300, 225), fill=2)                   # long hair beside the face
+        draw.ellipse((330, 60, 438, 200), fill=13)
+        parts = densepose.part_index(parse, keypoints)
+        self.assertIn(parts[45, 384], (densepose.HEAD_RIGHT, densepose.HEAD_LEFT))
+        self.assertEqual(parts[150, 265], 0)     # loose hair outside the skull is not body
+        # The LIP parser leaves bare neck skin as background; DensePose draws it.
+        self.assertIn(parts[205, 384], (densepose.HEAD_RIGHT, densepose.HEAD_LEFT))
+        self.assertEqual(parts[226, 384], densepose.TORSO)
+
     def test_render_uses_detectron2_parula_colours(self):
         parse, keypoints = front_person()
         image = densepose.render(parse, keypoints)

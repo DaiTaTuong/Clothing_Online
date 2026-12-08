@@ -44,13 +44,13 @@ Thay generator mới (ví dụ `hr-viton-gen-3`): chép `gen_model_final.pth` m�
 
 ## DensePose xấp xỉ
 
-HR-VITON cần ảnh DensePose (detectron2, tô màu parula theo chỉ số 24 phần cơ thể). Service không có DensePose nên `ai-service/hrviton/densepose.py` vẽ lại ảnh này từ parse LIP20 và khớp BODY_25 mà bước chuẩn bị ảnh VITON-HD đã có: mỗi điểm trên người lấy phần của xương gần nhất (vai–khuỷu, khuỷu–cổ tay, …), đầu chia trái/phải theo trục cổ–mũi.
+HR-VITON cần ảnh DensePose (detectron2, tô màu parula theo chỉ số 24 phần cơ thể). Service không có DensePose nên `ai-service/hrviton/densepose.py` vẽ lại ảnh này từ parse LIP20 và khớp BODY_25 mà bước chuẩn bị ảnh VITON-HD đã có: mỗi điểm trên người lấy phần của xương gần nhất (vai–khuỷu, khuỷu–cổ tay, …), đầu chia trái/phải theo trục cổ–mũi. Đầu chỉ lấy hình elip quanh mặt và đỉnh đầu (DensePose không vẽ phần tóc dài xõa hai bên). Parser LIP gán phần da cổ là nền, nên dải từ cằm tới khớp cổ được tô lại là thân người: nửa trên là đầu, nửa dưới là thân.
 
 So với DensePose thật trên hai ảnh test Zalando (paired, cùng checkpoint gen-2):
 
 | Ảnh | SSIM với DensePose thật | SSIM với DensePose xấp xỉ |
 | --- | ---: | ---: |
-| `00006_00` | 0.934 | 0.915 |
-| `00008_00` | 0.787 | 0.773 |
+| `00006_00` | 0.934 | 0.917 |
+| `00008_00` | 0.787 | 0.777 |
 
 Hai ảnh là kiểm tra nhanh, chưa phải đánh giá trên toàn bộ tập test. Mặt trước và mặt sau của tay/chân không được tách; tay áo dài che tay vẫn được gán theo xương tay.

@@ -70,7 +70,7 @@ npm.cmd test
 # Kiểm tra build production frontend
 npm.cmd run build
 
-# Chạy unit tests cho AI Python Microservice (23 test cases)
+# Chạy unit tests cho AI Python Microservice (24 test cases)
 $env:VTON_ENGINE='viton-hd'; .venv\Scripts\python.exe -m unittest discover -s ai-service -p "test_*.py" -q
 ```
 

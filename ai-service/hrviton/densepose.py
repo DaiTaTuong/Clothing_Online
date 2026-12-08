@@ -14,6 +14,7 @@ HEAD_LABELS = (1, 2, 4, 13)            # hat, hair, sunglasses, face
 ARM_LABELS = (3, 14, 15)               # glove, left arm, right arm
 LEG_LABELS = (8, 16, 17, 18, 19)       # socks, legs, shoes
 TORSO = 2
+SKULL_WIDTH = .6                       # skull half-width as a share of the face width
 HEAD_RIGHT, HEAD_LEFT = 23, 24
 # DensePose index, BODY_25 joint a, joint b. "Right" is the person's right (BODY_25 2/3/4, 9/10/11).
 ARM_BONES = ((16, 2, 3), (22, 3, 4), (15, 5, 6), (21, 6, 7))
@@ -36,6 +37,39 @@ def _segment_distance(xs, ys, a, b):
     length = float(ab @ ab)
     t = np.zeros_like(xs) if length < 1e-6 else np.clip(((xs - a[0]) * ab[0] + (ys - a[1]) * ab[1]) / length, 0, 1)
     return np.hypot(xs - (a[0] + t * ab[0]), ys - (a[1] + t * ab[1]))
+
+
+def _neck_gap(labels, points, seen, ys, xs):
+    """Background pixels between the chin and the neck joint, within a neck-wide band."""
+    face = labels == 13
+    if not face.any() or not seen(1):
+        return np.zeros(labels.shape, bool)
+    face_ys, face_xs = np.nonzero(face)
+    chin = face_ys.max()
+    if chin >= points[1, 1]:
+        return np.zeros(labels.shape, bool)
+    chin_x = face_xs[face_ys >= chin - 5].mean()
+    face_width = face_xs.max() - face_xs.min()
+    # The band runs from the chin centre to the neck joint, so a tilted head stays covered.
+    t = np.clip((ys - chin) / max(points[1, 1] - chin, 1), 0, 1)
+    centre = chin_x + t * (points[1, 0] - chin_x)
+    # The neck widens into the trapezius towards the shoulder line.
+    half_width = face_width * (.3 + .25 * t ** 2)
+    return (labels == 0) & (ys >= chin - 2) & (ys <= points[1, 1]) & (np.abs(xs - centre) <= half_width)
+
+
+def _skull(labels, ys, xs):
+    """Ellipse over the face and the top of the head; DensePose leaves the volume of long hair out."""
+    face = labels == 13
+    if not face.any():
+        return None
+    face_ys, face_xs = np.nonzero(face)
+    width = max(face_xs.max() - face_xs.min(), 1)
+    centre_x, chin = face_xs.mean(), face_ys.max()
+    above = np.isin(labels, HEAD_LABELS) & (np.abs(xs - centre_x) <= width / 2)
+    top = ys[above].min()
+    half_height = max((chin - top) / 2, 1) + 2
+    return ((xs - centre_x) / (SKULL_WIDTH * width)) ** 2 + ((ys - (top + chin) / 2) / half_height) ** 2 <= 1
 
 
 def part_index(parsing, keypoints):
@@ -86,16 +120,22 @@ def part_index(parsing, keypoints):
     head = np.isin(labels, HEAD_LABELS)
     shoulders = [points[index, 1] for index in (2, 5) if seen(index)]
     if shoulders:
-        # The Zalando parse labels the neck 10 (a LIP jumpsuit elsewhere). DensePose draws its upper
-        # half with the head and its lower half with the torso.
-        neck = (labels == 10) & (ys < max(shoulders))
+        # The Zalando parse labels the neck 10 (a LIP jumpsuit elsewhere); the LIP parser leaves bare
+        # neck skin as background. DensePose draws the neck as body: upper half head, lower half torso.
+        neck = ((labels == 10) & (ys < max(shoulders))) | _neck_gap(labels, points, seen, ys, xs)
         if neck.any():
+            body |= neck
             head |= neck & (ys < (ys[neck].min() + ys[neck].max()) / 2)
     if seen(1):
         # DensePose covers the skull, not long hair falling over the shoulders.
         hair_below = (labels == 2) & (ys > points[1, 1])
         head &= ~hair_below
         body &= ~hair_below
+    skull = _skull(labels, ys, xs)
+    if skull is not None:
+        loose_hair = (labels == 2) & ~skull
+        head &= ~loose_hair
+        body &= ~loose_hair
     arms = np.isin(labels, ARM_LABELS)
     legs = np.isin(labels, LEG_LABELS)
     arms &= body
