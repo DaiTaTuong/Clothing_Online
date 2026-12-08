@@ -4,10 +4,12 @@ import { byId } from '../../../../data/catalog.mjs';
 import { mannequin } from '../../../../shared/contracts/mannequin.mjs';
 import { sampleProfile } from '../../../../shared/contracts/index.mjs';
 import { day, digest, fail, now, uuid } from '../../platform/store.mjs';
-import { providerSettings, swapFace, virtualTryOn } from './providers.mjs';
 
 export async function createJobs(store) {
   const { get, all, run } = store;
+  let aiTail = Promise.resolve();
+  let pendingCount = 0;
+  const registrations = new Map();
   await run("UPDATE jobs SET status='failed' WHERE status IN ('queued','processing')");
   const readMedia = (owner, id) => get('SELECT * FROM media WHERE id=? AND owner=? AND expires>?', id, owner, now());
   const insert = async (owner, kind, data) => {
@@ -67,6 +69,12 @@ export async function createJobs(store) {
       saved: Boolean(p.saved),
       createdAt: new Date(Number(row.created)).toISOString(),
       imageUrl: p.imageId ? '/api/media/' + p.imageId : null,
+      sourceImageUrl: p.sourceImageId ? '/api/media/' + p.sourceImageId : null,
+      engine: p.engine || null,
+      modelVersion: p.modelVersion || null,
+      framing: p.framing || null,
+      warnings: p.warnings || [],
+      errorCode: p.errorCode || null,
       error: row.status === 'failed' ? p.error || 'Tác vụ đã gián đoạn. Hãy thử lại.' : null,
     };
   }
@@ -75,27 +83,24 @@ export async function createJobs(store) {
     const state = await store.state(owner);
     if (body.profileVersion !== state.profileVersion) throw fail(409, 'STALE_PROFILE', 'Hồ sơ đã thay đổi. Hãy tải lại phiên.');
     const profile = state.profile || sampleProfile;
-    const face = state.faceId ? await readMedia(owner, state.faceId) : null;
-    const settings = providerSettings();
     const product = type === 'try-on' ? byId.get(body.productId) : null;
     if (type === 'try-on' && !product) throw fail(404, 'NOT_FOUND', 'Sản phẩm không tồn tại.');
     const mode = type === 'avatar' ? (body.useFace === true ? 'face' : '2d') : (body.mode === 'ai' ? 'ai' : '2d');
-    if (mode === 'face' && (!settings.faceSwap || !face || body.consent !== true)) throw fail(422, 'FACE_UNAVAILABLE', 'Cá nhân hóa ảnh cần ảnh hợp lệ, cấu hình dịch vụ và sự đồng ý.');
-    if (mode === 'ai' && (!settings.aiCategories.includes(product.category) || body.consent !== true)) throw fail(422, 'AI_UNAVAILABLE', 'AI chưa được bật cho món này hoặc chưa có sự đồng ý.');
+    if (mode !== '2d') throw fail(422, 'PHOTO_REQUIRED', 'Hãy tải ảnh người thật trong phòng thử đồ để dùng VITON-HD.');
     let source;
     if (type === 'try-on' && body.avatarId) {
       const avatar = await job(owner, body.avatarId);
       const p = avatar ? JSON.parse(avatar.payload) : null;
       if (!avatar || avatar.type !== 'avatar' || avatar.status !== 'completed' || p.profileVersion !== state.profileVersion || !(source = await readMedia(owner, p.imageId))) throw fail(409, 'STALE_AVATAR', 'Hãy cập nhật lại phôi vóc dáng.');
     }
-    const faceId = mode === 'face' || (mode === 'ai' && source && JSON.parse((await job(owner, body.avatarId)).payload).mode === 'face') ? face?.id : null;
+    const faceId = null;
     const outfitData = body.outfit ? {
       top: byId.get(body.outfit.topId) || null,
       bottom: byId.get(body.outfit.bottomId) || null,
       dress: byId.get(body.outfit.dressId) || null,
     } : null;
     const fullOutfit = outfitData?.top || outfitData?.bottom || outfitData?.dress ? outfitData : product;
-    const key = digest(JSON.stringify(['forme-v1', type, state.profileVersion, faceId, faceId ? face.hash : null, source?.hash, product?.id, body.outfit?.topId, body.outfit?.bottomId, body.outfit?.dressId, product?.imageVersion, mode]));
+    const key = digest(JSON.stringify(['forme-2d-v2', type, state.profileVersion, source?.hash, product?.id, body.outfit?.topId, body.outfit?.bottomId, body.outfit?.dressId, product?.imageVersion, mode]));
     const recent = await all('SELECT * FROM jobs WHERE owner=? AND type=? AND cache_key=? AND expires>? ORDER BY created DESC', owner, type, key, now());
     let cached = null;
     for (const r of recent) {
@@ -108,14 +113,6 @@ export async function createJobs(store) {
     const p = { stage: 'queued', profileVersion: state.profileVersion, productId: product?.id, mode, faceId };
     const id = uuid();
     await store.txn(async () => {
-      if (mode !== '2d') {
-        const limit = Number(process.env.AI_DAILY_LIMIT ?? 99999);
-        if (limit > 0) {
-          const date = new Date().toISOString().slice(0, 10);
-          if (((await get('SELECT count FROM usage WHERE date=?', date))?.count || 0) >= limit) throw fail(429, 'AI_QUOTA', 'Đã hết lượt xử lý ảnh AI hôm nay.');
-          await run('INSERT INTO usage VALUES (?,1) ON CONFLICT(date) DO UPDATE SET count=usage.count+1', date);
-        }
-      }
       await run('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?)', id, owner, type, key, 'queued', JSON.stringify(p), now(), now() + day);
     });
     const update = (status, stage, fields = {}) => {
@@ -126,17 +123,17 @@ export async function createJobs(store) {
       try {
         await delay(150);
         if (!(await job(owner, id))) return;
-        await update('processing', mode === 'face' ? 'sync-face' : type === 'try-on' ? 'fit' : 'render');
+        await update('processing', type === 'try-on' ? 'fit' : 'render');
         const render = (outfitParam = null) => sharp(Buffer.from(mannequin(profile, outfitParam || fullOutfit))).png().toBuffer();
-        const bytes = mode === 'face' ? await swapFace(await render(), face.data) : mode === 'ai' ? await virtualTryOn(source?.data || await render(), product, fullOutfit) : await render(fullOutfit);
-        await delay(mode === '2d' ? 320 : 0);
+        const bytes = await render(fullOutfit);
+        await delay(320);
         if (!(await job(owner, id))) return;
         await store.txn(async () => {
           const img = await insert(owner, type, bytes);
           await update('completed', 'ready', { imageId: img.id });
         });
       } catch (err) {
-        await update('failed', 'failed', { error: mode === '2d' ? 'Không tạo được ảnh. Hãy thử lại.' : err.message || 'Dịch vụ ảnh chưa tạo được kết quả. Bạn có thể thử lại hoặc chọn xem 2D.' });
+        await update('failed', 'failed', { error: 'Không tạo được ảnh minh họa. Hãy thử lại.' });
       }
     })();
     return view(await job(owner, id));
@@ -149,40 +146,75 @@ export async function createJobs(store) {
     await store.txn(async () => {
       await run('UPDATE jobs SET payload=?,expires=? WHERE id=?', JSON.stringify(p), expires, id);
       await run('UPDATE media SET expires=? WHERE id=? AND owner=?', expires, p.imageId, owner);
+      if (p.sourceImageId) await run('UPDATE media SET expires=? WHERE id=? AND owner=?', expires, p.sourceImageId, owner);
     });
     return view(await job(owner, id));
   }
-  async function findAiCache(owner, cacheKey) {
-    const rows = await all("SELECT * FROM jobs WHERE owner=? AND type='try-on' AND cache_key=? AND status='completed' AND expires>? ORDER BY created DESC LIMIT 1", owner, cacheKey, now());
-    const row = rows[0];
-    if (!row) return null;
-    const p = JSON.parse(row.payload);
-    const media = p.imageId ? await readMedia(owner, p.imageId) : null;
-    if (!media) return null;
-    return { job: view(row), media, engine: p.engine || 'cache', framing: p.framing, warnings: p.warnings || [] };
-  }
-  async function recordAiTryOn(owner, cacheKey, items, pngBuffer, engine = 'local-2d', metadata = {}) {
-    const id = uuid();
-    const productIds = items.map(i => i.id).filter(Boolean);
-    const state = await store.state(owner);
-    return store.txn(async () => {
-      const media = await insert(owner, 'try-on', pngBuffer);
-      const p = {
-        stage: 'ready',
-        profileVersion: state.profileVersion,
-        productId: productIds[0] || null,
-        productIds,
-        mode: 'ai',
-        faceId: null,
-        imageId: media.id,
-        engine,
-        framing: metadata.framing,
-        warnings: metadata.warnings || [],
-        saved: false,
-      };
-      await run('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?)', id, owner, 'try-on', cacheKey, 'completed', JSON.stringify(p), now(), now() + day);
-      return { job: view(await job(owner, id)), media };
-    });
+  async function queueAiTryOn(owner, cacheKey, product, source, modelVersion, render, options = {}) {
+    const registrationKey = owner + ':' + cacheKey;
+    if (registrations.has(registrationKey)) return registrations.get(registrationKey);
+    const registration = (async () => {
+      if (!options.forceRefresh) {
+        const rows = await all("SELECT * FROM jobs WHERE owner=? AND type='try-on' AND cache_key=? AND expires>? ORDER BY created DESC", owner, cacheKey, now());
+        for (const row of rows) {
+          const metadata = JSON.parse(row.payload);
+          if (['queued', 'processing'].includes(row.status) || (row.status === 'completed' && await readMedia(owner, metadata.imageId))) {
+            return { ...view(row), cached: row.status === 'completed', reused: true };
+          }
+        }
+      }
+      const limit = Math.max(1, Math.min(100, Number(process.env.AI_MAX_QUEUE) || 16));
+      if (pendingCount >= limit) throw fail(429, 'AI_QUEUE_FULL', 'Hàng đợi thử đồ đang đầy. Vui lòng thử lại sau.');
+      // Reserve before the first await so concurrent owners cannot exceed the queue limit.
+      pendingCount++;
+      let id;
+      try {
+        id = uuid();
+        const state = await store.state(owner);
+        await store.txn(async () => {
+          const dailyLimit = Number(process.env.AI_DAILY_LIMIT ?? 99999);
+          if (dailyLimit > 0) {
+            const date = new Date().toISOString().slice(0, 10);
+            if (((await get('SELECT count FROM usage WHERE date=?', date))?.count || 0) >= dailyLimit) throw fail(429, 'AI_QUOTA', 'Đã hết lượt xử lý ảnh AI hôm nay.');
+            await run('INSERT INTO usage VALUES (?,1) ON CONFLICT(date) DO UPDATE SET count=usage.count+1', date);
+          }
+          const media = await insert(owner, 'try-on-source', source);
+          const p = { stage: 'queued', profileVersion: state.profileVersion, productId: product.id,
+            productIds: options.productIds || [product.id], mode: 'ai', engine: options.engine || 'viton-hd', modelVersion,
+            sourceImageId: media.id, framing: options.framing, warnings: [], saved: false };
+          await run('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?)', id, owner, 'try-on', cacheKey, 'queued', JSON.stringify(p), now(), now() + day);
+        });
+      } catch (error) {
+        pendingCount--;
+        throw error;
+      }
+      const initial = view(await job(owner, id));
+      aiTail = aiTail.then(async () => {
+        const row = await job(owner, id);
+        if (!row) return;
+        const p = JSON.parse(row.payload);
+        const update = async (status, fields) => {
+          Object.assign(p, fields);
+          await run('UPDATE jobs SET status=?,payload=? WHERE id=? AND owner=?', status, JSON.stringify(p), id, owner);
+        };
+        try {
+          await update('processing', { stage: 'inference' });
+          const result = await render();
+          if (!(await job(owner, id))) return;
+          await store.txn(async () => {
+            const image = await insert(owner, 'try-on', result.buffer);
+            await update('completed', { stage: 'ready', imageId: image.id, engine: result.engine,
+              modelVersion: result.modelVersion, framing: result.framing || p.framing, warnings: result.warnings || [] });
+          });
+        } catch (error) {
+          await update('failed', { stage: 'failed', error: error.message || 'VITON-HD chưa tạo được kết quả.', errorCode: error.code || 'VTON_FAILED' });
+        }
+      }).catch(error => console.error('VITON job storage error:', error.message)).finally(() => { pendingCount--; });
+      return { ...initial, cached: false, reused: false };
+    })();
+    registrations.set(registrationKey, registration);
+    try { return await registration; }
+    finally { if (registrations.get(registrationKey) === registration) registrations.delete(registrationKey); }
   }
   return {
     create,
@@ -193,8 +225,8 @@ export async function createJobs(store) {
     view,
     job,
     invalidateFace,
-    findAiCache,
-    recordAiTryOn,
+    queueAiTryOn,
+    drain: () => aiTail,
     history: async owner =>
       (await all("SELECT * FROM jobs WHERE owner=? AND type='try-on' AND status='completed' AND expires>? ORDER BY created DESC LIMIT 80", owner, now()))
         .filter(r => JSON.parse(r.payload).saved)

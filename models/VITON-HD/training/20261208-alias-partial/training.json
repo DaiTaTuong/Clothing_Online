@@ -1,0 +1,60 @@
+{
+  "technique": "supervised pretrained ALIAS partial fine-tuning",
+  "train_blocks": [
+    "up_3",
+    "up_4",
+    "conv_img"
+  ],
+  "optimizer": "AdamW",
+  "learning_rate": 1e-05,
+  "weight_decay": 0.0001,
+  "loss": "L1 + perceptual_weight * mean(VGG19 relu1_2, relu2_2, relu3_4, relu4_4 L1)",
+  "perceptual_weight": 0.1,
+  "perceptual_resolution": [
+    288,
+    384
+  ],
+  "image_resolution": [
+    768,
+    1024
+  ],
+  "batch_size": 1,
+  "gradient_accumulation": 4,
+  "precision": "CUDA fp16 autocast, fp32 parameters",
+  "seed": 42,
+  "epochs_requested": 3,
+  "max_optimizer_steps": 0,
+  "train_samples": 126,
+  "validation_samples": 15,
+  "test_samples": 16,
+  "cache_fingerprint": "9ae30e40d614da0ddf7e4a948c98e1b72395a8c7be9c02f8f70f99f7dcc86d11",
+  "trainable_parameters": 1469059,
+  "total_alias_parameters": 100498115,
+  "frozen_parameters_sha256_before": "b5d86044afa9cf411977e81c3fba3007981578696e8c57fd2862f65f4def4bb2",
+  "trainable_parameters_sha256_before": "a11d3f4951547c16e5e31e9f48af1dcea2f8880a1c0b6f2110041ce99c59a908",
+  "pretrained_alias_sha256": "c76a83d3d720558e3daf85b946c9215c6ac4f0609895a9079eb4fe4089546734",
+  "device": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "torch": "2.6.0+cu124",
+  "started_at": "2026-12-07T18:26:26.098053+00:00",
+  "checkpoint": "D:\\Tai_Lieu\\Service-Oriented Architecture\\Th\u1ef1c h\u00e0nh\\Clothing_Online\\.runtime\\viton-finetune\\alias_finetuned.pth",
+  "validation_before": {
+    "l1": 0.09178515560925007,
+    "perceptual": 0.3649803807338079,
+    "total": 0.12828319321076076
+  },
+  "best_epoch": 3,
+  "validation_best_finetuned": {
+    "l1": 0.08551627087096374,
+    "perceptual": 0.34739035268624624,
+    "total": 0.12025530636310577
+  },
+  "optimizer_steps": 96,
+  "epochs_completed": 3,
+  "elapsed_seconds": 1203.219000000001,
+  "peak_vram_mb": 5456.74853515625,
+  "frozen_parameters_sha256_after": "b5d86044afa9cf411977e81c3fba3007981578696e8c57fd2862f65f4def4bb2",
+  "trainable_parameters_sha256_after": "b9231a76bdde4e325a9563ae660446a42c069d30af105a1bdc9f5f2f38c9e7ed",
+  "checkpoint_sha256": "1d294339e9d6e0681cabdbce64dc5b69c6266f66d7fa5088b9272a6491cde1f8",
+  "finished_at": "2026-12-07T18:46:30.148606+00:00",
+  "status": "completed"
+}
