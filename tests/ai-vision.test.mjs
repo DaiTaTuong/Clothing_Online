@@ -154,6 +154,11 @@ test('Tuần 14 — Thành: AI Vision gateway contract and cache', async t => {
     const borrowed = await client()(tryon, { ...payload, framing: 'half_body', items: [{ id: 'sage-tee', garmentImage: '/images/garments/olive-dress.png' }] });
     assert.equal(borrowed.status, 400);
     assert.equal(borrowed.data.code, 'INVALID_TRYON');
+    for (const garmentImage of [123, { path: '/images/garments/sage-tee.png' }]) {
+      const malformed = await client()(tryon, { ...payload, framing: 'half_body', items: [{ id: 'sage-tee', garmentImage }] });
+      assert.equal(malformed.status, 400);
+      assert.equal(malformed.data.code, 'INVALID_TRYON');
+    }
     assert.equal(calls, before);
   });
   await t.test('cache retains service framing and fallback warnings', async () => {

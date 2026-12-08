@@ -33,7 +33,7 @@ function normalizeItems(items) {
     const fromCatalog = byId.get(raw.id) || null;
     // Sản phẩm có trong catalog: slot/loại/kiểu cắt lấy từ catalog, không tin client
     // (tránh khai đầm thành áo để vượt giới hạn khung nửa người).
-    const cut = fromCatalog ? fromCatalog.cut : (raw.cut || '');
+    const cut = fromCatalog ? (fromCatalog.cut || '') : (raw.cut || '');
     const category = fromCatalog ? fromCatalog.category : (raw.category || 'tops');
     const isOuter = fromCatalog ? cut === 'blazer' : (cut === 'blazer' || raw.layer_level === 2 || raw.slot === 'outer');
     const derivedSlot = isOuter ? 'outer' : (category === 'bottoms' ? 'bottom' : (category === 'dresses' ? 'dress' : 'top'));
@@ -42,12 +42,15 @@ function normalizeItems(items) {
     // Ảnh trang phục: với sản phẩm catalog chỉ nhận đúng ảnh của catalog hoặc ảnh người dùng tự tải lên (data URL);
     // không cho mượn đường dẫn ảnh của sản phẩm khác (vd. ảnh đầm dưới id áo).
     const clientImage = raw.garmentImage || raw.garment_image || null;
+    if (clientImage !== null && typeof clientImage !== 'string') {
+      throw fail(400, 'INVALID_TRYON', 'Ảnh trang phục phải là đường dẫn hoặc data URL.');
+    }
     if (fromCatalog && clientImage && !clientImage.startsWith('data:image/') && clientImage !== fromCatalog.garmentImage) {
       throw fail(400, 'INVALID_TRYON', `Ảnh trang phục không khớp sản phẩm ${fromCatalog.name}.`);
     }
     const entry = {
       id: raw.id || fromCatalog?.id || '',
-      name: raw.name || fromCatalog?.name || '',
+      name: fromCatalog?.name || raw.name || '',
       category,
       cut,
       slot,

@@ -52,8 +52,23 @@ def index_images(folder: Path):
     return found
 
 
+def person_key(stem: str) -> str:
+    """HR-VITON đặt tên ảnh sinh là <người>_<áo>; ở chế độ paired hai nửa trùng nhau (00001_00_00001_00 -> 00001_00)."""
+    n = (len(stem) - 1) // 2
+    if len(stem) % 2 == 1 and stem[n] == "_" and stem[:n] == stem[n + 1:]:
+        return stem[:n]
+    return stem
+
+
 def pair_images(pred_dir: Path, gt_dir: Path):
     pred, gt = index_images(pred_dir), index_images(gt_dir)
+    renamed = {}
+    for k, v in pred.items():
+        key = k if k in gt else person_key(k)
+        if key in renamed:
+            raise SystemExit(f"[!] Hai ảnh sinh cùng ứng với ảnh thật '{key}': {renamed[key].name}, {v.name}.")
+        renamed[key] = v
+    pred = renamed
     pairs = [(pred[k], gt[k]) for k in sorted(pred) if k in gt]
     if not pairs:
         raise SystemExit(f"[!] Không có ảnh nào trùng tên giữa {pred_dir} và {gt_dir}.")

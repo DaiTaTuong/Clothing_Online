@@ -23,7 +23,7 @@ Dùng `--keys` để chọn đường loss (ví dụ `--keys loss_G,loss_D`) và
 ## 2. SSIM / FID / CLIP Score
 
 1. Chạy mô hình trên tập test (VITON-HD / Dress Code hoặc `dataset/test`).
-2. Lưu ảnh sinh **trùng tên** với ảnh người thật tương ứng.
+2. Lưu ảnh sinh **trùng tên** với ảnh người thật tương ứng. Ảnh của `test_generator.py` (HR-VITON) chế độ `paired` tên `<người>_<người>.png` được tự nhận ra, không cần đổi tên.
 3. Chạy:
 
 ```bash
