@@ -39,6 +39,7 @@ Mở biểu tượng tài khoản và chọn **Vào bằng tài khoản quản t
 1. Tìm “áo sơ mi đi làm cho da ngăm dưới 500k”, hoặc mở Stylist và chọn một câu hỏi nhanh.
 2. Bấm **Thử ngay**, đổi số đo và tông da, rồi bấm **Cập nhật vóc dáng**. Chuyển giữa **Phôi 2D** và **Kết quả thử**. Có thể tải phôi PNG 768 × 1024 hoặc lưu lượt thử.
 3. Chọn size và thêm giỏ. Đăng ký hoặc đăng nhập để gộp giỏ và mở lại hồ sơ, hội thoại và các lượt thử đã lưu phù hợp.
+4. Trong Phòng thử đồ, chọn size từng món và bấm **Mua ngay cả bộ (Đi tới Tính tiền)** để thêm cả bộ rồi mở `/checkout`. Nút **Thêm cả bộ** vẫn giữ người dùng ở phòng thử đồ; giỏ hàng cũng có nút **Đi tới Tính tiền**. Checkout bao gồm toàn bộ giỏ hiện tại, kể cả món đã thêm trước đó. Nhập thông tin nhận hàng, bấm **Đặt hàng** để lưu đơn COD và xóa giỏ. Giá được tính tại server; catalog hiện là dữ liệu tĩnh, chưa trừ kho hoặc tích hợp thanh toán trực tuyến.
 
 ## Chỗ chỉnh sửa
 
@@ -63,6 +64,7 @@ Các adapter đã được viết theo tài liệu nhà cung cấp, chưa chạy
 npm.cmd test
 npm.cmd run build
 npm.cmd run test:browser
+npm.cmd run test:checkout
 ```
 
 Kiểm thử trình duyệt dùng Chrome đã cài, hoặc đặt `PLAYWRIGHT_CHANNEL=msedge` để dùng Edge. Ảnh kiểm thử được lưu trong `.runtime/qa/`.

@@ -1,0 +1,20 @@
+test_corrupt_input_400 (test_app.VisionTests.test_corrupt_input_400) ... ok
+test_cpu_tryon_and_warnings (test_app.VisionTests.test_cpu_tryon_and_warnings) ... ok
+test_health (test_app.VisionTests.test_health) ... ok
+test_missing_face_and_multiple_people (test_app.VisionTests.test_missing_face_and_multiple_people) ... ok
+test_preferred_framing_cannot_invent_full_body (test_app.VisionTests.test_preferred_framing_cannot_invent_full_body) ... ok
+test_small_blur_dark_400 (test_app.VisionTests.test_small_blur_dark_400) ... ok
+test_three_framings (test_app.VisionTests.test_three_framings) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.295s
+
+OK
+[*] AI Microservice chạy trên: CPU (CPU Only)
+[-] YOLOv8-Pose chưa cài đặt, dùng kiểm tra khuôn mặt OpenCV (AI_LOAD_MODELS=0 (kiểm thử CPU))
+[-] Rembg chưa cài đặt, dùng tách nền dự phòng OpenCV (Đã tắt mô hình tách nền; dùng OpenCV dự phòng)
+[+] Bước 2 (portrait_upper | pose-face-guided-2d) xong trong 0.03s
+[+] Bước 1 (portrait_upper | mock+opencv-fallback) xong trong 0.08s
+[+] Bước 1 (portrait_upper | yolov8-pose+opencv-fallback) xong trong 0.01s
+[+] Bước 1 (half_body | yolov8-pose+opencv-fallback) xong trong 0.01s
+[+] Bước 1 (full_body | yolov8-pose+opencv-fallback) xong trong 0.01s

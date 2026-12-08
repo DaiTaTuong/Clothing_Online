@@ -54,5 +54,55 @@ export async function handleCatalogCartRoutes(ctx) {
     return true;
   }
 
+  if (p === '/api/orders' && m === 'GET') {
+    json(res, { items: await store.listOrders(s.owner) });
+    return true;
+  }
+
+  if (p === '/api/orders' && m === 'POST') {
+    const d = await body(req);
+    const shippingInfo = Object.fromEntries(['name', 'phone', 'address'].map(key => [
+      key, typeof d.shippingInfo?.[key] === 'string' ? d.shippingInfo[key].trim() : '',
+    ]));
+    if (!shippingInfo.name || shippingInfo.name.length > 100 ||
+        !/^[+\d ()-]{9,20}$/.test(shippingInfo.phone) ||
+        shippingInfo.phone.replace(/\D/g, '').length < 9 ||
+        shippingInfo.address.length < 5 || shippingInfo.address.length > 300) {
+      throw fail(422, 'INVALID_SHIPPING', 'Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ nhận hàng hợp lệ.');
+    }
+    if (d.paymentMethod !== 'cod') {
+      throw fail(422, 'INVALID_PAYMENT', 'Vui lòng chọn thanh toán khi nhận hàng (COD).');
+    }
+    const current = await state();
+    if (!current.cart.length) throw fail(422, 'EMPTY_CART', 'Giỏ hàng đang trống. Vui lòng chọn sản phẩm trước.');
+    const items = current.cart.map(line => {
+      const product = byId.get(line.productId);
+      if (!product || !Object.hasOwn(product.stock, line.size) ||
+          !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > product.stock[line.size]) {
+        throw fail(422, 'INVALID_CART', 'Size hoặc số lượng không còn đủ trong kho. Vui lòng kiểm tra lại giỏ hàng.');
+      }
+      return {
+        productId: product.id, name: product.name, size: line.size,
+        quantity: line.quantity, price: product.price, subtotal: product.price * line.quantity,
+      };
+    });
+    const tryOnJobId = d.tryOnJobId ?? null;
+    if (tryOnJobId !== null) {
+      if (typeof tryOnJobId !== 'string' || !tryOnJobId || tryOnJobId.length > 100) {
+        throw fail(422, 'INVALID_TRY_ON', 'Kết quả thử đồ không hợp lệ.');
+      }
+      const job = await ctx.jobs.job(s.owner, tryOnJobId);
+      if (!job || job.type !== 'try-on' || job.status !== 'completed') {
+        throw fail(404, 'NOT_FOUND', 'Kết quả thử đồ không còn khả dụng. Vui lòng mở Tính tiền từ giỏ hàng.');
+      }
+    }
+    const subtotal = items.reduce((total, item) => total + item.subtotal, 0);
+    const { owner, ...order } = await store.createOrder(s.owner, {
+      items, shippingInfo, paymentMethod: 'cod', subtotal, discount: 0, total: subtotal, tryOnJobId,
+    });
+    json(res, { order, cart: cartInfo([]) }, 201);
+    return true;
+  }
+
   return false;
 }

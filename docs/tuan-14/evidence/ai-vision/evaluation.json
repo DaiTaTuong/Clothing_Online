@@ -1,0 +1,23 @@
+{
+  "loss": {
+    "status": "unavailable",
+    "reason": "No real training log supplied"
+  },
+  "ssim": {
+    "status": "unavailable",
+    "reason": "No paired target images supplied"
+  },
+  "clip": {
+    "status": "unavailable",
+    "reason": "No local CLIP model supplied"
+  },
+  "samples": [
+    {
+      "id": "cpu-demo-0213",
+      "ssim": null,
+      "clip_cosine": null,
+      "engine": "pose-face-guided-2d",
+      "comparison": "comparison-01.jpg"
+    }
+  ]
+}

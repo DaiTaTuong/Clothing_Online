@@ -37,7 +37,7 @@ export function SizeDialog({product:p,profile,close,navigate,add,showTry=true}) 
     <button className="btn btn-primary wide" disabled={!size||busy} onClick={async()=>{setBusy(true);setError('');try{await add(p,size);close();}catch(e){setError(e.message);}finally{setBusy(false);}}}><ShoppingBag size={17}/> Thêm vào giỏ</button>
   </Dialog>;
 }
-export function Cart({cart,close,update}) {
+export function Cart({cart,close,update,navigate}) {
   const [busy,setBusy]=useState(''),[error,setError]=useState('');
   const apply=async(item,quantity)=>{
     setBusy(item.productId+item.size);setError('');
@@ -51,8 +51,9 @@ export function Cart({cart,close,update}) {
         </div></div><div className="cart-line-end"><IconButton label="Xóa sản phẩm" disabled={!!busy} onClick={()=>apply(item,0)}><Trash2 size={16}/></IconButton><strong>{money(item.subtotal)}</strong></div>
       </article>)}</div>
       {error&&<p role="alert" className="error">{error}</p>}
-      <div className="cart-total"><span>Tạm tính</span><strong>{money(cart.total)}</strong></div><p className="muted">Giỏ hàng demo, chưa hỗ trợ thanh toán.</p>
-      <button className="btn btn-primary wide" onClick={close}>Tiếp tục khám phá <ArrowRight size={16}/></button>
+      <div className="cart-total"><span>Tạm tính</span><strong>{money(cart.total)}</strong></div>
+      <button className="btn btn-primary wide" disabled={!!busy} onClick={()=>{close();navigate('/checkout');}}>Đi tới Tính tiền <ArrowRight size={16}/></button>
+      <button className="text-button center" onClick={close}>Tiếp tục khám phá</button>
     </>}
   </Dialog>;
 }

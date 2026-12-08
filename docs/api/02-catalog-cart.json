@@ -7,9 +7,60 @@
   },
   "tags": [
     { "name": "Catalog & Search", "description": "Danh mục sản phẩm, chi tiết, gợi ý và tìm kiếm" },
-    { "name": "Cart", "description": "Giỏ hàng và kiểm tra tồn kho theo size" }
+    { "name": "Cart", "description": "Giỏ hàng và kiểm tra tồn kho theo size" },
+    { "name": "Orders", "description": "Tính tiền COD và đơn hàng theo phiên người dùng" }
   ],
   "paths": {
+    "/api/orders": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "Lấy tối đa 50 đơn hàng của phiên hiện tại, mới nhất trước",
+        "responses": {
+          "200": {
+            "description": "Danh sách đơn hàng, chỉ thuộc owner hiện tại",
+            "content": { "application/json": { "schema": {
+              "type": "object", "required": ["items"], "properties": {
+                "items": { "type": "array", "items": { "$ref": "#/components/schemas/Order" } }
+              }
+            } } }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Đặt toàn bộ giỏ hàng với thanh toán khi nhận hàng (COD)",
+        "description": "Kiểm tra tồn kho theo size, tính giá từ catalog ở server, lưu đơn và xóa giỏ bằng transaction. Chưa tích hợp cổng thanh toán hoặc trừ tồn kho catalog tĩnh. Không nhận giá/chiết khấu từ client. Có thể gắn tryOnJobId thuộc owner hiện tại, đã completed và chưa hết hạn.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": {
+            "schema": { "$ref": "#/components/schemas/CheckoutInput" },
+            "example": {
+              "shippingInfo": { "name": "Nguyễn Văn An", "phone": "0901234567", "address": "12 Nguyễn Trãi, TP.HCM" },
+              "paymentMethod": "cod"
+            }
+          } }
+        },
+        "responses": {
+          "201": {
+            "description": "Đơn hàng đã lưu, giỏ hàng được xóa",
+            "content": { "application/json": { "schema": {
+              "type": "object", "required": ["order", "cart"], "properties": {
+                "order": { "$ref": "#/components/schemas/Order" },
+                "cart": { "$ref": "#/components/schemas/CartResponse" }
+              }
+            } } }
+          },
+          "422": {
+            "description": "EMPTY_CART, INVALID_CART, INVALID_SHIPPING, INVALID_PAYMENT hoặc INVALID_TRY_ON",
+            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+          },
+          "404": {
+            "description": "Kết quả thử đồ không thuộc owner, đã hết hạn hoặc chưa hoàn tất",
+            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
     "/api/products": {
       "get": {
         "tags": ["Catalog & Search"],
@@ -173,6 +224,44 @@
   },
   "components": {
     "schemas": {
+      "ShippingInfo": {
+        "type": "object",
+        "required": ["name", "phone", "address"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "phone": { "type": "string", "minLength": 9, "maxLength": 20, "description": "Ít nhất 9 chữ số; cho phép dấu +, dấu cách, dấu ngoặc và gạch ngang" },
+          "address": { "type": "string", "minLength": 5, "maxLength": 300 }
+        }
+      },
+      "CheckoutInput": {
+        "type": "object",
+        "required": ["shippingInfo", "paymentMethod"],
+        "properties": {
+          "shippingInfo": { "$ref": "#/components/schemas/ShippingInfo" },
+          "paymentMethod": { "type": "string", "enum": ["cod"] },
+          "tryOnJobId": { "type": "string", "minLength": 1, "maxLength": 100, "nullable": true }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "orderId": { "type": "string" },
+          "items": { "type": "array", "items": {
+            "type": "object", "properties": {
+              "productId": { "type": "string" }, "name": { "type": "string" }, "size": { "type": "string" },
+              "quantity": { "type": "integer", "minimum": 1 }, "price": { "type": "integer" }, "subtotal": { "type": "integer" }
+            }
+          } },
+          "shippingInfo": { "$ref": "#/components/schemas/ShippingInfo" },
+          "paymentMethod": { "type": "string", "enum": ["cod"] },
+          "subtotal": { "type": "integer" },
+          "discount": { "type": "integer", "enum": [0] },
+          "total": { "type": "integer" },
+          "status": { "type": "string", "enum": ["confirmed"] },
+          "tryOnJobId": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
       "Product": {
         "type": "object",
         "properties": {
