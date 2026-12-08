@@ -21,6 +21,24 @@ export const categoryNames = { tops: 'Áo', bottoms: 'Quần & váy', dresses: '
 export const occasionNames = { office: 'Đi làm', casual: 'Dạo phố', formal: 'Dự tiệc' };
 export const styles = { minimal: 'Tối giản', classic: 'Thanh lịch', relaxed: 'Thoải mái' };
 export const faceShapes = { oval: 'Trái xoan', round: 'Tròn', square: 'Vuông', heart: 'Trái tim' };
+export const COMBO_DISCOUNT_RATE = 0.05;
+
+/** Compute subtotal, 5% combo discount (when 2+ distinct categories exist), and final total. */
+export function calculateComboPricing(items) {
+  const categories = new Set();
+  let subtotal = 0;
+  for (const item of items) {
+    if (!item) continue;
+    const unitPrice = Number(item.unitPrice ?? item.price) || 0;
+    const quantity = Number(item.quantity) || 1;
+    subtotal += unitPrice * quantity;
+    if (item.category) categories.add(item.category);
+  }
+  const comboApplied = categories.size >= 2;
+  const discount = comboApplied ? Math.round(subtotal * COMBO_DISCOUNT_RATE) : 0;
+  const total = Math.max(0, subtotal - discount);
+  return { subtotal, discountRate: comboApplied ? COMBO_DISCOUNT_RATE : 0, discount, total, comboApplied };
+}
 export const money = n => `${new Intl.NumberFormat('vi-VN').format(n)} ₫`;
 export const skinGroup = p => tones[p?.tone ?? 2]?.group;
 export function bodyShape(p) {

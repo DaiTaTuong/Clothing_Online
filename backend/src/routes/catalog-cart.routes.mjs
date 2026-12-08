@@ -1,4 +1,5 @@
 import { byId } from '../../../data/catalog.mjs';
+import { calculateComboPricing } from '../../../shared/contracts/index.mjs';
 import { fail } from '../platform/store.mjs';
 import { ranked } from '../modules/stylist/rules.mjs';
 
@@ -81,8 +82,7 @@ export async function handleCatalogCartRoutes(ctx) {
     }
 
     const orderItems = [];
-    const categories = new Set();
-    let subtotal = 0;
+    const pricingLines = [];
 
     for (const line of sourceLines) {
       const product = byId.get(line?.productId);
@@ -92,8 +92,7 @@ export async function handleCatalogCartRoutes(ctx) {
         throw fail(422, 'INVALID_ORDER', `Sản phẩm ${product?.name || line?.productId || ''} (size ${size || '?'}) không còn đủ tồn kho.`);
       }
       const lineSubtotal = product.price * quantity;
-      subtotal += lineSubtotal;
-      categories.add(product.category);
+      pricingLines.push({ category: product.category, unitPrice: product.price, quantity });
       orderItems.push({
         productId: product.id,
         name: product.name,
@@ -140,9 +139,7 @@ export async function handleCatalogCartRoutes(ctx) {
       const tried = meta ? (meta.productIds?.length ? meta.productIds : [meta.productId]) : [];
       if (orderItems.some(item => tried.includes(item.productId))) tryOnJobId = job.id;
     }
-    // Combo set discount: 5% off when ordering items from 2+ categories
-    const discount = categories.size >= 2 ? Math.round(subtotal * 0.05) : 0;
-    const total = Math.max(0, subtotal - discount);
+    const { subtotal, discount, total } = calculateComboPricing(pricingLines);
 
     const order = await store.createOrder(s.owner, {
       items: orderItems,

@@ -1138,6 +1138,7 @@
                           "name": "Quần tây Noir",
                           "category": "bottoms",
                           "cut": "pants",
+                          "price": 599000,
                           "slot": "bottom",
                           "layer_level": 1,
                           "garmentImage": "/images/garments/black-trouser.png"
@@ -1147,6 +1148,7 @@
                           "name": "Áo thun Sage",
                           "category": "tops",
                           "cut": "tee",
+                          "price": 319000,
                           "slot": "top",
                           "layer_level": 1,
                           "garmentImage": "/images/garments/sage-tee.png"
@@ -1156,6 +1158,7 @@
                           "name": "Blazer cổ ve Muse",
                           "category": "tops",
                           "cut": "blazer",
+                          "price": 899000,
                           "slot": "outer",
                           "layer_level": 2,
                           "garmentImage": "/images/garments/navy-blazer.png"
@@ -1163,7 +1166,14 @@
                       ],
                       "notifications": [
                         "Đã thay thế Jeans ống đứng Indigo bằng Quần tây Noir."
-                      ]
+                      ],
+                      "pricing": {
+                        "subtotal": 1817000,
+                        "discountRate": 0.05,
+                        "discount": 90850,
+                        "total": 1726150,
+                        "comboApplied": true
+                      }
                     }
                   },
                   "dressOverridesTopBottom": {
@@ -1175,6 +1185,7 @@
                           "name": "Đầm midi Olive",
                           "category": "dresses",
                           "cut": "dress",
+                          "price": 789000,
                           "slot": "dress",
                           "layer_level": 1,
                           "garmentImage": "/images/garments/olive-dress.png"
@@ -1182,7 +1193,14 @@
                       ],
                       "notifications": [
                         "Đầm Đầm midi Olive đã thay thế áo và quần hiện tại."
-                      ]
+                      ],
+                      "pricing": {
+                        "subtotal": 789000,
+                        "discountRate": 0,
+                        "discount": 0,
+                        "total": 789000,
+                        "comboApplied": false
+                      }
                     }
                   }
                 }
@@ -2519,6 +2537,9 @@
                 "cut": {
                   "type": "string"
                 },
+                "price": {
+                  "type": "integer"
+                },
                 "slot": {
                   "type": "string",
                   "enum": [
@@ -2546,6 +2567,26 @@
             "items": {
               "type": "string"
             }
+          },
+          "pricing": {
+            "type": "object",
+            "properties": {
+              "subtotal": {
+                "type": "integer"
+              },
+              "discountRate": {
+                "type": "number"
+              },
+              "discount": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "comboApplied": {
+                "type": "boolean"
+              }
+            }
           }
         },
         "example": {
@@ -2555,6 +2596,7 @@
               "name": "Quần tây Noir",
               "category": "bottoms",
               "cut": "pants",
+              "price": 599000,
               "slot": "bottom",
               "layer_level": 1,
               "garmentImage": "/images/garments/black-trouser.png"
@@ -2564,6 +2606,7 @@
               "name": "Áo thun Sage",
               "category": "tops",
               "cut": "tee",
+              "price": 319000,
               "slot": "top",
               "layer_level": 1,
               "garmentImage": "/images/garments/sage-tee.png"
@@ -2573,6 +2616,7 @@
               "name": "Blazer cổ ve Muse",
               "category": "tops",
               "cut": "blazer",
+              "price": 899000,
               "slot": "outer",
               "layer_level": 2,
               "garmentImage": "/images/garments/navy-blazer.png"
@@ -2580,7 +2624,14 @@
           ],
           "notifications": [
             "Đã thay thế Jeans ống đứng Indigo bằng Quần tây Noir."
-          ]
+          ],
+          "pricing": {
+            "subtotal": 1817000,
+            "discountRate": 0.05,
+            "discount": 90850,
+            "total": 1726150,
+            "comboApplied": true
+          }
         }
       },
       "JobView": {

@@ -264,6 +264,11 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     );
     assert.equal(layered.data.orderedItems.at(-1).layer_level, 2);
     assert.ok(layered.data.notifications.length >= 1);
+    assert.equal(layered.data.pricing.comboApplied, true);
+    assert.equal(layered.data.pricing.discountRate, 0.05);
+    assert.equal(layered.data.pricing.subtotal, 599000 + 319000 + 899000);
+    assert.equal(layered.data.pricing.discount, Math.round(layered.data.pricing.subtotal * 0.05));
+    assert.equal(layered.data.pricing.total, layered.data.pricing.subtotal - layered.data.pricing.discount);
 
     // K06: Dress overrides top + bottom; top/bottom overrides dress; outer layers over dress
     const dressOverridesSet = await client('/api/stylist/validate-outfit', 'POST', {
@@ -272,6 +277,9 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(dressOverridesSet.status, 200);
     assert.deepEqual(dressOverridesSet.data.orderedItems.map(i => i.id), ['olive-dress']);
     assert.ok(dressOverridesSet.data.notifications.some(n => n.includes('thay thế áo và quần')));
+    assert.equal(dressOverridesSet.data.pricing.comboApplied, false);
+    assert.equal(dressOverridesSet.data.pricing.discount, 0);
+    assert.equal(dressOverridesSet.data.pricing.total, 789000);
 
     const topOverridesDress = await client('/api/stylist/validate-outfit', 'POST', {
       productIds: ['olive-dress', 'sage-tee'],
