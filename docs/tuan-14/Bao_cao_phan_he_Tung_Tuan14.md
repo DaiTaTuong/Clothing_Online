@@ -18,8 +18,9 @@
 * **Strategy / Fallback Pattern (`POST /api/chat`):**
   * `backend/src/modules/stylist/rules.mjs` chuẩn hóa câu hỏi tiếng Việt, lọc sản phẩm còn tồn kho (`stock > 0`) theo danh mục, kiểu dáng, dịp mặc, ngân sách, tông da, size (`fitSize`), ghi nhận ngữ cảnh câu hỏi nối tiếp (`followup`) và chốt danh sách thẻ sản phẩm `cards` có thật trong catalog.
   * `backend/src/modules/stylist/llm.mjs` (Gemini API → OpenAI API) chỉ nhận danh sách sản phẩm đã chọn để trau chuốt câu tư vấn tiếng Việt; khi không có API key hoặc upstream lỗi/timeout sẽ tự fallback về `reply.text` từ `rules.mjs`, chống hallucination `productId`.
-* **Validation / Layering Pipeline (`validateAndOrderOutfit`):**
+* **Validation / Layering Pipeline & Combo Pricing (`validateAndOrderOutfit`, `calculateComboPricing`):**
   * Phân bổ 4 vị trí mặc (`bottom`, `top`, `dress`, `outer` cho `blazer`), xử lý xung đột trùng slot (món mới thay thế món cũ) và xung đột giữa `dress` với `top`/`bottom`, đồng thời trả về mảng `notifications` và sắp xếp đúng thứ tự mặc lớp `layer_level: 1 → 2` (`bottom → top → dress → outer`).
+  * Chuẩn hóa hàm dùng chung `calculateComboPricing()` tại `shared/contracts/index.mjs` cho cả `POST /api/stylist/validate-outfit` và Checkout `POST /api/orders` (`catalog-cart.routes.mjs`): tự động giảm **5%** (`COMBO_DISCOUNT_RATE = 0.05`) khi set đồ có từ **2 danh mục (`category`) khác nhau trở lên**.
 
 ### 1.3. Dataset & Các lỗi đã kiểm tra và sửa
 * Chuẩn hóa bộ catalog **17 sản phẩm active** (`data/catalog.mjs`) kèm đủ ảnh thẻ `.webp` (`frontend/public/images/products/`) và ảnh tách nền `.png` (`frontend/public/images/garments/`).
@@ -28,7 +29,7 @@
   2. Chuyển so khớp màu sản phẩm từ `.includes(color)` sang kiểm tra ranh giới từ để màu `"Đen"` (`den`) không khớp nhầm vào `"Xanh denim"` (`denim`).
 
 ### 1.4. Tài liệu OpenAPI 3.0 & Slide Tuần 14
-* Cập nhật `docs/api/03-stylist-chat.json` bổ sung ví dụ request/response thực tế cho `/api/chat` và `/api/stylist/validate-outfit` (bao gồm cả trường hợp trùng slot trả `notifications` và trường hợp Đầm thay Áo/Quần), chạy `npm.cmd run openapi:export` đồng bộ `docs/api/openapi.json` (`25 paths`).
+* Cập nhật `docs/api/03-stylist-chat.json` bổ sung ví dụ request/response thực tế cho `/api/chat` và `/api/stylist/validate-outfit` (bao gồm cả trường hợp trùng slot trả `notifications`, trường hợp Đầm thay Áo/Quần và cấu trúc `pricing` giảm giá combo 5%), chạy `npm.cmd run openapi:export` đồng bộ `docs/api/openapi.json` (**27 paths**).
 * Hoàn thiện nội dung của Tùng trên `docs/tuan-14/Slide_Tuan14_Khung_co_ban.pptx`:
   * **Slide 5:** Thêm ví dụ JSON `orderedItems` và `notifications` thực tế.
   * **Slide 7:** Cập nhật kết quả `20/20 Stylist PASS · K05/06/07/09 API PASS` và 2 lỗi `rules.mjs` đã sửa.
@@ -39,10 +40,10 @@
 
 * **Lệnh chạy:** `npm.cmd run openapi:export; npm.cmd test; npm.cmd run build`
 * **Kết quả thực tế:**
-  * `openapi:export`: Exported OpenAPI (**25 paths**) → `docs/api/openapi.json`.
-  * `npm.cmd test`: **23/23 tests PASS** (`0 fail`, `0 skipped`), trong đó:
+  * `openapi:export`: Exported OpenAPI (**27 paths**) → `docs/api/openapi.json`.
+  * `npm.cmd test`: **16/16 tests PASS** (`0 fail`, `0 skipped`), trong đó:
     * `tests/demo.test.mjs`: Kiểm chứng **20 kịch bản tư vấn tiếng Việt** (`ranked`), câu hỏi nối tiếp (`followup`), tư vấn cổ áo theo `faceShape`, gợi ý size theo số đo và luồng `POST /api/chat`.
-    * `tests/soa.test.mjs` — `Service 03 (Tung)`: Kiểm chứng `422 INVALID_OUTFIT` (mảng rỗng, sai kiểu, ID không tồn tại), sắp xếp `layer_level: 1 → 2`, xung đột Đầm ↔ Áo/Quần (`K06`), `422 INVALID_MESSAGE` (rỗng / > 500 ký tự), `409 CHAT_BUSY` + fallback từ Gemini lỗi sang `rules.mjs`, và `GET /api/conversations/:id` (`200` / `404`).
+    * `tests/soa.test.mjs` — `Service 03 (Tung)`: Kiểm chứng `422 INVALID_OUTFIT` (mảng rỗng, sai kiểu, ID không tồn tại), sắp xếp `layer_level: 1 → 2`, tính giá & giảm giá combo 5% (`pricing`), xung đột Đầm ↔ Áo/Quần (`K06`), `422 INVALID_MESSAGE` (rỗng / > 500 ký tự), `409 CHAT_BUSY` + fallback từ Gemini lỗi sang `rules.mjs`, và `GET /api/conversations/:id` (`200` / `404`).
   * `npm.cmd run build`: `vite build` thành công, không lỗi.
 
 ---
