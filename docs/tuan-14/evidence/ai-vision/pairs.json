@@ -1,0 +1,9 @@
+[
+  {
+    "id": "cpu-demo-0213",
+    "before": "before.png",
+    "prediction": "after.png",
+    "engine": "pose-face-guided-2d",
+    "caption": "A person wearing a pink knit top and a navy blazer"
+  }
+]

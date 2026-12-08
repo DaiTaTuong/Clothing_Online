@@ -684,18 +684,46 @@
         "tags": [
           "Cart"
         ],
-        "summary": "Thêm sản phẩm vào giỏ hàng (cộng dồn nếu trùng size)",
+        "summary": "Thêm sản phẩm hoặc cả bộ vào giỏ hàng (cộng dồn nếu trùng size)",
+        "description": "Truyền một CartItemInput hoặc {items:[...]} gồm 1–4 món. Với cả bộ, kiểm tra tất cả món trước khi ghi; nếu có món lỗi, giỏ được giữ nguyên.",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CartItemInput"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CartItemInput"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "items"
+                    ],
+                    "properties": {
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "items": {
+                          "$ref": "#/components/schemas/CartItemInput"
+                        }
+                      }
+                    }
+                  }
+                ]
               },
               "example": {
-                "productId": "rose-knit",
-                "size": "M",
-                "quantity": 1
+                "items": [
+                  {
+                    "productId": "rose-knit",
+                    "size": "M"
+                  },
+                  {
+                    "productId": "blue-jeans",
+                    "size": "M"
+                  }
+                ]
               }
             }
           }
@@ -2362,7 +2390,9 @@
           },
           "tryOnJobId": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "maxLength": 100,
+            "description": "Mã lượt thử AI (jobId). Chỉ được gắn khi lượt thử đã hoàn tất, còn hạn, thuộc người đặt và có ít nhất một món trong đơn; không khớp thì đơn vẫn được tạo với tryOnJobId = null. Sai kiểu hoặc chuỗi rỗng trả 422 INVALID_ORDER."
           },
           "items": {
             "type": "array",

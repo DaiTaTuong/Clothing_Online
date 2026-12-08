@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, LogOut, Minus, Plus, Ruler, Shield, ShoppingBag, Trash2, UserRound} from 'lucide-react';
 import {categoryNames,fitSize,measurements,money,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl} from '../../app/api.js';
@@ -37,8 +37,9 @@ export function SizeDialog({product:p,profile,close,navigate,add,showTry=true}) 
     <button className="btn btn-primary wide" disabled={!size||busy} onClick={async()=>{setBusy(true);setError('');try{await add(p,size);close();}catch(e){setError(e.message);}finally{setBusy(false);}}}><ShoppingBag size={17}/> Thêm vào giỏ</button>
   </Dialog>;
 }
-export function Cart({cart,session,close,update,onOrderCreated,notify}) {
+export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId,navigate}) {
   const [busy,setBusy]=useState(''),[error,setError]=useState('');
+  const submitting=useRef(false);
   const [step,setStep]=useState('cart'); // 'cart' | 'checkout' | 'done'
   const [order,setOrder]=useState(null);
   const [shipping,setShipping]=useState({
@@ -59,6 +60,8 @@ export function Cart({cart,session,close,update,onOrderCreated,notify}) {
 
   async function submitCheckout(e) {
     e.preventDefault();
+    if (submitting.current) return;
+    submitting.current=true;
     setBusy('checkout');
     setError('');
     try {
@@ -70,6 +73,7 @@ export function Cart({cart,session,close,update,onOrderCreated,notify}) {
           note: shipping.note,
         },
         paymentMethod: shipping.paymentMethod,
+        ...(tryOnJobId ? { tryOnJobId } : {}),
       });
       setOrder(res.order);
       onOrderCreated?.(res.cart);
@@ -78,6 +82,7 @@ export function Cart({cart,session,close,update,onOrderCreated,notify}) {
     } catch (ex) {
       setError(ex.message);
     } finally {
+      submitting.current=false;
       setBusy('');
     }
   }
@@ -122,6 +127,7 @@ export function Cart({cart,session,close,update,onOrderCreated,notify}) {
       <div className="cart-total"><span>Tạm tính</span><strong>{money(cart.total)}</strong></div>
       {discount>0&&<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set (5%)</span><strong>-{money(discount)}</strong></div>}
       <div className="cart-total"><span>Tổng thanh toán</span><strong>{money(finalTotal)}</strong></div>
+      <button className="btn btn-outline wide" disabled={!!busy} onClick={()=>{close();navigate('/checkout');}}>Đi tới Tính tiền <ArrowRight size={16}/></button>
       <button className="btn btn-primary wide" onClick={()=>{setStep('checkout');setError('');}}>Tiến hành thanh toán <ArrowRight size={16}/></button>
       <button type="button" className="text-button center" onClick={close}>Tiếp tục khám phá</button>
     </>}
@@ -141,7 +147,7 @@ export function Account({session,products,navigate,onSession,editProfile,notify}
       </div><section className="account-history"><h2>Lượt thử đã lưu</h2>{history===null?<p className="muted">Đang tải…</p>:!history.length?<Empty icon={Bookmark} title="Chưa lưu lượt thử nào"><Link className="btn btn-outline" to={tryUrl()} navigate={navigate}>Vào phòng thử đồ</Link></Empty>:<div className="history-grid">{history.map(j=>{const ids=(j.productIds?.length?j.productIds:[j.productId]).filter(Boolean);const title=ids.map(id=>products[id]?.name||id).join(' + ')||'Lượt thử';const link=ids.length>1?`/fitting-room?items=${encodeURIComponent(ids.join(','))}&look=${encodeURIComponent(j.jobId)}`:`${tryUrl(j.productId)}${j.productId?'&':'?'}look=${encodeURIComponent(j.jobId)}`;return <Link key={j.jobId} to={link} navigate={navigate} className="history-item"><img src={j.imageUrl} alt="Ảnh thử trang phục đã lưu"/><strong>{title}</strong><small>{j.mode==='ai'?'AI':'Minh họa 2D'}</small></Link>;})}</div>}
         <h2 style={{marginTop:'28px'}}>Đơn hàng gần đây</h2>
         {orders===null?<p className="muted">Đang tải…</p>:!orders.length?<p className="muted">Chưa có đơn hàng nào.</p>:<div className="cart-lines">{orders.map(o=><article className="cart-line" key={o.orderId}>
-          <div><strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong><small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small><small>{o.shippingInfo.fullName} · {o.paymentMethod.toUpperCase()} · {o.status}</small></div>
+          <div><strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong><small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small><small>{o.shippingInfo.fullName} · {o.paymentMethod.toUpperCase()} · {o.status}{o.tryOnJobId?' · Đã thử đồ AI':''}</small></div>
           <div className="cart-line-end"><strong>{money(o.total)}</strong>{o.discount>0&&<small style={{color:'#1e5631'}}>-{money(o.discount)}</small>}</div>
         </article>)}</div>}
       </section>

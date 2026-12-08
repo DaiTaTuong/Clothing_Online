@@ -1,0 +1,113 @@
+{
+  "source": "dataset/test/person/0213.jpg",
+  "health": {
+    "status": "ok",
+    "service": "FORME Fashion AI Vision Microservice",
+    "device": "cpu",
+    "gpu": "CPU Only",
+    "version": "2.3.0",
+    "supported_framings": [
+      "full_body",
+      "half_body",
+      "portrait_upper"
+    ],
+    "capabilities": {
+      "pose_validation": "yolov8-pose",
+      "matting": "opencv-fallback",
+      "tryon_engine": "pose-face-guided-2d",
+      "lora_loaded": false,
+      "person_validation_available": true,
+      "gemini_configured": false
+    }
+  },
+  "step1": {
+    "success": true,
+    "validationVerified": true,
+    "warnings": [
+      "Đang dùng tách nền OpenCV dự phòng, chưa có mô hình BiRefNet/Rembg."
+    ],
+    "framing": "full_body",
+    "framingLabel": "Toàn thân",
+    "supportedSlots": [
+      "top",
+      "outer",
+      "bottom",
+      "dress"
+    ],
+    "engine": "yolov8-pose+opencv-fallback",
+    "message": "Nhận diện khung hình Toàn thân (có khuôn mặt rõ). Đã tách nền trắng #FFFFFF thành công."
+  },
+  "first": {
+    "success": true,
+    "framing": "full_body",
+    "warnings": [
+      "Chưa nạp trọng số LoRA. Đang dùng mô hình nền hoặc ghép ảnh 2D dự phòng."
+    ],
+    "engine": "pose-face-guided-2d",
+    "message": "Phối đồ AI hoàn tất.",
+    "cached": false,
+    "jobId": "b9ee6bde-aaeb-44ca-aa8a-afef218791e5",
+    "imageUrl": "/api/media/569cbdf4-435d-4779-803a-fcc4305bd401"
+  },
+  "second": {
+    "success": true,
+    "cached": true,
+    "framing": "full_body",
+    "warnings": [
+      "Chưa nạp trọng số LoRA. Đang dùng mô hình nền hoặc ghép ảnh 2D dự phòng."
+    ],
+    "jobId": "b9ee6bde-aaeb-44ca-aa8a-afef218791e5",
+    "imageUrl": "/api/media/569cbdf4-435d-4779-803a-fcc4305bd401",
+    "engine": "pose-face-guided-2d",
+    "message": "Lấy kết quả phối đồ tức thì từ bộ nhớ đệm."
+  },
+  "saved": {
+    "jobId": "b9ee6bde-aaeb-44ca-aa8a-afef218791e5",
+    "type": "try-on",
+    "profileVersion": 0,
+    "productId": "rose-knit",
+    "productIds": [
+      "rose-knit",
+      "navy-blazer"
+    ],
+    "mode": "ai",
+    "status": "completed",
+    "stage": "ready",
+    "saved": true,
+    "createdAt": "2026-12-06T17:38:56.410Z",
+    "imageUrl": "/api/media/569cbdf4-435d-4779-803a-fcc4305bd401",
+    "error": null
+  },
+  "history": {
+    "items": [
+      {
+        "jobId": "b9ee6bde-aaeb-44ca-aa8a-afef218791e5",
+        "type": "try-on",
+        "profileVersion": 0,
+        "productId": "rose-knit",
+        "productIds": [
+          "rose-knit",
+          "navy-blazer"
+        ],
+        "mode": "ai",
+        "status": "completed",
+        "stage": "ready",
+        "saved": true,
+        "createdAt": "2026-12-06T17:38:56.410Z",
+        "imageUrl": "/api/media/569cbdf4-435d-4779-803a-fcc4305bd401",
+        "error": null
+      }
+    ]
+  },
+  "multiplePeopleError": {
+    "code": "AI_VALIDATION_ERROR",
+    "message": "Ảnh có nhiều hơn 1 người. Vui lòng chỉ chụp một mình bạn.",
+    "requestId": "8dd151a7-9005-4cdb-9065-5ed36234e89a"
+  },
+  "missingFaceError": {
+    "code": "AI_VALIDATION_ERROR",
+    "message": "Chưa nhận diện rõ khuôn mặt. Vui lòng quay mặt về phía máy ảnh và đủ sáng.",
+    "requestId": "d04a9ce9-0217-4d06-836b-ccc82c6ff75f"
+  },
+  "assertions": "passed"
+}

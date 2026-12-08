@@ -1,0 +1,31 @@
+▶ Tuần 14 — Thành: AI Vision gateway contract and cache
+  ✔ proxy accepts a verified image and forwards preferred framing (24.1242ms)
+  ✔ preserves 400: Ảnh có nhiều hơn 1 người. (6.8803ms)
+  ✔ preserves 400: Chưa nhận diện rõ khuôn mặt. (3.7198ms)
+  ✔ legacy success:false validation cannot fall through to Sharp (3.0007ms)
+  ✔ service failure returns 503 for validation (3.098ms)
+  ✔ offline demo explicitly says validation is unverified (11.9383ms)
+  ✔ try-on: cache hit, force refresh, image content and owner isolation (25.4845ms)
+  ✔ half body excludes dress and bottom in proxy and history (7.3824ms)
+  ✔ cache retains service framing and fallback warnings (10.8634ms)
+  ✔ all items incompatible with framing returns 400 (1.5632ms)
+  ✔ try-on preserves upstream image rejection (3.416ms)
+  ✔ try-on uses 2D fallback when service fails (81.3714ms)
+  ✔ malformed image/items/path return 400 (7.7184ms)
+✔ Tuần 14 — Thành: AI Vision gateway contract and cache (203.503ms)
+✔ stylist queries honor the category, color, occasion, stock and budget (11.4479ms)
+✔ guest and account retain their own data, with validated cart and cached try-on (772.7841ms)
+▶ SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI Vision
+  ✔ Service 01 (Loi): Health, Security Headers, OpenAPI JSON, Auth & Profile Merge (208.9092ms)
+  ✔ Service 02 (Tuong): Catalog Pagination, Detail & Cart Stock Integrity (13.1179ms)
+  ✔ Service 03 (Tung): Stylist Outfit Conflict Resolution & Layering Order (17.4797ms)
+  ✔ Service 04 & 05 (Thanh + Tri): AI 2-Stage Pipeline (Full/Half/Portrait), Cache Hit & Saved History (449.3369ms)
+✔ SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI Vision (735.6598ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 915.8257

@@ -46,21 +46,32 @@ export async function handleCatalogCartRoutes(ctx) {
   }
 
   if (p === '/api/cart/items' && ['POST', 'PATCH', 'DELETE'].includes(m)) {
-    const d = await body(req), item = byId.get(d.productId), current = await state(), cart = current.cart;
-    const index = cart.findIndex(l => l.productId === d.productId && l.size === d.size);
+    const d = await body(req), current = await state();
+    const cart = current.cart.map(line => ({ ...line }));
     if (m === 'DELETE') {
+      const index = cart.findIndex(l => l.productId === d.productId && l.size === d.size);
       if (index >= 0) cart.splice(index, 1);
     } else {
-      const n = d.quantity ?? 1;
-      const quantity = n + (m === 'POST' ? (cart[index]?.quantity || 0) : 0);
-      if (!item || !Object.hasOwn(item.stock, d.size) || !Number.isInteger(n) || n < 1 || quantity > item.stock[d.size]) {
-        throw fail(422, 'INVALID_CART', 'Size hoặc số lượng không còn đủ trong kho.');
+      const lines = m === 'POST' && Object.hasOwn(d, 'items') ? d.items : [d];
+      if (!Array.isArray(lines) || lines.length < 1 || lines.length > 4) {
+        throw fail(422, 'INVALID_CART', 'Chọn từ 1 đến 4 món cho một bộ trang phục.');
       }
-      const line = { productId: item.id, size: d.size, quantity };
-      if (index < 0) cart.push(line);
-      else cart[index] = line;
+      // Validate every item against a copy; a failed outfit never leaves a partial cart.
+      for (const line of lines) {
+        const item = byId.get(line?.productId);
+        const size = line?.size;
+        const index = cart.findIndex(l => l.productId === line?.productId && l.size === size);
+        const n = line?.quantity ?? 1;
+        const quantity = n + (m === 'POST' ? (cart[index]?.quantity || 0) : 0);
+        if (!item || !Object.hasOwn(item.stock, size) || !Number.isInteger(n) || n < 1 || quantity > item.stock[size]) {
+          throw fail(422, 'INVALID_CART', 'Size hoặc số lượng không còn đủ trong kho.');
+        }
+        const next = { productId: item.id, size, quantity };
+        if (index < 0) cart.push(next);
+        else cart[index] = next;
+      }
     }
-    await store.put(s.owner, current);
+    await store.put(s.owner, { ...current, cart });
     json(res, cartInfo(cart));
     return true;
   }
@@ -126,7 +137,19 @@ export async function handleCatalogCartRoutes(ctx) {
       throw fail(422, 'INVALID_PAYMENT', 'Phương thức thanh toán không hợp lệ (chấp nhận: cod, bank_transfer, momo, card).');
     }
 
-    const tryOnJobId = typeof d.tryOnJobId === 'string' && d.tryOnJobId.trim() ? d.tryOnJobId.trim().slice(0, 100) : null;
+    // Chỉ gắn lượt thử AI đã hoàn tất, còn hạn, của chính người đặt và có ít nhất một món trong đơn.
+    // Lượt thử hết hạn hoặc không khớp thì bỏ qua (tryOnJobId = null), không chặn việc đặt hàng.
+    if (d.tryOnJobId != null && (typeof d.tryOnJobId !== 'string' || !d.tryOnJobId.trim() || d.tryOnJobId.length > 100)) {
+      throw fail(422, 'INVALID_ORDER', 'Mã lượt thử đồ không hợp lệ.');
+    }
+    let tryOnJobId = null;
+    if (d.tryOnJobId) {
+      const job = await store.get("SELECT id, payload FROM jobs WHERE id=? AND owner=? AND type='try-on' AND status='completed' AND expires>?",
+        d.tryOnJobId.trim(), s.owner, Date.now());
+      const meta = job ? JSON.parse(job.payload) : null;
+      const tried = meta ? (meta.productIds?.length ? meta.productIds : [meta.productId]) : [];
+      if (orderItems.some(item => tried.includes(item.productId))) tryOnJobId = job.id;
+    }
     const { subtotal, discount, total } = calculateComboPricing(pricingLines);
 
     const order = await store.createOrder(s.owner, {

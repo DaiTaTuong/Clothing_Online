@@ -2,7 +2,7 @@
 
 Dự án thực hành môn **Service-Oriented Architecture (SOA)** xây dựng hệ thống thương mại điện tử thời trang cá nhân hóa tích hợp **AI Stylist**, **Virtual Try-On 2 bước** (`CatVTON` / `VITON-HD`) và **Checkout / Quản lý đơn hàng**.
 
-- **Frontend:** React 18 + Vite 7 (`frontend/`)
+- **Frontend:** React 19 + Vite 7 (`frontend/`)
 - **Backend API Gateway (5 SOA routers):** Node.js 24+ (`backend/src/server.mjs`, `backend/src/routes/`)
 - **Database:** PostgreSQL (Supabase / Docker Compose) cho môi trường chạy thật; SQLite `:memory:` cho automated test nhanh (`backend/src/platform/store.mjs`)
 - **AI Microservice:** Python FastAPI (`ai-service/app.py`) hỗ trợ **CatVTON** (mặc định, hỗ trợ áo trong, áo khoác, quần/váy, đầm — tối đa 3 món/lượt), **VITON-HD** (pretrained, 1 áo thân trên) và **HR-VITON** (nhóm tự train trên Kaggle, 1 áo thân trên — xem `models/HR-VITON/README.md`).
@@ -38,6 +38,7 @@ npm.cmd run dev
 
 # Hoặc chạy bản build production
 npm.cmd run build
+
 npm.cmd start
 ```
 Mở trình duyệt tại:
@@ -64,7 +65,7 @@ Kiểm tra trạng thái AI service tại `http://127.0.0.1:5001/health`. Trọn
 # Hợp nhất 5 file OpenAPI spec thành docs/api/openapi.json (27 endpoints)
 npm.cmd run openapi:export
 
-# Chạy toàn bộ automated API & SOA tests (16 test cases)
+# Chạy toàn bộ automated API & SOA tests
 npm.cmd test
 
 # Kiểm tra build production frontend
@@ -75,11 +76,16 @@ $env:VTON_ENGINE='viton-hd'; .venv\Scripts\python.exe -m unittest discover -s ai
 
 # Unit tests cho pipeline HR-VITON trên Kaggle (scripts/hrviton, 9 test cases)
 .venv\Scripts\python.exe -m unittest discover -s scripts/hrviton -p "test_*.py" -q
+
+# Kiểm tra luồng mua cả bộ từ Phòng thử đồ tới trang Tính tiền (desktop/mobile)
+npm.cmd run test:checkout
 ```
 
 ---
 
 ## 3. Tài khoản Demo & Kịch bản sử dụng
+
+Kịch bản đã diễn tập, lỗi đã sửa và giới hạn AI trên máy hiện tại: [Kịch bản demo E2E đã kiểm tra (08/12/2026)](docs/tuan-14/Kich_ban_demo_E2E_da_kiem_tra.md). Chạy `npm.cmd run test:e2e` để kiểm tra toàn luồng bằng Chrome với AI giả lập; AI thật cần diễn tập riêng theo tài liệu này.
 
 - **Admin demo:** `studio@forme.demo` / `FormeStudio2026!` (vào được `/api/admin/overview`).
 - **Luồng End-to-End (MVP):**
@@ -87,6 +93,7 @@ $env:VTON_ENGINE='viton-hd'; .venv\Scripts\python.exe -m unittest discover -s ai
   2. Bấm **Thử ngay** hoặc **Phối cả set này** để sang **Phòng thử đồ** (`/fitting-room`).
   3. Tải ảnh / chụp camera → **Bước 1: Chuẩn bị ảnh** → chọn áo/quần/đầm → **Bước 2: Thử đồ** → so sánh Before/After, lưu lượt thử hoặc **Thêm cả bộ vào giỏ**.
   4. Mở **Giỏ hàng** → **Tiến hành thanh toán (Checkout)** → nhập thông tin giao hàng, phương thức thanh toán (`COD` / `Chuyển khoản` / `MoMo` / `Thẻ`) → xác nhận đặt hàng (`POST /api/orders`, tự động giảm 5% combo khi mua từ 2 danh mục trở lên) và xem lại đơn tại `/account`.
+  5. Tại Phòng thử đồ, chọn size từng món và bấm **Mua ngay cả bộ (Đi tới Tính tiền)** để thêm đủ bộ vào giỏ rồi chuyển thẳng tới `/checkout`. Trang Tính tiền bao gồm toàn bộ giỏ hiện tại, áp dụng ưu đãi combo và cho đặt hàng COD. Giỏ hàng cũng có nút **Đi tới Tính tiền**; nút **Thêm cả bộ** vẫn giữ người dùng ở phòng thử đồ. Catalog hiện là dữ liệu tĩnh, chưa trừ kho hoặc tích hợp cổng thanh toán trực tuyến.
 
 ---
 

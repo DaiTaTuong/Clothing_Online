@@ -17,6 +17,7 @@ test-results/
 
 # Python & Virtual Environments
 .venv/
+.venv-ai/
 venv/
 env/
 ENV/

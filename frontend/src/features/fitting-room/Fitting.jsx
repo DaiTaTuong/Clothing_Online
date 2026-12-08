@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera, Upload, Check, LoaderCircle, Sparkles, ShoppingBag,
   Download, Bookmark, Trash2, History, Shirt, Layers, AlertCircle,
-  ArrowRightLeft, Eye, Image as ImageIcon, Timer, Sun
+  ArrowRight, ArrowRightLeft, Eye, Image as ImageIcon, Timer, Sun
 } from 'lucide-react';
 import { fitSize, money } from '../../../../shared/contracts/index.mjs';
 import { api } from '../../app/api.js';
@@ -15,7 +15,7 @@ function pickDefaultSize(product, profile) {
   return Object.entries(product.stock || {}).find(([, qty]) => qty > 0)?.[0] || 'M';
 }
 
-export function Fitting({ session, products, itemId, itemsParam, look, navigate, onCart, addToCart, notify, onItem }) {
+export function Fitting({ session, products, itemId, itemsParam, look, navigate, onCart, addToCart, addOutfitToCart, notify, onItem, onTryOnLinked }) {
   // --- 1. State Quản lý Ảnh Người dùng & Bước 1 (Kiểm tra & Tách nền) ---
   const [personImage, setPersonImage] = useState(null);
   const [mattedImage, setMattedImage] = useState(null);
@@ -54,6 +54,8 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   const [historyLoading, setHistoryLoading] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [addingSet, setAddingSet] = useState(false);
+  const [buyingSet, setBuyingSet] = useState(false);
+  const cartActionRef = useRef(false);
 
   async function refreshAiStatus() {
     try { setAiStatus(await api('/ai/status')); }
@@ -488,24 +490,40 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     a.click();
   }
 
-  async function handleAddOutfitToCart() {
-    if (selectedItems.length === 0 || addingSet) return;
-    if (!addToCart) {
-      onCart?.(selectedItems[0]);
+  async function handleAddOutfitToCart(goToCheckout = false) {
+    if (selectedItems.length === 0 || cartActionRef.current) return;
+    if (!addOutfitToCart && !addToCart) {
+      if (goToCheckout) notify?.('Chưa thể mua cả bộ lúc này. Vui lòng thử lại.');
+      else onCart?.(selectedItems[0]);
       return;
     }
+    cartActionRef.current = true;
     setAddingSet(true);
+    setBuyingSet(goToCheckout);
     let added = 0;
     try {
-      for (const item of selectedItems) {
-        await addToCart(item, chosenSizeFor(item));
-        added += 1;
+      if (addOutfitToCart) {
+        await addOutfitToCart(selectedItems.map(item => ({ productId: item.id, size: chosenSizeFor(item) })));
+        added = selectedItems.length;
+      } else {
+        for (const item of selectedItems) {
+          await addToCart(item, chosenSizeFor(item));
+          added += 1;
+        }
       }
+      // Gắn lượt thử AI hiện tại với đơn hàng sắp đặt (gửi kèm tryOnJobId khi thanh toán).
+      if (resultJobId) onTryOnLinked?.(resultJobId);
       notify?.(`Đã thêm trọn bộ ${added} món vào giỏ hàng!`);
+      if (goToCheckout) {
+        navigate('/checkout' + (resultJobId ? `?tryOnJobId=${encodeURIComponent(resultJobId)}` : ''));
+      }
     } catch (err) {
-      notify?.(err.message || 'Có sản phẩm không đủ tồn kho cho size đã chọn.');
+      const message = err.message || 'Có sản phẩm không đủ tồn kho cho size đã chọn.';
+      notify?.(added ? `Đã thêm ${added}/${selectedItems.length} món. ${message} Vui lòng kiểm tra giỏ hàng trước khi thử lại.` : message);
     } finally {
+      cartActionRef.current = false;
       setAddingSet(false);
+      setBuyingSet(false);
     }
   }
 
@@ -822,14 +840,20 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginTop: '12px' }}>
+          <div className="fitting-purchase">
             <p className="stage-caption" style={{ margin: 0 }}>
               Ảnh thử đồ mang tính tham khảo; chi tiết trang phục có thể sai khác và không xác nhận độ vừa của size.
             </p>
             {selectedItems.length > 0 && (
-              <button className="btn btn-primary" disabled={addingSet} onClick={handleAddOutfitToCart}>
-                <ShoppingBag size={16} /> {addingSet ? 'Đang thêm...' : `Thêm cả bộ (${selectedItems.length})`}
-              </button>
+              <div className="fitting-purchase-actions">
+                <button className="btn btn-outline" disabled={!session || addingSet} onClick={() => handleAddOutfitToCart()}>
+                  <ShoppingBag size={16} /> {addingSet && !buyingSet ? 'Đang thêm...' : `Thêm cả bộ (${selectedItems.length})`}
+                </button>
+                <button className="btn btn-primary" disabled={!session || addingSet} onClick={() => handleAddOutfitToCart(true)}>
+                  {buyingSet ? <LoaderCircle size={16} className="spin" /> : <ArrowRight size={16} />}
+                  {buyingSet ? 'Đang chuyển tới tính tiền...' : 'Mua ngay cả bộ (Đi tới Tính tiền)'}
+                </button>
+              </div>
             )}
           </div>
         </section>
