@@ -61,7 +61,7 @@ export function App(){
     {session&&!account&&<Chat open={chat} setOpen={setChat} session={session} {...{products,navigate}} page={fitting?'fitting':'shop'} productId={fitting?item:undefined}/>}
     {dialog?.type==='profile'&&session&&<ProfileDialog {...{session,close,navigate}} save={saveProfile}/>}
     {dialog?.type==='size'&&<SizeDialog product={dialog.product} showTry={dialog.showTry} {...{profile,close,navigate,add}}/>}
-    {dialog?.type==='cart'&&<Cart {...{cart,close}} update={updateCart}/>}
+    {dialog?.type==='cart'&&<Cart {...{cart,session,close,notify}} update={updateCart} onOrderCreated={nextCart=>setSession(s=>({...s,cart:nextCart||emptyCart}))}/>}
     {toast&&<div className="toast" role="status">{toast}<IconButton label="Đóng thông báo" onClick={()=>setToast('')}><X size={15}/></IconButton></div>}
   </>;
 }

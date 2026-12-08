@@ -24,6 +24,12 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.egg-info/
+*.pth
+*.pkl
+*.ckpt
+*.onnx
+*.caffemodel
+*.safetensors
 .Python
 .pytest_cache/
 .mypy_cache/

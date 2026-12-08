@@ -158,7 +158,9 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
         const data = JSON.parse(existing.payload);
         if (data.faceId) continue;
         await run('UPDATE jobs SET owner=?,cache_key=?,expires=? WHERE id=?', to.owner, digest(row.jobId), now() + 30 * day, row.jobId);
-        await run('UPDATE media SET owner=?,expires=? WHERE id=?', to.owner, now() + 30 * day, data.imageId);
+        for (const mediaId of [data.imageId, data.sourceImageId].filter(Boolean)) {
+          await run('UPDATE media SET owner=?,expires=? WHERE id=? AND owner=?', to.owner, now() + 30 * day, mediaId, from.owner);
+        }
       }
       await store.put(to.owner, account);
       await run('DELETE FROM states WHERE owner=?', from.owner);

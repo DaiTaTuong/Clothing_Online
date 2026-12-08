@@ -1,23 +1,81 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "05 - AI Vision Microservice & Gateway Proxy API",
-    "version": "2.3.0",
-    "description": "Tuần 14 mục 2.5: Nguyễn Phúc Thành. Gateway → AI Microservice: validate 25s, try-on 35s. Nếu cấu hình AI_SERVICE_URL nhưng service lỗi, validate trả 503; try-on dùng fallback 2D có engine/warnings. Không cấu hình service: validate chỉ chuẩn hóa ảnh demo với validationVerified=false. Cache SHA-256 theo owner, ảnh người, nội dung trang phục, framing, method và service URL; TTL 24h."
+    "title": "05 - VITON-HD Photo Try-On API",
+    "version": "3.0.0",
+    "description": "VITON-HD pretrained: một áo thân trên, OpenPose BODY_25 + LIP20. POST try-on trả 202 và polling /api/jobs/{id}; cache thành công trả 200. Owner isolation, TTL 24h, cache theo nội dung ảnh và phiên bản model. Không chạy train hoặc fallback Gemini/LoRA/2D."
   },
   "tags": [
     {
       "name": "AI Vision Pipeline",
-      "description": "Kiểm tra ảnh toàn thân, tách nền trắng và phối đồ AI 2 bước"
+      "description": "Chuẩn bị ảnh và tạo tác vụ thử một áo thân trên."
     }
   ],
   "paths": {
+    "/api/ai/status": {
+      "get": {
+        "tags": [
+          "AI Vision Pipeline"
+        ],
+        "summary": "Trạng thái VITON-HD; luôn trả 200, kể cả ready=false",
+        "responses": {
+          "200": {
+            "description": "Ready kiểm tra tài nguyên; modelLoaded xác nhận đã nạp mạng.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "configured": {
+                      "type": "boolean"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "preprocessingReady": {
+                      "type": "boolean"
+                    },
+                    "modelLoaded": {
+                      "type": "boolean"
+                    },
+                    "engine": {
+                      "type": "string",
+                      "enum": [
+                        "viton-hd"
+                      ]
+                    },
+                    "modelVersion": {
+                      "type": "string"
+                    },
+                    "preprocessingVersion": {
+                      "type": "string"
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "capabilities": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ai/validate-and-matting": {
       "post": {
         "tags": [
           "AI Vision Pipeline"
         ],
-        "summary": "Bước 1: Kiểm tra ảnh có khuôn mặt, phân loại framing, giữ nền gốc hoặc tách nền trắng #FFFFFF",
+        "summary": "Bước 1: kiểm tra tư thế, phân vùng LIP20 và chuẩn bị ảnh 768×1024",
         "requestBody": {
           "required": true,
           "content": {
@@ -30,151 +88,123 @@
                 "properties": {
                   "image": {
                     "type": "string",
-                    "description": "Ảnh người dùng định dạng Data URI base64 (tối đa 15MB payload)"
+                    "description": "Data URI PNG/JPEG/WebP, tối đa 10MB ảnh, 25 triệu pixels; tối đa 15MB payload."
+                  },
+                  "keepBackground": {
+                    "type": "boolean",
+                    "default": true
                   },
                   "preferredFraming": {
                     "type": "string",
                     "enum": [
                       "auto",
                       "full_body",
-                      "half_body",
-                      "portrait_upper"
+                      "half_body"
                     ],
-                    "description": "Chế độ khung hình người dùng chọn (bỏ trống để AI tự phân loại)"
-                  },
-                  "keepBackground": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "true: giữ nguyên nền gốc (chỉ kiểm tra & chuẩn hóa 768x1024); false: tách nền trắng #FFFFFF"
+                    "description": "Gợi ý khung hình; model luôn kiểm tra tư thế thực tế."
                   }
                 }
-              },
-              "example": {
-                "image": "data:image/png;base64,<base64 ảnh PNG/JPEG/WebP>",
-                "preferredFraming": "auto",
-                "keepBackground": false
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Chuẩn hóa 768×1024, giữ nền gốc khi keepBackground=true hoặc tách nền trắng. Xem engine/validationVerified/warnings để phân biệt AI xác thực và demo Sharp.",
+            "description": "Ảnh đã chuẩn bị và xác thực; không có chế độ demo chưa xác thực.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
+                  "required": [
+                    "success",
+                    "image",
+                    "validationVerified",
+                    "supportedSlots"
+                  ],
                   "properties": {
                     "success": {
-                      "type": "boolean",
-                      "example": true
+                      "type": "boolean"
                     },
                     "image": {
                       "type": "string",
-                      "description": "Ảnh PNG Data URI base64, giữ nền gốc hoặc nền trắng theo keepBackground"
+                      "description": "Data URI PNG/JPEG/WebP, tối đa 10MB ảnh, 25 triệu pixels; tối đa 15MB payload."
+                    },
+                    "validationVerified": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
                     },
                     "framing": {
                       "type": "string",
                       "enum": [
                         "full_body",
-                        "half_body",
-                        "portrait_upper"
-                      ],
-                      "example": "half_body"
+                        "half_body"
+                      ]
                     },
                     "framingLabel": {
-                      "type": "string",
-                      "example": "Nửa người"
+                      "type": "string"
                     },
                     "supportedSlots": {
                       "type": "array",
                       "items": {
-                        "type": "string"
-                      },
-                      "example": [
-                        "top",
-                        "outer"
+                        "type": "string",
+                        "enum": [
+                          "top"
+                        ]
+                      }
+                    },
+                    "maxGarments": {
+                      "type": "integer",
+                      "enum": [
+                        1
                       ]
                     },
                     "keepBackground": {
-                      "type": "boolean",
-                      "example": false
+                      "type": "boolean"
                     },
                     "engine": {
-                      "type": "string",
-                      "example": "yolov8-pose+rembg:birefnet-general"
-                    },
-                    "message": {
                       "type": "string"
                     },
-                    "validationVerified": {
-                      "type": "boolean",
-                      "description": "true khi AI Service kiểm tra người/mặt; false ở chế độ demo Sharp"
+                    "preprocessingVersion": {
+                      "type": "string"
                     },
                     "warnings": {
                       "type": "array",
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "message": {
+                      "type": "string"
                     }
                   }
-                },
-                "example": {
-                  "success": true,
-                  "image": "data:image/png;base64,<PNG 768x1024>",
-                  "framing": "half_body",
-                  "framingLabel": "Nửa người",
-                  "supportedSlots": [
-                    "top",
-                    "outer"
-                  ],
-                  "keepBackground": false,
-                  "validationVerified": true,
-                  "warnings": [],
-                  "engine": "yolov8-pose+rembg:birefnet-general",
-                  "message": "Đã kiểm tra và tách nền trắng."
                 }
               }
             }
           },
           "400": {
-            "description": "Ảnh thiếu khuôn mặt / quá nhỏ / mờ / tối / nhiều người (INVALID_IMAGE / AI_VALIDATION_ERROR)",
+            "description": "Ảnh hoặc mã sản phẩm không hợp lệ.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "multiplePeople": {
-                    "value": {
-                      "code": "AI_VALIDATION_ERROR",
-                      "message": "Ảnh có nhiều hơn 1 người. Vui lòng chỉ chụp một mình bạn.",
-                      "requestId": "demo-request-id"
-                    }
-                  },
-                  "missingFace": {
-                    "value": {
-                      "code": "AI_VALIDATION_ERROR",
-                      "message": "Chưa nhận diện rõ khuôn mặt. Vui lòng quay mặt về phía máy ảnh và đủ sáng.",
-                      "requestId": "demo-request-id"
-                    }
-                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ảnh, tư thế hoặc bộ trang phục chưa hỗ trợ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "429": {
-            "description": "Vượt giới hạn 25 request AI/phút/owner (RATE_LIMIT)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Payload JSON vượt 15.000.000 bytes (BODY_LIMIT)",
+            "description": "Giới hạn lượt hoặc hàng đợi đầy.",
             "content": {
               "application/json": {
                 "schema": {
@@ -184,16 +214,11 @@
             }
           },
           "503": {
-            "description": "AI Service đã cấu hình nhưng không kết nối được / timeout 25s / lỗi nội bộ (AI_UNAVAILABLE)",
+            "description": "Thiếu dịch vụ, trọng số hoặc bộ chuẩn bị ảnh. Không chuyển sang ghép 2D.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
-                },
-                "example": {
-                  "code": "AI_UNAVAILABLE",
-                  "message": "Dịch vụ kiểm tra ảnh chưa sẵn sàng. Vui lòng thử lại.",
-                  "requestId": "demo-request-id"
                 }
               }
             }
@@ -206,7 +231,7 @@
         "tags": [
           "AI Vision Pipeline"
         ],
-        "summary": "Bước 2: Phối nhiều lớp trang phục thích ứng theo framing (toàn thân / nửa người / cận mặt & vai) kèm Cache Hash & TTL 24h",
+        "summary": "Bước 2: tạo job VITON-HD cho đúng một áo thân trên",
         "requestBody": {
           "required": true,
           "content": {
@@ -220,33 +245,19 @@
                 "properties": {
                   "personImage": {
                     "type": "string",
-                    "description": "Ảnh nền trắng từ Bước 1 (Data URI base64)"
+                    "description": "Data URI PNG/JPEG/WebP, tối đa 10MB ảnh, 25 triệu pixels; tối đa 15MB payload."
                   },
                   "framing": {
                     "type": "string",
                     "enum": [
                       "full_body",
-                      "half_body",
-                      "portrait_upper"
+                      "half_body"
                     ]
-                  },
-                  "method": {
-                    "type": "string",
-                    "enum": [
-                      "auto",
-                      "gemini",
-                      "lora"
-                    ],
-                    "default": "auto"
-                  },
-                  "forceRefresh": {
-                    "type": "boolean",
-                    "default": false
                   },
                   "items": {
                     "type": "array",
                     "minItems": 1,
-                    "description": "Với sản phẩm có trong catalog, gateway lấy slot, category và cut từ catalog (giá trị client gửi kèm bị bỏ qua); garmentImage phải trùng ảnh của catalog hoặc là data URL ảnh tự tải lên, sai thì trả 400 INVALID_TRYON. Mã id ngoài catalog vẫn dùng slot do client khai báo.",
+                    "maxItems": 1,
                     "items": {
                       "type": "object",
                       "required": [
@@ -255,180 +266,83 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "example": "rose-knit"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "category": {
-                          "type": "string",
-                          "enum": [
-                            "tops",
-                            "bottoms",
-                            "dresses"
-                          ]
-                        },
-                        "cut": {
-                          "type": "string"
+                          "description": "ID áo thân trên trong catalog; category/slot do server kiểm tra."
                         },
                         "garmentImage": {
                           "type": "string",
-                          "example": "/images/garments/rose-knit.png"
-                        },
-                        "layer_level": {
-                          "type": "integer",
-                          "enum": [
-                            1,
-                            2
-                          ],
-                          "default": 1
-                        },
-                        "slot": {
-                          "type": "string",
-                          "enum": [
-                            "top",
-                            "bottom",
-                            "outer",
-                            "dress"
-                          ]
+                          "description": "Tùy chọn: Data URI ảnh tự tải lên, hoặc đúng đường dẫn ảnh /images/garments/ của chính sản phẩm này; ảnh của sản phẩm khác trả 400 INVALID_TRYON."
                         }
                       }
                     }
+                  },
+                  "forceRefresh": {
+                    "type": "boolean",
+                    "default": false
                   }
                 }
-              },
-              "example": {
-                "personImage": "data:image/png;base64,<ảnh từ bước 1>",
-                "framing": "half_body",
-                "method": "lora",
-                "items": [
-                  {
-                    "id": "rose-knit"
-                  },
-                  {
-                    "id": "navy-blazer"
-                  }
-                ],
-                "forceRefresh": false
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Phối đồ hoàn tất, trả ảnh kết quả kèm jobId, framing và danh sách cảnh báo (nếu có)",
+            "description": "Kết quả cache đã hoàn tất.",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/JobView"
                     },
-                    "jobId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "imageUrl": {
-                      "type": "string",
-                      "example": "/api/media/550e8400-e29b-41d4-a716-446655440000"
-                    },
-                    "image": {
-                      "type": "string",
-                      "description": "Ảnh kết quả PNG Data URI base64"
-                    },
-                    "framing": {
-                      "type": "string",
-                      "enum": [
-                        "full_body",
-                        "half_body",
-                        "portrait_upper"
-                      ]
-                    },
-                    "warnings": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
+                    {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "boolean"
+                        },
+                        "cached": {
+                          "type": "boolean"
+                        },
+                        "reused": {
+                          "type": "boolean"
+                        }
                       }
-                    },
-                    "cached": {
-                      "type": "boolean"
-                    },
-                    "engine": {
-                      "type": "string",
-                      "example": "pose-face-guided-2d"
-                    },
-                    "message": {
-                      "type": "string"
                     }
-                  }
-                },
-                "examples": {
-                  "first": {
-                    "summary": "Lần đầu (engine phụ thuộc môi trường)",
-                    "value": {
-                      "success": true,
-                      "cached": false,
-                      "framing": "half_body",
-                      "warnings": [
-                        "Chưa nạp trọng số LoRA. Đang dùng mô hình nền hoặc ghép ảnh 2D dự phòng."
-                      ],
-                      "jobId": "550e8400-e29b-41d4-a716-446655440000",
-                      "imageUrl": "/api/media/550e8400-e29b-41d4-a716-446655440001",
-                      "image": "data:image/png;base64,<PNG>",
-                      "engine": "pose-face-guided-2d",
-                      "message": "Phối đồ AI hoàn tất."
+                  ]
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Đã xếp job hoặc dùng lại job đang chạy; polling /api/jobs/{id}.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/JobView"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "boolean"
+                        },
+                        "cached": {
+                          "type": "boolean"
+                        },
+                        "reused": {
+                          "type": "boolean"
+                        }
+                      }
                     }
-                  },
-                  "cache": {
-                    "summary": "Gọi lại cùng cookie/payload, cached=true",
-                    "value": {
-                      "success": true,
-                      "cached": true,
-                      "framing": "half_body",
-                      "warnings": [
-                        "Chưa nạp trọng số LoRA. Đang dùng mô hình nền hoặc ghép ảnh 2D dự phòng."
-                      ],
-                      "jobId": "550e8400-e29b-41d4-a716-446655440000",
-                      "imageUrl": "/api/media/550e8400-e29b-41d4-a716-446655440001",
-                      "image": "data:image/png;base64,<PNG>",
-                      "engine": "pose-face-guided-2d",
-                      "message": "Lấy kết quả phối đồ tức thì từ bộ nhớ đệm."
-                    }
-                  }
+                  ]
                 }
               }
             }
           },
           "400": {
-            "description": "Ảnh hỏng / thiếu mặt / nhiều người / item hoặc đường dẫn không hợp lệ (INVALID_IMAGE / INVALID_TRYON / AI_VALIDATION_ERROR)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
-                },
-                "examples": {
-                  "multiplePeople": {
-                    "value": {
-                      "code": "AI_VALIDATION_ERROR",
-                      "message": "Ảnh có nhiều hơn 1 người. Vui lòng chỉ chụp một mình bạn.",
-                      "requestId": "demo-request-id"
-                    }
-                  },
-                  "missingFace": {
-                    "value": {
-                      "code": "AI_VALIDATION_ERROR",
-                      "message": "Chưa nhận diện rõ khuôn mặt. Vui lòng quay mặt về phía máy ảnh và đủ sáng.",
-                      "requestId": "demo-request-id"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Lỗi xử lý phối đồ (TRYON_ERROR)",
+            "description": "Ảnh hoặc mã sản phẩm không hợp lệ.",
             "content": {
               "application/json": {
                 "schema": {
@@ -437,8 +351,8 @@
               }
             }
           },
-          "413": {
-            "description": "Payload JSON vượt 15.000.000 bytes (BODY_LIMIT)",
+          "422": {
+            "description": "Ảnh, tư thế hoặc bộ trang phục chưa hỗ trợ.",
             "content": {
               "application/json": {
                 "schema": {
@@ -448,7 +362,17 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn 25 request AI/phút/owner (RATE_LIMIT)",
+            "description": "Giới hạn lượt hoặc hàng đợi đầy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Thiếu dịch vụ, trọng số hoặc bộ chuẩn bị ảnh. Không chuyển sang ghép 2D.",
             "content": {
               "application/json": {
                 "schema": {
@@ -460,5 +384,113 @@
         }
       }
     }
-  }
+  },
+  "components": {
+    "schemas": {
+      "JobView": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "avatar",
+              "try-on"
+            ]
+          },
+          "profileVersion": {
+            "type": "integer"
+          },
+          "productId": {
+            "type": "string",
+            "nullable": true
+          },
+          "productIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "2d",
+              "face",
+              "ai"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "processing",
+              "completed",
+              "failed"
+            ]
+          },
+          "stage": {
+            "type": "string"
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceImageUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ảnh trước khi thử, cùng owner và TTL với kết quả."
+          },
+          "engine": {
+            "type": "string",
+            "nullable": true
+          },
+          "modelVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "framing": {
+            "type": "string",
+            "nullable": true
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "SessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "forme_sid",
+        "description": "Cookie phiên HttpOnly SameSite=Lax do Gateway cấp tự động cho khách hoặc tài khoản đăng nhập."
+      }
+    }
+  },
+  "security": [
+    {
+      "SessionCookie": []
+    }
+  ]
 }
