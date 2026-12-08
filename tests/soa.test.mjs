@@ -157,13 +157,23 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(await store.get('SELECT * FROM states WHERE owner=?', 'g:expired-guest'), undefined);
   });
 
-  await t.test('Service 02 (Tuong): Catalog Pagination, Detail & Cart Stock Integrity', async () => {
+  await t.test('Service 02 (Tuong): Catalog Pagination, Search, Cart Stock & Checkout Orders', async () => {
     const client = createClient();
 
     const prodList = await client('/api/products?page=1&limit=8');
     assert.equal(prodList.status, 200);
     assert.equal(prodList.data.items.length, 8);
     assert.equal(prodList.data.total, 17);
+    assert.equal(prodList.data.limit, 8);
+    assert.equal(prodList.data.totalPages, 3);
+
+    const filtered = await client('/api/products?category=tops&limit=24');
+    assert.equal(filtered.status, 200);
+    assert.ok(filtered.data.items.every(item => item.category === 'tops'));
+
+    const searched = await client('/api/search', 'POST', { q: 'áo', category: 'tops' });
+    assert.equal(searched.status, 200);
+    assert.ok(Array.isArray(searched.data.results) && searched.data.results.length > 0);
 
     const detail = await client('/api/products/rose-knit');
     assert.equal(detail.status, 200);
@@ -171,6 +181,7 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
 
     const missing = await client('/api/products/khong-ton-tai');
     assert.equal(missing.status, 404);
+    assert.equal(missing.data.code, 'NOT_FOUND');
 
     const added = await client('/api/cart/items', 'POST', { productId: 'rose-knit', size: 'M', quantity: 1 });
     assert.equal(added.status, 200);
@@ -184,6 +195,48 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     const removed = await client('/api/cart/items', 'DELETE', { productId: 'rose-knit', size: 'M' });
     assert.equal(removed.status, 200);
     assert.equal(removed.data.count, 0);
+
+    // Checkout: empty cart -> 422 EMPTY_CART
+    const emptyOrder = await client('/api/orders', 'POST', {
+      shippingInfo: { fullName: 'Nguyễn Xuân Tường', phone: '0901234567', address: '123 Cầu Giấy, Hà Nội' },
+      paymentMethod: 'cod',
+    });
+    assert.equal(emptyOrder.status, 422);
+    assert.equal(emptyOrder.data.code, 'EMPTY_CART');
+
+    // Add 2 categories (top + bottom) to verify 5% combo set discount
+    await client('/api/cart/items', 'POST', { productId: 'rose-knit', size: 'M', quantity: 1 });
+    await client('/api/cart/items', 'POST', { productId: 'ivory-pants', size: 'M', quantity: 1 });
+
+    const badShip = await client('/api/orders', 'POST', {
+      shippingInfo: { fullName: 'Nguyễn Xuân Tường', phone: '123', address: '123 Cầu Giấy, Hà Nội' },
+      paymentMethod: 'cod',
+    });
+    assert.equal(badShip.status, 422);
+    assert.equal(badShip.data.code, 'INVALID_SHIPPING');
+
+    const badPay = await client('/api/orders', 'POST', {
+      shippingInfo: { fullName: 'Nguyễn Xuân Tường', phone: '0901234567', address: '123 Cầu Giấy, Hà Nội' },
+      paymentMethod: 'bitcoin',
+    });
+    assert.equal(badPay.status, 422);
+    assert.equal(badPay.data.code, 'INVALID_PAYMENT');
+
+    const created = await client('/api/orders', 'POST', {
+      shippingInfo: { fullName: 'Nguyễn Xuân Tường', phone: '0901234567', address: '123 Cầu Giấy, Hà Nội', note: 'Giao giờ hành chính' },
+      paymentMethod: 'momo',
+    });
+    assert.equal(created.status, 201);
+    assert.ok(created.headers.get('location')?.startsWith('/api/orders/'));
+    assert.equal(created.data.order.status, 'confirmed');
+    assert.ok(created.data.order.discount > 0);
+    assert.equal(created.data.order.total, created.data.order.subtotal - created.data.order.discount);
+    assert.equal(created.data.cart.count, 0);
+
+    const listed = await client('/api/orders');
+    assert.equal(listed.status, 200);
+    assert.equal(listed.data.total, 1);
+    assert.equal(listed.data.items[0].orderId, created.data.order.orderId);
   });
 
   await t.test('Service 03 (Tung): Stylist Outfit Conflict Resolution & Layering Order', async () => {

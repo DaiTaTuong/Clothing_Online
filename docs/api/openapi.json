@@ -29,6 +29,10 @@
       "description": "Giỏ hàng và kiểm tra tồn kho theo size"
     },
     {
+      "name": "Orders",
+      "description": "Đặt hàng (Checkout) và lịch sử đơn hàng"
+    },
+    {
       "name": "Stylist & Chat",
       "description": "Chatbot tư vấn thời trang và chuẩn hóa bộ phối đồ"
     },
@@ -365,7 +369,8 @@
             "schema": {
               "type": "string"
             },
-            "description": "Từ khóa tìm kiếm tiếng Việt"
+            "description": "Từ khóa tìm kiếm tiếng Việt",
+            "example": "áo"
           },
           {
             "name": "category",
@@ -426,12 +431,47 @@
                       }
                     },
                     "total": {
-                      "type": "integer"
+                      "type": "integer",
+                      "example": 17
                     },
                     "page": {
-                      "type": "integer"
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "example": 6
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "example": 3
                     }
                   }
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "rose-knit",
+                      "name": "Áo dệt kim Rosé",
+                      "category": "tops",
+                      "cut": "knit",
+                      "color": "Hồng đất",
+                      "price": 459000,
+                      "stock": {
+                        "XS": 4,
+                        "S": 6,
+                        "M": 8,
+                        "L": 5,
+                        "XL": 3
+                      },
+                      "image": "/images/products/rose-knit.png",
+                      "garmentImage": "/images/garments/rose-knit.png"
+                    }
+                  ],
+                  "total": 17,
+                  "page": 1,
+                  "limit": 6,
+                  "totalPages": 3
                 }
               }
             }
@@ -468,6 +508,23 @@
                       "$ref": "#/components/schemas/Product"
                     }
                   }
+                },
+                "example": {
+                  "product": {
+                    "id": "rose-knit",
+                    "name": "Áo dệt kim Rosé",
+                    "category": "tops",
+                    "cut": "knit",
+                    "color": "Hồng đất",
+                    "price": 459000,
+                    "stock": {
+                      "XS": 4,
+                      "S": 6,
+                      "M": 8,
+                      "L": 5,
+                      "XL": 3
+                    }
+                  }
                 }
               }
             }
@@ -478,6 +535,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "message": "Sản phẩm không tồn tại.",
+                  "requestId": "req-02-404"
                 }
               }
             }
@@ -546,12 +608,27 @@
                     "example": "áo sơ mi đi làm cho da ngăm dưới 500k"
                   },
                   "category": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "tops",
+                      "bottoms",
+                      "dresses"
+                    ]
                   },
                   "occasion": {
-                    "type": "string"
+                    "type": "string",
+                    "enum": [
+                      "office",
+                      "casual",
+                      "formal"
+                    ]
                   }
                 }
+              },
+              "example": {
+                "q": "áo đi làm dưới 500k",
+                "category": "tops",
+                "occasion": "office"
               }
             }
           }
@@ -583,6 +660,18 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CartResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "productId": "rose-knit",
+                      "size": "M",
+                      "quantity": 1,
+                      "subtotal": 459000
+                    }
+                  ],
+                  "count": 1,
+                  "total": 459000
                 }
               }
             }
@@ -602,6 +691,11 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CartItemInput"
+              },
+              "example": {
+                "productId": "rose-knit",
+                "size": "M",
+                "quantity": 1
               }
             }
           }
@@ -623,6 +717,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "code": "INVALID_CART",
+                  "message": "Size hoặc số lượng không còn đủ trong kho.",
+                  "requestId": "req-cart-422"
                 }
               }
             }
@@ -640,6 +739,11 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CartItemInput"
+              },
+              "example": {
+                "productId": "rose-knit",
+                "size": "M",
+                "quantity": 2
               }
             }
           }
@@ -692,6 +796,10 @@
                     "example": "M"
                   }
                 }
+              },
+              "example": {
+                "productId": "rose-knit",
+                "size": "M"
               }
             }
           }
@@ -703,6 +811,141 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CartResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Lấy danh sách đơn hàng của phiên/tài khoản hiện tại",
+        "responses": {
+          "200": {
+            "description": "Danh sách đơn hàng mới nhất (tối đa 50 đơn)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Order"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "example": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Tạo đơn hàng mới (Checkout) từ giỏ hàng hoặc danh sách món chỉ định",
+        "description": "Kiểm tra tồn kho từng size, áp dụng ưu đãi phối set 5% khi có từ 2 danh mục trở lên, lưu đơn vào DB trong transaction và tự động xóa giỏ hàng hiện tại.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderInput"
+              },
+              "example": {
+                "shippingInfo": {
+                  "fullName": "Nguyễn Xuân Tường",
+                  "phone": "0901234567",
+                  "address": "123 Cầu Giấy, Hà Nội",
+                  "note": "Giao giờ hành chính"
+                },
+                "paymentMethod": "cod"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tạo đơn hàng thành công (kèm header Location: /api/orders/{orderId})",
+            "headers": {
+              "Location": {
+                "description": "URI của đơn hàng mới tạo",
+                "schema": {
+                  "type": "string",
+                  "example": "/api/orders/550e8400-e29b-41d4-a716-446655440000"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/Order"
+                    },
+                    "cart": {
+                      "$ref": "#/components/schemas/CartResponse"
+                    }
+                  }
+                },
+                "example": {
+                  "order": {
+                    "orderId": "550e8400-e29b-41d4-a716-446655440000",
+                    "items": [
+                      {
+                        "productId": "rose-knit",
+                        "name": "Áo dệt kim Rosé",
+                        "size": "M",
+                        "quantity": 1,
+                        "unitPrice": 459000,
+                        "subtotal": 459000
+                      }
+                    ],
+                    "shippingInfo": {
+                      "fullName": "Nguyễn Xuân Tường",
+                      "phone": "0901234567",
+                      "address": "123 Cầu Giấy, Hà Nội",
+                      "note": "Giao giờ hành chính"
+                    },
+                    "paymentMethod": "cod",
+                    "subtotal": 459000,
+                    "discount": 0,
+                    "total": 459000,
+                    "status": "confirmed",
+                    "tryOnJobId": null,
+                    "createdAt": "2026-12-08T08:30:00.000Z"
+                  },
+                  "cart": {
+                    "items": [],
+                    "count": 0,
+                    "total": 0
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Giỏ hàng trống, vượt tồn kho hoặc thông tin giao hàng/thanh toán không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "code": "EMPTY_CART",
+                  "message": "Giỏ hàng đang trống. Vui lòng thêm sản phẩm trước khi đặt hàng.",
+                  "requestId": "req-order-422"
                 }
               }
             }
@@ -1938,6 +2181,115 @@
           "total": {
             "type": "integer",
             "example": 978000
+          }
+        }
+      },
+      "ShippingInfo": {
+        "type": "object",
+        "required": [
+          "fullName",
+          "phone",
+          "address"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "example": "Nguyễn Xuân Tường"
+          },
+          "phone": {
+            "type": "string",
+            "example": "0901234567"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 240,
+            "example": "123 Cầu Giấy, Hà Nội"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 240,
+            "example": "Giao giờ hành chính"
+          }
+        }
+      },
+      "OrderInput": {
+        "type": "object",
+        "required": [
+          "shippingInfo"
+        ],
+        "properties": {
+          "shippingInfo": {
+            "$ref": "#/components/schemas/ShippingInfo"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "cod",
+              "bank_transfer",
+              "momo",
+              "card"
+            ],
+            "default": "cod"
+          },
+          "tryOnJobId": {
+            "type": "string",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItemInput"
+            }
+          }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "shippingInfo": {
+            "$ref": "#/components/schemas/ShippingInfo"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "cod",
+              "bank_transfer",
+              "momo",
+              "card"
+            ]
+          },
+          "subtotal": {
+            "type": "integer"
+          },
+          "discount": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "example": "confirmed"
+          },
+          "tryOnJobId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

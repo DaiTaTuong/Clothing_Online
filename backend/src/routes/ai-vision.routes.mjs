@@ -51,8 +51,8 @@ export async function handleAiVisionRoutes(ctx) {
     if (data.framing && !['full_body', 'half_body'].includes(data.framing)) {
       throw fail(422, 'UNSUPPORTED_FRAMING', 'Ảnh cần thấy rõ vai, tay và hông. Ảnh cận mặt chưa hỗ trợ.');
     }
-    const status = await requireModel();
-    const isCatvton = status.engine === 'catvton';
+    const status = await modelStatus();
+    const isCatvton = status.ready ? status.engine === 'catvton' : (process.env.VTON_ENGINE || 'viton-hd').toLowerCase() === 'catvton';
     const maxItems = isCatvton ? 3 : 1;
     if (!Array.isArray(data.items) || data.items.length < 1 || data.items.length > maxItems) {
       throw fail(422, 'UNSUPPORTED_OUTFIT', isCatvton ? 'Chọn từ 1 đến 3 món đồ cho mỗi lượt thử.' : 'Chọn đúng một áo thân trên cho mỗi lượt thử VITON-HD.');
@@ -85,6 +85,7 @@ export async function handleAiVisionRoutes(ctx) {
         garment_image: 'data:image/png;base64,' + garment.toString('base64'),
       });
     }
+    if (!status.ready) throw fail(503, 'VTON_UNAVAILABLE', status.message);
     const source = await sharp(person.bytes, { limitInputPixels: 25_000_000 }).rotate().png().toBuffer();
     const key = digest(JSON.stringify([status.engine + '-v1', status.modelVersion, status.preprocessingVersion,
       process.env.AI_SERVICE_URL, digest(source), garmentDigests, data.framing || 'auto']));
