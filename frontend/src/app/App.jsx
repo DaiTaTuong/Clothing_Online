@@ -6,6 +6,7 @@ import {IconButton,Link} from '../components/ui/index.jsx';
 import {Account,Cart,ProfileDialog,SizeDialog} from '../features/shop/Account.jsx';
 import {Shop} from '../features/shop/Shop.jsx';
 import {Fitting} from '../features/fitting-room/Fitting.jsx';
+import {Checkout} from '../features/shop/Checkout.jsx';
 import {Chat} from '../features/chat/Chat.jsx';
 const emptyCart={items:[],count:0,total:0};
 const location=()=>window.location.pathname+window.location.search;
@@ -31,11 +32,12 @@ export function App(){
     return()=>{active=false;};
   },[redo]);
   const [path,raw]=route.split('?'), params=new URLSearchParams(raw), query=params.get('q')||'';
-  const fitting=path==='/fitting-room', account=path==='/account', shop=!fitting&&!account;
+  const fitting=path==='/fitting-room', account=path==='/account', checkout=path==='/checkout', shop=!fitting&&!account&&!checkout;
   useEffect(()=>setSearch(query),[query]);
   const profile=session?.profile, cart=session?.cart||emptyCart;
   async function saveProfile(p,say=true){const value=await api('/profile','PUT',p);setSession(value);if(say)notify('Đã lưu hồ sơ vóc dáng.');return value;}
   async function add(p,size){const next=await api('/cart/items','POST',{productId:p.id,size});setSession(s=>({...s,cart:next}));notify(`Đã thêm ${p.name} · size ${size}`);}
+  async function addOutfit(items){const next=await api('/cart/items','POST',{items});setSession(s=>({...s,cart:next}));}
   async function updateCart(p,quantity){const next=await api('/cart/items',quantity===0?'DELETE':'PATCH',{productId:p.productId,size:p.size,quantity});setSession(s=>({...s,cart:next}));}
   const onCart=p=>setDialog({type:'size',product:p,showTry:false});
   const onDetail=p=>setDialog({type:'size',product:p,showTry:true});
@@ -57,14 +59,15 @@ export function App(){
       </div>
     </div></header>
     {initError&&<div className="shell boot-error" role="alert"><CircleAlert size={16}/> {initError} <button className="text-button" onClick={()=>setRedo(n=>n+1)}>Tải lại</button></div>}
-    {fitting?<Fitting session={session} products={products} itemId={params.get('item_id')||''} itemsParam={params.get('items')||''} look={params.get('look')} navigate={navigate} onSession={setSession} {...{saveProfile,onCart,notify}} addToCart={add} onItem={setItem} onTryOnLinked={setTryOnJobId}/>:
+    {fitting?<Fitting session={session} products={products} itemId={params.get('item_id')||''} itemsParam={params.get('items')||''} look={params.get('look')} navigate={navigate} onSession={setSession} {...{saveProfile,onCart,notify}} addToCart={add} addOutfitToCart={addOutfit} onItem={setItem} onTryOnLinked={setTryOnJobId}/>:
+      checkout?<Checkout session={session} onSession={setSession} navigate={navigate} tryOnJobId={params.get('tryOnJobId')||tryOnJobId} onOrderCreated={()=>setTryOnJobId(null)}/>:
       account?<Account session={session} onSession={setSession} {...{products,navigate,editProfile,notify}}/>:
       <Shop {...{session,navigate,query,onCart,onDetail}} openChat={()=>setChat(true)} />}
     <footer className="site-footer"><div className="shell footer-inner"><Link to="/" navigate={navigate} className="brand"><strong>FORME<span>°</span></strong><small>STUDIO</small></Link><span>© {new Date().getFullYear()} FORME Studio</span><Link to={tryUrl()} navigate={navigate}>Phòng thử đồ <ArrowUpRight size={15}/></Link></div></footer>
-    {session&&!account&&<Chat open={chat} setOpen={setChat} session={session} {...{products,navigate}} page={fitting?'fitting':'shop'} productId={fitting?item:undefined}/>}
+    {session&&!account&&!checkout&&<Chat open={chat} setOpen={setChat} session={session} {...{products,navigate}} page={fitting?'fitting':'shop'} productId={fitting?item:undefined}/>}
     {dialog?.type==='profile'&&session&&<ProfileDialog {...{session,close,navigate}} save={saveProfile}/>}
     {dialog?.type==='size'&&<SizeDialog product={dialog.product} showTry={dialog.showTry} {...{profile,close,navigate,add}}/>}
-    {dialog?.type==='cart'&&<Cart {...{cart,session,close,notify,tryOnJobId}} update={updateCart} onOrderCreated={nextCart=>{setSession(s=>({...s,cart:nextCart||emptyCart}));setTryOnJobId(null);}}/>}
+    {dialog?.type==='cart'&&<Cart {...{cart,session,close,notify,tryOnJobId,navigate}} update={updateCart} onOrderCreated={nextCart=>{setSession(s=>({...s,cart:nextCart||emptyCart}));setTryOnJobId(null);}}/>}
     {toast&&<div className="toast" role="status">{toast}<IconButton label="Đóng thông báo" onClick={()=>setToast('')}><X size={15}/></IconButton></div>}
   </>;
 }

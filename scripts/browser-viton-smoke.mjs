@@ -42,7 +42,7 @@ try {
   await page.locator('input[type=file]').setInputFiles({ name: 'person.png', mimeType: 'image/png', buffer: input });
   await page.getByRole('button', { name: 'Bước 1: Chuẩn bị ảnh', exact: true }).click();
   await page.getByRole('button', { name: 'Đã chuẩn bị ảnh', exact: true }).waitFor();
-  const run = page.getByRole('button', { name: 'Bước 2: Thử áo', exact: true });
+  const run = page.getByRole('button', { name: 'Bước 2: Thử đồ', exact: true });
   assert.ok(await run.isEnabled());
   const jeans = page.locator('.wardrobe-list button').filter({ hasText: 'Jeans ống đứng Indigo' });
   await jeans.click(); assert.ok(await run.isDisabled());
@@ -66,7 +66,7 @@ try {
   await page.getByRole('button', { name: 'Trước (Gốc)', exact: true }).click();
   const source = await page.getByAltText('Phối đồ AI').getAttribute('src');
   assert.match(source, /^data:image\/png;base64,/); assert.notEqual(source, rendered);
-  await page.getByRole('button', { name: 'Bước 2: Thử áo', exact: true }).click();
+  await page.getByRole('button', { name: 'Bước 2: Thử đồ', exact: true }).click();
   await page.getByRole('button', { name: 'Lưu kết quả', exact: true }).waitFor();
   assert.equal(inferenceCalls, 1, 'Restored inputs should hit the same model cache');
 
@@ -76,7 +76,7 @@ try {
   await page.locator('input[type=file]').setInputFiles({ name: 'person-2.png', mimeType: 'image/png', buffer: changed });
   await page.getByRole('button', { name: 'Bước 1: Chuẩn bị ảnh', exact: true }).click();
   await page.getByRole('button', { name: 'Đã chuẩn bị ảnh', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Bước 2: Thử áo', exact: true }).click();
+  await page.getByRole('button', { name: 'Bước 2: Thử đồ', exact: true }).click();
   await page.locator('.stage-error').filter({ hasText: 'Checkpoint chưa sẵn sàng.' }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Lưu kết quả', exact: true }).count(), 0);
   for (const width of [390, 768]) {

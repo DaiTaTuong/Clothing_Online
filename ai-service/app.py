@@ -26,6 +26,8 @@ if env_file.exists():
 
 from catvton.config import CatVtonSettings
 from catvton.runtime import CatVtonRuntime
+from hrviton.config import HrVitonSettings
+from hrviton.runtime import HrVitonRuntime
 from viton.config import Settings
 from viton.images import decode_image, encode_image
 from viton.runtime import VitonRuntime
@@ -34,8 +36,17 @@ from viton.errors import InputError, ModelUnavailable
 
 logger = logging.getLogger(__name__)
 ACTIVE_ENGINE = os.environ.get('VTON_ENGINE', 'viton-hd').strip().lower()
-runtime = CatVtonRuntime(CatVtonSettings.from_env()) if ACTIVE_ENGINE == 'catvton' else VitonRuntime(Settings.from_env())
-app = FastAPI(title='FORME Virtual Try-On AI', version='3.1.0', description='Local CatVTON / VITON-HD inference service.')
+if ACTIVE_ENGINE == 'catvton':
+    runtime = CatVtonRuntime(CatVtonSettings.from_env())
+elif ACTIVE_ENGINE == 'hr-viton':
+    runtime = HrVitonRuntime(HrVitonSettings.from_env())
+else:
+    runtime = VitonRuntime(Settings.from_env())
+app = FastAPI(title='FORME Virtual Try-On AI', version='3.2.0', description='Local CatVTON / VITON-HD / HR-VITON inference service.')
+
+
+def engine_label():
+    return getattr(runtime, 'label', 'CatVTON')
 
 
 @app.get('/health')
@@ -94,10 +105,10 @@ def try_on(req: TryOnRequest):
             result, framing = runtime.render_items(person, decoded_items)
         else:
             if len(req.garments) != 1:
-                raise InputError('VITON-HD hỗ trợ đúng một áo thân trên mỗi lượt.')
+                raise InputError(f'{engine_label()} hỗ trợ đúng một áo thân trên mỗi lượt.')
             item = req.garments[0]
             if item.category != 'tops' or item.slot != 'top' or item.cut == 'blazer' or item.layer_level != 1:
-                raise InputError('VITON-HD hiện hỗ trợ áo thân trên; hãy bỏ áo khoác, quần và đầm khỏi lượt thử.')
+                raise InputError(f'{engine_label()} hiện hỗ trợ áo thân trên; hãy bỏ áo khoác, quần và đầm khỏi lượt thử.')
             garment = decode_image(item.garment_image, mode='RGBA')
             mask = decode_image(item.garment_mask, mode='L') if item.garment_mask else None
             result, framing = runtime.render(person, garment, mask)
@@ -111,8 +122,8 @@ def try_on(req: TryOnRequest):
     except ModelUnavailable as exc:
         raise HTTPException(503, str(exc)) from exc
     except Exception as exc:
-        logger.exception('VITON-HD inference failed')
-        raise HTTPException(503, 'VITON-HD chưa tạo được kết quả. Kiểm tra checkpoint, bộ nhớ GPU và log dịch vụ.') from exc
+        logger.exception('%s inference failed', engine_label())
+        raise HTTPException(503, f'{engine_label()} chưa tạo được kết quả. Kiểm tra checkpoint, bộ nhớ GPU và log dịch vụ.') from exc
 
 
 if __name__ == '__main__':

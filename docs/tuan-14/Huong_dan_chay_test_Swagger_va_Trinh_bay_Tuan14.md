@@ -1,5 +1,7 @@
 # HƯỚNG DẪN CHẠY CODE, TEST SWAGGER UI & TRÌNH BÀY USE CASE (REPORT TUẦN 14)
 
+> Cập nhật 08/12/2026: dùng [Kịch bản demo E2E đã kiểm tra](Kich_ban_demo_E2E_da_kiem_tra.md) để diễn tập theo code hiện tại và xem giới hạn AI thật. Hướng dẫn bên dưới có một số nội dung cũ về số bảng, mã lỗi và luồng AI; đối chiếu OpenAPI hiện tại trước khi trình bày.
+
 Tài liệu này giúp cả 5 thành viên nhóm **FORME Studio** chạy đúng hệ thống với **PostgreSQL**, kiểm thử toàn bộ luồng nghiệp vụ trên **Swagger UI**, và biết chính xác **mỗi người phải trình bày gì trước thầy** trong buổi đánh giá Tuần 14.
 
 ---
@@ -19,7 +21,7 @@ Chọn **1 trong 2 cách**:
 ### 1.2. Khởi tạo dữ liệu, chạy Test & bật Server
 Chạy lần lượt các lệnh sau tại thư mục gốc dự án:
 ```powershell
-# 1. Tạo 6 bảng PostgreSQL & seed 2 tài khoản mẫu (admin + member)
+# 1. Tạo 7 bảng PostgreSQL & seed 2 tài khoản mẫu (admin + member)
 npm.cmd run db:seed
 
 # 2. Chạy toàn bộ automated test suite (bằng chứng kiểm thử cho Report 14)

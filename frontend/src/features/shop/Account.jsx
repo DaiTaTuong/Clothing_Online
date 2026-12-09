@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, LogOut, Minus, Plus, Ruler, Shield, ShoppingBag, Trash2, UserRound} from 'lucide-react';
 import {categoryNames,fitSize,measurements,money,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl} from '../../app/api.js';
@@ -37,8 +37,9 @@ export function SizeDialog({product:p,profile,close,navigate,add,showTry=true}) 
     <button className="btn btn-primary wide" disabled={!size||busy} onClick={async()=>{setBusy(true);setError('');try{await add(p,size);close();}catch(e){setError(e.message);}finally{setBusy(false);}}}><ShoppingBag size={17}/> Thêm vào giỏ</button>
   </Dialog>;
 }
-export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId}) {
+export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId,navigate}) {
   const [busy,setBusy]=useState(''),[error,setError]=useState('');
+  const submitting=useRef(false);
   const [step,setStep]=useState('cart'); // 'cart' | 'checkout' | 'done'
   const [order,setOrder]=useState(null);
   const [shipping,setShipping]=useState({
@@ -59,6 +60,8 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
 
   async function submitCheckout(e) {
     e.preventDefault();
+    if (submitting.current) return;
+    submitting.current=true;
     setBusy('checkout');
     setError('');
     try {
@@ -79,6 +82,7 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
     } catch (ex) {
       setError(ex.message);
     } finally {
+      submitting.current=false;
       setBusy('');
     }
   }
@@ -123,6 +127,7 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
       <div className="cart-total"><span>Tạm tính</span><strong>{money(cart.total)}</strong></div>
       {discount>0&&<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set (5%)</span><strong>-{money(discount)}</strong></div>}
       <div className="cart-total"><span>Tổng thanh toán</span><strong>{money(finalTotal)}</strong></div>
+      <button className="btn btn-outline wide" disabled={!!busy} onClick={()=>{close();navigate('/checkout');}}>Đi tới Tính tiền <ArrowRight size={16}/></button>
       <button className="btn btn-primary wide" onClick={()=>{setStep('checkout');setError('');}}>Tiến hành thanh toán <ArrowRight size={16}/></button>
       <button type="button" className="text-button center" onClick={close}>Tiếp tục khám phá</button>
     </>}
