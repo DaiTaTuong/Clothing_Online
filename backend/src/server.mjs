@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { byId } from '../../data/catalog.mjs';
+import { byId, products } from '../../data/catalog.mjs';
 import { createStore, hashPassword, day, digest, fail, now, uuid } from './platform/store.mjs';
 import { createJobs } from './modules/tryon/jobs.mjs';
 import { providerSettings } from './modules/tryon/providers.mjs';
@@ -61,6 +61,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     throw new Error('Thiếu DATABASE_URL (Supabase PostgreSQL) trong file .env.');
   }
   const store = await createStore(file);
+  await store.seedInventory(products);
   const jobs = await createJobs(store);
   const { get, run } = store;
 

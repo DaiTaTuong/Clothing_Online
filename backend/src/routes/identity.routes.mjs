@@ -171,8 +171,41 @@ export async function handleIdentityRoutes(ctx) {
       products: byId.size,
       accounts: Number((await get('SELECT count(*) AS n FROM accounts')).n),
       jobs: Number((await get('SELECT count(*) AS n FROM jobs WHERE expires>?', now())).n),
+      orders: Number((await get('SELECT count(*) AS n FROM orders')).n),
+      inventoryUnits: Number((await get('SELECT COALESCE(SUM(quantity), 0) AS n FROM inventory')).n),
       settings: providerSettings(),
     });
+    return true;
+  }
+
+  if (p === '/api/admin/inventory' && m === 'PATCH') {
+    if (s.user?.role !== 'admin' || !demo) throw fail(403, 'FORBIDDEN', 'Trang này dành cho quản trị demo.');
+    const d = await body(req);
+    const product = typeof d.productId === 'string' ? byId.get(d.productId.trim()) : null;
+    const size = typeof d.size === 'string' ? d.size.trim() : '';
+    if (!product || !Object.hasOwn(product.stock, size)) {
+      throw fail(404, 'NOT_FOUND', 'Sản phẩm hoặc size không tồn tại.');
+    }
+    const hasQuantity = d.quantity !== undefined;
+    const hasDelta = d.delta !== undefined;
+    if (hasQuantity === hasDelta) {
+      throw fail(422, 'INVALID_INVENTORY', 'Truyền đúng một trong hai trường: quantity (đặt số cố định) hoặc delta (tăng/giảm).');
+    }
+    let result;
+    if (hasQuantity) {
+      if (!Number.isInteger(d.quantity) || d.quantity < 0 || d.quantity > 10000) {
+        throw fail(422, 'INVALID_INVENTORY', 'quantity phải là số nguyên từ 0 đến 10000.');
+      }
+      const previous = (await store.getAvailableStock(product.id, size)) ?? product.stock[size];
+      await store.setStock(product.id, size, d.quantity);
+      result = { productId: product.id, size, previous, quantity: d.quantity };
+    } else {
+      if (!Number.isInteger(d.delta) || d.delta === 0 || Math.abs(d.delta) > 10000) {
+        throw fail(422, 'INVALID_INVENTORY', 'delta phải là số nguyên khác 0 (trong khoảng -10000 đến 10000).');
+      }
+      result = await store.adjustStock(product.id, size, d.delta);
+    }
+    json(res, { ...result, stock: await store.getProductStock(product.id) });
     return true;
   }
 
