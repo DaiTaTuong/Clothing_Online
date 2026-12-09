@@ -107,6 +107,13 @@ const PG_SCHEMA = `
     created BIGINT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS orders_owner ON orders(owner, created);
+  CREATE TABLE IF NOT EXISTS inventory (
+    product_id TEXT NOT NULL,
+    size TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity >= 0),
+    updated BIGINT NOT NULL,
+    PRIMARY KEY (product_id, size)
+  );
 `;
 
 const SQLITE_SCHEMA = `
@@ -121,6 +128,7 @@ const SQLITE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS usage (date TEXT PRIMARY KEY,count INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY,owner TEXT NOT NULL,items TEXT NOT NULL,shipping_info TEXT NOT NULL,payment_method TEXT NOT NULL,subtotal INTEGER NOT NULL,discount INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL,status TEXT NOT NULL,try_on_job_id TEXT,created INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS orders_owner ON orders(owner,created);
+  CREATE TABLE IF NOT EXISTS inventory (product_id TEXT NOT NULL,size TEXT NOT NULL,quantity INTEGER NOT NULL CHECK (quantity >= 0),updated INTEGER NOT NULL,PRIMARY KEY (product_id,size));
 `;
 
 function buildHelpers({ get, all, run, txn, close, kind, db }) {
@@ -146,10 +154,96 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run('DELETE FROM media WHERE expires<=?', ts);
       await run('DELETE FROM jobs WHERE expires<=?', ts);
     });
-  const createOrder = (owner, { items, shippingInfo, paymentMethod, subtotal, discount = 0, total, tryOnJobId = null, clearCart = true }) =>
+  const seedInventory = (catalogProducts, { reset = false } = {}) =>
+    txn(async () => {
+      const ts = now();
+      const params = [];
+      const tuples = [];
+      for (const product of catalogProducts) {
+        for (const [size, qty] of Object.entries(product.stock || {})) {
+          tuples.push('(?,?,?,?)');
+          params.push(product.id, size, Math.max(0, Number(qty) || 0), ts);
+        }
+      }
+      if (!tuples.length) return;
+      const conflict = reset
+        ? 'ON CONFLICT(product_id, size) DO UPDATE SET quantity=excluded.quantity, updated=excluded.updated'
+        : 'ON CONFLICT(product_id, size) DO NOTHING';
+      await run(`INSERT INTO inventory (product_id, size, quantity, updated) VALUES ${tuples.join(',')} ${conflict}`, ...params);
+    });
+  const getStockMap = async () => {
+    const rows = await all('SELECT product_id, size, quantity FROM inventory');
+    const map = new Map();
+    for (const r of rows) {
+      let entry = map.get(r.product_id);
+      if (!entry) {
+        entry = {};
+        map.set(r.product_id, entry);
+      }
+      entry[r.size] = Number(r.quantity);
+    }
+    return map;
+  };
+  const getProductStock = async productId => {
+    const rows = await all('SELECT size, quantity FROM inventory WHERE product_id=?', productId);
+    if (!rows.length) return null;
+    const stock = {};
+    for (const r of rows) stock[r.size] = Number(r.quantity);
+    return stock;
+  };
+  const getAvailableStock = async (productId, size) => {
+    const row = await get('SELECT quantity FROM inventory WHERE product_id=? AND size=?', productId, size);
+    return row ? Number(row.quantity) : null;
+  };
+  const setStock = (productId, size, quantity) =>
+    run(
+      'INSERT INTO inventory (product_id, size, quantity, updated) VALUES (?,?,?,?) ON CONFLICT(product_id, size) DO UPDATE SET quantity=excluded.quantity, updated=excluded.updated',
+      productId,
+      size,
+      Math.max(0, Number(quantity) || 0),
+      now()
+    );
+  const adjustStock = (productId, size, delta) =>
+    txn(async () => {
+      const row = await get('SELECT quantity FROM inventory WHERE product_id=? AND size=?', productId, size);
+      if (!row) throw fail(404, 'NOT_FOUND', 'Không tìm thấy tồn kho cho sản phẩm hoặc size này.');
+      const previous = Number(row.quantity);
+      const quantity = previous + delta;
+      if (quantity < 0) {
+        throw fail(422, 'INVALID_INVENTORY', `Không thể giảm quá số lượng hiện có (còn ${previous}).`);
+      }
+      await run('UPDATE inventory SET quantity=?, updated=? WHERE product_id=? AND size=?', quantity, now(), productId, size);
+      return { productId, size, previous, quantity };
+    });
+  const createOrder = (owner, { items, shippingInfo, paymentMethod, subtotal, discount = 0, total, tryOnJobId = null, clearCart = true, deductStock = true }) =>
     txn(async () => {
       const id = uuid();
       const created = now();
+      if (deductStock) {
+        const requested = new Map();
+        for (const item of items) {
+          const key = `${item.productId}\0${item.size}`;
+          requested.set(key, {
+            productId: item.productId,
+            size: item.size,
+            name: item.name || item.productId,
+            quantity: (requested.get(key)?.quantity || 0) + Number(item.quantity || 0),
+          });
+        }
+        for (const reqItem of requested.values()) {
+          const updated = await get(
+            'UPDATE inventory SET quantity = quantity - ?, updated = ? WHERE product_id = ? AND size = ? AND quantity >= ? RETURNING quantity',
+            reqItem.quantity,
+            created,
+            reqItem.productId,
+            reqItem.size,
+            reqItem.quantity
+          );
+          if (!updated) {
+            throw fail(422, 'INVALID_ORDER', `Sản phẩm ${reqItem.name} (size ${reqItem.size}) không còn đủ tồn kho.`);
+          }
+        }
+      }
       await run(
         'INSERT INTO orders (id, owner, items, shipping_info, payment_method, subtotal, discount, total, status, try_on_job_id, created) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
         id,
@@ -197,7 +291,26 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       createdAt: new Date(Number(r.created)).toISOString(),
     }));
   };
-  return { kind, db, get, all, run, txn, state, put, sweep, createOrder, listOrders, close };
+  return {
+    kind,
+    db,
+    get,
+    all,
+    run,
+    txn,
+    state,
+    put,
+    sweep,
+    seedInventory,
+    getStockMap,
+    getProductStock,
+    getAvailableStock,
+    setStock,
+    adjustStock,
+    createOrder,
+    listOrders,
+    close,
+  };
 }
 
 export async function createStore(target) {

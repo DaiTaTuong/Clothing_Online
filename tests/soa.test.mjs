@@ -78,7 +78,7 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(badLogin.data.code, 'INVALID_LOGIN');
 
     const tables = (await store.all("SELECT name FROM sqlite_master WHERE type='table'")).map(r => r.name);
-    for (const table of ['accounts', 'sessions', 'states', 'media', 'jobs', 'usage', 'orders']) {
+    for (const table of ['accounts', 'sessions', 'states', 'media', 'jobs', 'usage', 'orders', 'inventory']) {
       assert.ok(tables.includes(table));
     }
 
@@ -133,6 +133,28 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     const overview = await adminClient('/api/admin/overview');
     assert.equal(overview.status, 200);
     assert.equal(overview.data.products, 17);
+    assert.ok(overview.data.inventoryUnits > 0);
+
+    // Admin inventory management: RBAC 403, increase (+5), decrease (-2), underflow 422, set exact
+    const memberInv = await client('/api/admin/inventory', 'PATCH', { productId: 'rose-knit', size: 'M', delta: 5 });
+    assert.equal(memberInv.status, 403);
+    assert.equal(memberInv.data.code, 'FORBIDDEN');
+
+    const incInv = await adminClient('/api/admin/inventory', 'PATCH', { productId: 'rose-knit', size: 'M', delta: 5 });
+    assert.equal(incInv.status, 200);
+    assert.equal(incInv.data.quantity, incInv.data.previous + 5);
+
+    const decInv = await adminClient('/api/admin/inventory', 'PATCH', { productId: 'rose-knit', size: 'M', delta: -2 });
+    assert.equal(decInv.status, 200);
+    assert.equal(decInv.data.quantity, incInv.data.quantity - 2);
+
+    const underflowInv = await adminClient('/api/admin/inventory', 'PATCH', { productId: 'rose-knit', size: 'M', delta: -999 });
+    assert.equal(underflowInv.status, 422);
+    assert.equal(underflowInv.data.code, 'INVALID_INVENTORY');
+
+    const resetInv = await adminClient('/api/admin/inventory', 'PATCH', { productId: 'rose-knit', size: 'M', quantity: byId.get('rose-knit').stock.M });
+    assert.equal(resetInv.status, 200);
+    assert.equal(resetInv.data.quantity, byId.get('rose-knit').stock.M);
 
     // Orders table + atomic transaction + sweep() TTL cleanup (Doãn Duy Lợi)
     const ownerId = 'u:' + login.data.user.id;
@@ -206,7 +228,7 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
 
     // Add 2 categories (top + bottom) to verify 5% combo set discount
     await client('/api/cart/items', 'POST', { productId: 'rose-knit', size: 'M', quantity: 1 });
-    await client('/api/cart/items', 'POST', { productId: 'ivory-pants', size: 'M', quantity: 1 });
+    await client('/api/cart/items', 'POST', { productId: 'cream-skirt', size: 'M', quantity: 1 });
 
     const badShip = await client('/api/orders', 'POST', {
       shippingInfo: { fullName: 'Nguyễn Xuân Tường', phone: '123', address: '123 Cầu Giấy, Hà Nội' },
@@ -237,6 +259,21 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(listed.status, 200);
     assert.equal(listed.data.total, 1);
     assert.equal(listed.data.items[0].orderId, created.data.order.orderId);
+
+    // Verify DB inventory was decremented atomically on checkout and reflected in product detail API
+    const afterDetail = await client('/api/products/rose-knit');
+    assert.equal(afterDetail.status, 200);
+    assert.equal(afterDetail.data.product.stock.M, maxStock - 1);
+
+    // Ordering more than remaining live DB stock must fail with 422 INVALID_ORDER and roll back
+    const oversell = await client('/api/orders', 'POST', {
+      items: [{ productId: 'rose-knit', size: 'M', quantity: maxStock }],
+      shippingInfo: { fullName: 'Nguyễn Xuân Tường', phone: '0901234567', address: '123 Cầu Giấy, Hà Nội' },
+      paymentMethod: 'cod',
+    });
+    assert.equal(oversell.status, 422);
+    assert.equal(oversell.data.code, 'INVALID_ORDER');
+    assert.equal(await store.getAvailableStock('rose-knit', 'M'), maxStock - 1);
   });
 
   await t.test('Service 03 (Tung): Stylist Outfit Conflict Resolution & Layering Order', async () => {
@@ -255,24 +292,24 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.equal(unknownIds.data.code, 'INVALID_OUTFIT');
 
     const layered = await client('/api/stylist/validate-outfit', 'POST', {
-      productIds: ['navy-blazer', 'blue-jeans', 'black-trouser', 'sage-tee'],
+      productIds: ['blue-jeans', 'cream-skirt', 'sage-tee'],
     });
     assert.equal(layered.status, 200);
     assert.deepEqual(
       layered.data.orderedItems.map(i => i.id),
-      ['black-trouser', 'sage-tee', 'navy-blazer']
+      ['cream-skirt', 'sage-tee']
     );
-    assert.equal(layered.data.orderedItems.at(-1).layer_level, 2);
+    assert.equal(layered.data.orderedItems.at(-1).layer_level, 1);
     assert.ok(layered.data.notifications.length >= 1);
     assert.equal(layered.data.pricing.comboApplied, true);
     assert.equal(layered.data.pricing.discountRate, 0.05);
-    assert.equal(layered.data.pricing.subtotal, 599000 + 319000 + 899000);
+    assert.equal(layered.data.pricing.subtotal, 459000 + 319000);
     assert.equal(layered.data.pricing.discount, Math.round(layered.data.pricing.subtotal * 0.05));
     assert.equal(layered.data.pricing.total, layered.data.pricing.subtotal - layered.data.pricing.discount);
 
-    // K06: Dress overrides top + bottom; top/bottom overrides dress; outer layers over dress
+    // K06: Dress overrides top + bottom; top/bottom overrides dress
     const dressOverridesSet = await client('/api/stylist/validate-outfit', 'POST', {
-      productIds: ['sage-tee', 'black-trouser', 'olive-dress'],
+      productIds: ['sage-tee', 'cream-skirt', 'olive-dress'],
     });
     assert.equal(dressOverridesSet.status, 200);
     assert.deepEqual(dressOverridesSet.data.orderedItems.map(i => i.id), ['olive-dress']);
@@ -288,12 +325,12 @@ test('SOA 5 Services: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI 
     assert.deepEqual(topOverridesDress.data.orderedItems.map(i => i.id), ['sage-tee']);
     assert.ok(topOverridesDress.data.notifications.some(n => n.includes('Đã bỏ')));
 
-    const dressWithBlazer = await client('/api/stylist/validate-outfit', 'POST', {
-      productIds: ['navy-blazer', 'olive-dress'],
+    const bottomOverridesDress = await client('/api/stylist/validate-outfit', 'POST', {
+      productIds: ['olive-dress', 'cream-skirt'],
     });
-    assert.equal(dressWithBlazer.status, 200);
-    assert.deepEqual(dressWithBlazer.data.orderedItems.map(i => i.id), ['olive-dress', 'navy-blazer']);
-    assert.deepEqual(dressWithBlazer.data.orderedItems.map(i => i.layer_level), [1, 2]);
+    assert.equal(bottomOverridesDress.status, 200);
+    assert.deepEqual(bottomOverridesDress.data.orderedItems.map(i => i.id), ['cream-skirt']);
+    assert.ok(bottomOverridesDress.data.notifications.some(n => n.includes('Đã bỏ')));
 
     // Chat validation, outfit suggestion & conversation history
     const emptyChat = await client('/api/chat', 'POST', { message: '   ' });

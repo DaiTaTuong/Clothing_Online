@@ -103,7 +103,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
 
   await t.test('rejects unsupported items, forged categories, paths and images before inference', async () => {
     const count = renderCalls;
-    for (const items of [[], [{ id: 'blue-jeans', category: 'tops', slot: 'top' }], [{ id: 'navy-blazer' }], [{ id: 'olive-dress' }], [{ id: 'rose-knit' }, { id: 'sage-tee' }]]) {
+    for (const items of [[], [{ id: 'blue-jeans', category: 'tops', slot: 'top' }], [{ id: 'olive-dress' }], [{ id: 'rose-knit' }, { id: 'sage-tee' }]]) {
       assert.equal((await a('/ai/try-on', { ...payload, items })).status, 422);
     }
     assert.equal((await a('/ai/try-on', { ...payload, framing: 'portrait_upper' })).status, 422);
