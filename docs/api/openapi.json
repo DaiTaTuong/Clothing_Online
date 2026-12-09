@@ -335,6 +335,12 @@
                     "jobs": {
                       "type": "integer"
                     },
+                    "orders": {
+                      "type": "integer"
+                    },
+                    "inventoryUnits": {
+                      "type": "integer"
+                    },
                     "settings": {
                       "type": "object"
                     }
@@ -345,6 +351,141 @@
           },
           "403": {
             "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/inventory": {
+      "patch": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Tăng, giảm hoặc đặt lại số lượng tồn kho sản phẩm theo size (chỉ dành cho admin)",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "productId",
+                  "size"
+                ],
+                "properties": {
+                  "productId": {
+                    "type": "string",
+                    "example": "rose-knit"
+                  },
+                  "size": {
+                    "type": "string",
+                    "example": "M"
+                  },
+                  "delta": {
+                    "type": "integer",
+                    "description": "Số lượng tăng (+N) hoặc giảm (-N)",
+                    "example": 5
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Đặt số lượng tồn kho cố định (không dùng cùng lúc với delta)"
+                  }
+                }
+              },
+              "examples": {
+                "restock": {
+                  "summary": "Nhập thêm 5 sản phẩm vào kho",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "delta": 5
+                  }
+                },
+                "deduct": {
+                  "summary": "Giảm 2 sản phẩm trong kho",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "delta": -2
+                  }
+                },
+                "setExact": {
+                  "summary": "Đặt cố định tồn kho bằng 20",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "quantity": 20
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật tồn kho thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "productId": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "string"
+                    },
+                    "previous": {
+                      "type": "integer"
+                    },
+                    "quantity": {
+                      "type": "integer"
+                    },
+                    "stock": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sản phẩm hoặc size không tồn tại (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ hoặc giảm quá tồn kho hiện có (INVALID_INVENTORY)",
             "content": {
               "application/json": {
                 "schema": {

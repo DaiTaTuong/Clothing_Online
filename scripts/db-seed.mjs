@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { products } from '../data/catalog.mjs';
 import { createStore, hashPassword, uuid, cleanState } from '../backend/src/platform/store.mjs';
 import { sampleProfile } from '../shared/contracts/index.mjs';
 
@@ -8,6 +9,7 @@ if (!dbTarget) {
   throw new Error('Thiếu DATABASE_URL (Supabase PostgreSQL) trong file .env.');
 }
 const store = await createStore(dbTarget);
+await store.seedInventory(products);
 
 const seedAccounts = [
   { email: 'studio@forme.demo', name: 'Nhóm FORME (Admin)', password: 'FormeStudio2026!', role: 'admin' },
@@ -43,6 +45,7 @@ const stats = {
   states: Number((await store.get('SELECT count(*) AS n FROM states')).n),
   jobs: Number((await store.get('SELECT count(*) AS n FROM jobs')).n),
   orders: Number((await store.get('SELECT count(*) AS n FROM orders')).n),
+  inventory: Number((await store.get('SELECT count(*) AS n FROM inventory')).n),
 };
 await store.close();
 console.log(`Seeded ${stats.kind} schema & sample data:`, JSON.stringify(stats));

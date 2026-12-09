@@ -16,7 +16,7 @@
     "test:browser": "node scripts/browser-smoke.mjs",
     "test:viton-browser": "node scripts/browser-viton-smoke.mjs",
     "assets": "node scripts/assets.mjs",
-    "db:seed": "node scripts/db-seed.mjs",
+    "db:seed": "node --env-file-if-exists=.env scripts/db-seed.mjs",
     "openapi:export": "node scripts/export-openapi.mjs"
   },
   "dependencies": {

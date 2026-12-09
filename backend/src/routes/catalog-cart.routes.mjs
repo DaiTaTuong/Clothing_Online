@@ -5,6 +5,11 @@ import { ranked } from '../modules/stylist/rules.mjs';
 
 const PAYMENT_METHODS = new Set(['cod', 'bank_transfer', 'momo', 'card']);
 
+const withLiveStock = (product, stockMap) => {
+  const live = stockMap?.get(product.id);
+  return live ? { ...product, stock: { ...product.stock, ...live } } : product;
+};
+
 /**
  * Service 02: Catalog, Search, Cart & Checkout Orders (Nguyễn Xuân Tường)
  */
@@ -12,13 +17,16 @@ export async function handleCatalogCartRoutes(ctx) {
   const { req, res, m, p, params, s, store, state, body, json, cartInfo } = ctx;
 
   if (p === '/api/products' && m === 'GET') {
-    const { results } = ranked(params, (await state()).profile);
+    const [{ results }, stockMap] = await Promise.all([
+      Promise.resolve(ranked(params, (await state()).profile)),
+      store.getStockMap(),
+    ]);
     const limit = Math.max(1, Math.min(24, Number(params.limit) || 24));
     const page = Math.max(1, Math.floor(Number(params.page) || 1));
     const total = results.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     json(res, {
-      items: results.slice((page - 1) * limit, page * limit).map(r => r.product),
+      items: results.slice((page - 1) * limit, page * limit).map(r => withLiveStock(r.product, stockMap)),
       total,
       page,
       limit,
@@ -30,13 +38,21 @@ export async function handleCatalogCartRoutes(ctx) {
   if (p.startsWith('/api/products/') && m === 'GET') {
     const product = byId.get(p.split('/').at(-1));
     if (!product) throw fail(404, 'NOT_FOUND', 'Sản phẩm không tồn tại.');
-    json(res, { product });
+    const live = await store.getProductStock(product.id);
+    json(res, { product: live ? { ...product, stock: { ...product.stock, ...live } } : product });
     return true;
   }
 
   if ((p === '/api/recommendations' && m === 'GET') || (p === '/api/search' && m === 'POST')) {
     const filters = m === 'POST' ? await body(req) : params;
-    json(res, ranked(filters, (await state()).profile));
+    const [out, stockMap] = await Promise.all([
+      Promise.resolve(ranked(filters, (await state()).profile)),
+      store.getStockMap(),
+    ]);
+    json(res, {
+      ...out,
+      results: out.results.map(r => ({ ...r, product: withLiveStock(r.product, stockMap) })),
+    });
     return true;
   }
 
@@ -53,7 +69,9 @@ export async function handleCatalogCartRoutes(ctx) {
     } else {
       const n = d.quantity ?? 1;
       const quantity = n + (m === 'POST' ? (cart[index]?.quantity || 0) : 0);
-      if (!item || !Object.hasOwn(item.stock, d.size) || !Number.isInteger(n) || n < 1 || quantity > item.stock[d.size]) {
+      const dbStock = item && typeof d.size === 'string' ? await store.getAvailableStock(item.id, d.size) : null;
+      const available = dbStock ?? (item && Object.hasOwn(item.stock, d.size) ? item.stock[d.size] : null);
+      if (!item || available === null || !Number.isInteger(n) || n < 1 || quantity > available) {
         throw fail(422, 'INVALID_CART', 'Size hoặc số lượng không còn đủ trong kho.');
       }
       const line = { productId: item.id, size: d.size, quantity };
@@ -81,6 +99,7 @@ export async function handleCatalogCartRoutes(ctx) {
       throw fail(422, 'EMPTY_CART', 'Giỏ hàng đang trống. Vui lòng thêm sản phẩm trước khi đặt hàng.');
     }
 
+    const stockMap = await store.getStockMap();
     const orderItems = [];
     const pricingLines = [];
 
@@ -88,7 +107,11 @@ export async function handleCatalogCartRoutes(ctx) {
       const product = byId.get(line?.productId);
       const size = typeof line?.size === 'string' ? line.size : '';
       const quantity = Number(line?.quantity);
-      if (!product || !Object.hasOwn(product.stock, size) || !Number.isInteger(quantity) || quantity < 1 || quantity > product.stock[size]) {
+      const liveStock = product ? stockMap.get(product.id) : null;
+      const available = liveStock && Object.hasOwn(liveStock, size)
+        ? liveStock[size]
+        : (product && Object.hasOwn(product.stock, size) ? product.stock[size] : null);
+      if (!product || available === null || !Number.isInteger(quantity) || quantity < 1 || quantity > available) {
         throw fail(422, 'INVALID_ORDER', `Sản phẩm ${product?.name || line?.productId || ''} (size ${size || '?'}) không còn đủ tồn kho.`);
       }
       const lineSubtotal = product.price * quantity;
