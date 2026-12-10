@@ -63,6 +63,42 @@ Tên kernel nên bắt đầu bằng `hr-viton-`: tiêu đề kernel được su
 
 AI service lấy `version` làm phiên bản model khi `HRVITON_MODEL_VERSION` để trống; đặt biến này thì nó thắng `model.json`. Khởi động lại AI service sau khi cài weights mới. Phiên bản model nằm trong khoá cache của gateway, nên ảnh thử đồ của weights cũ không bị dùng lại.
 
+## Train trên GPU máy mình (AMD/NVIDIA)
+
+`local_train.py` train condition generator (tocg) ngay trên máy thay vì Kaggle: chép mã HR-VITON gốc, vá giống notebook Kaggle, thêm giới hạn thời gian và train tiếp cả discriminator. Bản PyTorch ROCm vẫn dùng API `torch.cuda`, nên các lệnh `.cuda()` của mã gốc chạy được trên GPU AMD mà không phải sửa.
+
+Đã chạy trên AMD Radeon RX 9060 XT 16 GB (gfx1200, Windows 11 25H2, Adrenalin 26.11.2) với PyTorch 2.15.0 + ROCm 10.2.0: khoảng 0,85–1 giây/step ở batch 8 (T4 trên Kaggle: 2,2 giây/step).
+
+```powershell
+# Môi trường riêng (Python 3.12) với PyTorch ROCm cho gfx1200, đặt ngoài ổ C
+py -3.12 -m venv F:/hrviton-amd/venv
+F:/hrviton-amd/venv/Scripts/python.exe -m pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ "torch[device-gfx1200]==2.15.0+rocm10.2.0" "torchvision[device-gfx1200]==0.29.2+rocm10.2.0"
+F:/hrviton-amd/venv/Scripts/python.exe -m pip install tensorboardX tensorboard opencv-python-headless tqdm matplotlib
+
+# Dataset VITON-HD (4,4 GB zip, 5,2 GB giải nén) và mã gốc
+kaggle datasets download marquis03/high-resolution-viton-zalando-dataset -p F:/hrviton-amd/data
+git clone https://github.com/sangyun884/HR-VITON.git F:/hrviton-amd/HR-VITON-src
+
+# Train tiếp tocg từ hr-viton-train-2 (cần D_final.pth: pull hoặc kaggle kernels output ... --file-pattern D_final)
+$env:PYTHONUTF8='1'
+.venv/Scripts/python.exe scripts/hrviton/local_train.py tocg --slug hr-viton-tocg-local-1 --resume-from hr-viton-train-2 `
+    --hours 8 --batch 8 --python F:/hrviton-amd/venv/Scripts/python.exe `
+    --data F:/hrviton-amd/data --runs F:/hrviton-amd/runs --upstream F:/hrviton-amd/HR-VITON-src
+```
+
+Checkpoint trung gian, TensorBoard và `train.log` nằm trong `--runs/<slug>/`; khi xong, `tocg_final.pth`, `D_final.pth` và `train.log` được chép vào `.runtime/hrviton-pipeline/outputs/<slug>/` để `install --tocg <slug>` dùng. Generator được train với một tocg cố định, nên đổi tocg thì cần train tiếp generator trên tocg mới trước khi cài.
+
+Generator (cần thêm `lpips` trong venv F:) train tiếp trên tocg mới, batch 4, khoảng 2,5 giây/step:
+
+```powershell
+F:/hrviton-amd/venv/Scripts/python.exe scripts/hrviton/local_train.py gen --slug hr-viton-gen-local-3 `
+    --tocg-from hr-viton-tocg-local-1 --resume-from hr-viton-gen-local-2-s18000 --decay 6000 --hours 4.5 `
+    --python F:/hrviton-amd/venv/Scripts/python.exe --data F:/hrviton-amd/data --runs F:/hrviton-amd/runs `
+    --upstream F:/hrviton-amd/HR-VITON-src
+```
+
+Không có `--decay`, learning rate giữ nguyên như notebook Kaggle; khi đó chất lượng cao nhất quanh step 18000 rồi giảm. `--decay N` hạ learning rate tuyến tính về 0 trong N step kể từ điểm train tiếp. Chạy script bằng Python của venv F: (bản vá lấy trọng số LPIPS từ gói `lpips`).
+
 ## Kernel đã chạy
 
 | Kernel | Lệnh tương đương |
@@ -79,4 +115,4 @@ AI service lấy `version` làm phiên bản model khi `HRVITON_MODEL_VERSION` �
 .venv/Scripts/python.exe -m unittest discover -s scripts/hrviton -p "test_*.py"
 ```
 
-Các test kiểm tra mọi ô code của notebook là Python hợp lệ, metadata kernel, chuỗi train tiếp, đọc trạng thái Kaggle và bước `install`; không gọi Kaggle.
+Các test kiểm tra mọi ô code của notebook là Python hợp lệ, metadata kernel, chuỗi train tiếp, đọc trạng thái Kaggle, bước `install`, và các bản vá, thư mục dataset, điểm train tiếp của `local_train.py`; không gọi Kaggle hay GPU.

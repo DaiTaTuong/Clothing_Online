@@ -41,15 +41,27 @@ $env:PYTHONUTF8='1'
 
 `install` chép `tocg_final.pth` và `gen_model_final.pth` vào `checkpoints/` và ghi `checkpoints/model.json`; AI service lấy phiên bản model (`kaggle-gen3-step13520`) từ tệp này khi `HRVITON_MODEL_VERSION` để trống. Thay generator mới (ví dụ `hr-viton-gen-4`): `pull hr-viton-gen-4`, `install --gen hr-viton-gen-4`, rồi khởi động lại AI service. Phiên bản model còn đổi theo kích thước và thời gian sửa tệp, nên ảnh cache của checkpoint cũ không bị dùng lại.
 
-## DensePose xấp xỉ
+## DensePose
 
-HR-VITON cần ảnh DensePose (detectron2, tô màu parula theo chỉ số 24 phần cơ thể). Service không có DensePose nên `ai-service/hrviton/densepose.py` vẽ lại ảnh này từ parse LIP20 và khớp BODY_25 mà bước chuẩn bị ảnh VITON-HD đã có: mỗi điểm trên người lấy phần của xương gần nhất (vai–khuỷu, khuỷu–cổ tay, …), đầu chia trái/phải theo trục cổ–mũi.
+HR-VITON cần ảnh DensePose (detectron2, tô màu parula theo chỉ số 24 phần cơ thể). Service chạy DensePose thật khi có tệp `models/densepose/densepose_r50_fpn_dl.torchscript`: bản export TorchScript của detectron2 DensePose R50-FPN-DL (Hugging Face `LayerNorm/DensePose-TorchScript-with-hint-image`, 265 MB, sha256 `4f7260da…5878`), chỉ cần `torch` + `torchvision`, chạy trên CPU khoảng 2 giây/ảnh. Đặt tệp ở chỗ khác bằng `HRVITON_DENSEPOSE_MODEL`; `HRVITON_DENSEPOSE=pseudo` buộc dùng bản xấp xỉ. Máy dev để tệp trên ổ F: và nối `models/densepose` tới đó bằng junction:
 
-So với DensePose thật trên hai ảnh test Zalando (paired, cùng checkpoint gen-2):
+```powershell
+cmd /c mklink /J models\densepose F:\hrviton-amd\models\densepose
+```
 
-| Ảnh | SSIM với DensePose thật | SSIM với DensePose xấp xỉ |
+Không có tệp, hoặc model không thấy người trong ảnh, `ai-service/hrviton/densepose.py` vẽ ảnh xấp xỉ từ parse LIP20 và khớp BODY_25: mỗi điểm trên người lấy phần của xương gần nhất (vai–khuỷu, khuỷu–cổ tay, …), cổ được lấp giữa mặt và vai, đầu chia trái/phải theo trục cổ–mũi. LIP không có nhãn cổ và quần áo che đường viền cơ thể, nên bản xấp xỉ làm cổ áo bị dải trắng và tay áo dễ thành cánh tay.
+
+Đo trên 100 ảnh test VITON-HD (paired, 384 × 512, tocg local-1 + generator step 18000):
+
+| DensePose | SSIM ↑ | LPIPS ↓ |
 | --- | ---: | ---: |
-| `00006_00` | 0.934 | 0.915 |
-| `00008_00` | 0.787 | 0.773 |
+| Xấp xỉ, bản đầu | 0.8509 | 0.1345 |
+| Xấp xỉ, có lấp cổ | 0.8514 | 0.1330 |
+| Model TorchScript chạy từ ảnh | 0.8654 | 0.1206 |
+| Ảnh DensePose có sẵn của dataset | 0.8678 | 0.1194 |
 
-Hai ảnh là kiểm tra nhanh, chưa phải đánh giá trên toàn bộ tập test. Mặt trước và mặt sau của tay/chân không được tách; tay áo dài che tay vẫn được gán theo xương tay.
+Phần cơ thể model gán khớp 88 % điểm ảnh với ảnh DensePose của dataset (98,6 % khớp người/nền) khi đưa ảnh RGB; đưa BGR kém hơn.
+
+## Ưu tiên ống tay
+
+tocg giữ cánh tay trần của ảnh gốc là "tay" ngay cả khi đã kéo ống tay áo dài tới đó; bước che khuất sau đó cắt ống tay và generator vẽ da. Với áo có ống tay dài (nhận ra từ mask áo: hàng ở 55–85 % chiều cao cắt qua ống tay, thân, ống tay), `engine.py` cho áo đã warp thắng nhãn "tay" trên vùng bắp tay và cẳng tay của DensePose, chỉ ở bên tay mà tocg đã phủ áo ít nhất 50 % bắp tay; bàn tay giữ nguyên. Áo ngắn tay hoặc không tay không bị đổi. Tắt bằng `HRVITON_SLEEVE_PRIORITY=0`.
