@@ -62,6 +62,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
   }
   const store = await createStore(file);
   await store.seedInventory(products);
+  await store.seedProducts(products);
   const jobs = await createJobs(store);
   const { get, run } = store;
 
