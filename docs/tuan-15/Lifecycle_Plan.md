@@ -165,3 +165,9 @@ X-API-Version: 2.0
 * **Sự cố LLM (Gemini API lỗi/quota):** Hệ thống tự động fallback mượt từ `llm.mjs` sang rule-based engine `rules.mjs`, đảm bảo `/api/chat` không gián đoạn.
 * **Sự cố AI Vision Microservice (timeout / GPU quá tải):** Gateway giới hạn hàng đợi, áp dụng timeout và trả lỗi rõ ràng `503 VTON_UNAVAILABLE` (không tạo media mồ côi, không làm ảnh hưởng luồng mua sắm Shop/Cart/Checkout).
 * **Bảo trì Database (PostgreSQL / Supabase):** Backup định kỳ trước mọi thay đổi schema, sử dụng transaction (`store.txn`) cho thao tác nhạy cảm (trừ tồn kho + tạo đơn hàng + xóa giỏ nguyên tử; gộp phiên guest → user).
+
+### 4.4. Impact review Media/Jobs & performance gate (Thành)
+
+Trước release thay đổi hợp đồng Media/Jobs, chạy `npm.cmd run test:media` và kiểm tra vẫn giữ owner/TTL, `profileVersion`, `202` nhận việc, terminal status khi polling, `413 BODY_LIMIT` và `429 RATE_LIMIT`. Thêm trường tùy chọn vào `JobView` có thể tương thích ngược; đổi tên `jobId`, bỏ `imageUrl`, thay nghĩa `completed` hoặc đổi mã lỗi cần version/migration cho frontend và consumer polling.
+
+Baseline tái hiện: `node scripts/load-test.mjs --vus 10,25,50 --duration 30 --warmup 2 --out .runtime/qa/release-perf`. So sánh với cùng workload, payload, môi trường và pacing trong [Performance_Evidence.md](Performance_Evidence.md); không lấy số SQLite local làm SLA PostgreSQL/GPU. Theo dõi riêng upload latency, polling volume, thời gian hoàn tất job và lỗi terminal; không coi HTTP 202 là job thành công. Khi đổi model/cache, cần thêm benchmark thật của Trí trước khi cam kết SLO AI.
