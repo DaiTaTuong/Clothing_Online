@@ -5,6 +5,7 @@ import {api,tryUrl} from '../../app/api.js';
 import {Dialog,Empty,IconButton,Link} from '../../components/ui/index.jsx';
 
 const ORDER_STATUS_TEXT = {
+  pending_payment: 'Chờ thanh toán',
   confirmed: 'Đã xác nhận',
   cancelled: 'Đã hủy',
   shipped: 'Đang giao hàng',
@@ -122,11 +123,16 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
     }
   }
 
-  return <Dialog title={step==='done'?'Đặt hàng thành công':step==='checkout'?'Thanh toán (Checkout)':`Giỏ hàng (${cart.count})`} eyebrow="TÚI ĐỒ & THANH TOÁN" close={close} drawer>
+  return <Dialog title={step==='done'?(order?.status==='pending_payment'?'Chờ thanh toán đơn hàng':order?.status==='cancelled'?'Đã hủy đơn hàng':'Đặt hàng thành công'):step==='checkout'?'Thanh toán (Checkout)':`Giỏ hàng (${cart.count})`} eyebrow="TÚI ĐỒ & THANH TOÁN" close={close} drawer>
     {step==='done'&&order ? <div className="form-stack">
-      <div style={{background:order.status==='cancelled'?'#fdf2f2':'#f0f7f2',border:order.status==='cancelled'?'1px solid #f5c2c7':'1px solid #c5e1cd',borderRadius:'8px',padding:'12px'}}>
-        <strong style={{display:'flex',alignItems:'center',gap:'6px',color:order.status==='cancelled'?'#9b1c1c':'#1e5631'}}>
-          {order.status==='cancelled'?'Đơn hàng đã được hủy':<><Check size={17}/> Đơn hàng đã được xác nhận</>}
+      <div style={{
+        background: order.status==='cancelled' ? '#fdf2f2' : order.status==='pending_payment' ? '#fffbeb' : '#f0f7f2',
+        border: order.status==='cancelled' ? '1px solid #f5c2c7' : order.status==='pending_payment' ? '1px solid #fde68a' : '1px solid #c5e1cd',
+        borderRadius: '8px',
+        padding: '12px',
+      }}>
+        <strong style={{display:'flex',alignItems:'center',gap:'6px',color:order.status==='cancelled'?'#9b1c1c':order.status==='pending_payment'?'#92400e':'#1e5631'}}>
+          {order.status==='cancelled' ? 'Đơn hàng đã được hủy' : order.status==='pending_payment' ? 'Đơn hàng đang chờ thanh toán' : <><Check size={17}/> Đơn hàng đã được xác nhận</>}
         </strong>
         <p className="muted" style={{margin:'6px 0 0'}}>Mã đơn: <strong>{order.orderId.slice(0, 8).toUpperCase()}</strong></p>
         <p className="muted" style={{margin:'4px 0 0'}}>Trạng thái đơn: <strong>{ORDER_STATUS_TEXT[order.status] || order.status}</strong></p>
@@ -150,7 +156,7 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
         }}>{busy==='pay'?'Đang xác nhận...':'Tôi đã chuyển khoản (Xác nhận)'}</button>}
       </div>}
       {error&&<p role="alert" className="error">{error}</p>}
-      {(order.status==='cancelled'||(order.status==='confirmed'&&order.paymentStatus!=='paid'))&&<button type="button" style={{...cancelBtnStyle(order.status==='cancelled'),width:'100%'}} disabled={order.status==='cancelled'||busy==='cancel'} onClick={async()=>{
+      {(order.status==='cancelled'||(['confirmed','pending_payment'].includes(order.status)&&order.paymentStatus!=='paid'))&&<button type="button" style={{...cancelBtnStyle(order.status==='cancelled'),width:'100%'}} disabled={order.status==='cancelled'||busy==='cancel'} onClick={async()=>{
         setBusy('cancel');setError('');
         try {
           const res = await api(`/orders/${order.orderId}/cancel`, 'PATCH');
@@ -197,15 +203,25 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
 }
 export function Account({session,products,navigate,onSession,editProfile,notify}) {
   const [mode,setMode]=useState('login'),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[overview,setOverview]=useState(null),[cancellingId,setCancellingId]=useState('');
+  const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[overview,setOverview]=useState(null),[cancellingId,setCancellingId]=useState(''),[payingOrderId,setPayingOrderId]=useState(''),[confirmingPayId,setConfirmingPayId]=useState('');
   useEffect(()=>{let active=true;setHistory(null);setOrders(null);setOverview(null);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items);}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'&&session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}return()=>{active=false;};},[session?.user?.id]);
   async function cancelOrder(orderId) {
     setCancellingId(orderId);setError('');
     try {
       const res = await api(`/orders/${orderId}/cancel`, 'PATCH');
       setOrders(list => list.map(o => o.orderId === orderId ? res.order : o));
+      if (payingOrderId === orderId) setPayingOrderId('');
       notify?.(`Đã hủy đơn #${orderId.slice(0, 8).toUpperCase()} và hoàn tồn kho.`);
     } catch (e) { setError(e.message); } finally { setCancellingId(''); }
+  }
+  async function confirmOrderPayment(orderId) {
+    setConfirmingPayId(orderId);setError('');
+    try {
+      const res = await api(`/orders/${orderId}/confirm-payment`, 'POST', {});
+      setOrders(list => list.map(o => o.orderId === orderId ? res.order : o));
+      setPayingOrderId('');
+      notify?.(`Đã xác nhận thanh toán đơn #${orderId.slice(0, 8).toUpperCase()}.`);
+    } catch (e) { setError(e.message); } finally { setConfirmingPayId(''); }
   }
   async function submit(data,type) {setBusy(true);setError('');try{onSession(await api('/auth/'+type,'POST',data));notify(type==='logout'?'Bạn đã đăng xuất.':type==='register'?'Đã tạo tài khoản.':'Đã đăng nhập.');}catch(e){setError(e.message);}finally{setBusy(false);}}
   if (!session) return <main className="shell page-loading" aria-busy="true">Đang tải tài khoản…</main>;
@@ -216,14 +232,25 @@ export function Account({session,products,navigate,onSession,editProfile,notify}
         {overview&&<section className="admin-overview"><h2><Shield size={18}/> Quản trị demo</h2><dl><div><dt>Sản phẩm</dt><dd>{overview.products}</dd></div><div><dt>Tài khoản</dt><dd>{overview.accounts}</dd></div><div><dt>Lượt xử lý còn lưu</dt><dd>{overview.jobs}</dd></div></dl></section>}
       </div><section className="account-history"><h2>Lượt thử đã lưu</h2>{history===null?<p className="muted">Đang tải…</p>:!history.length?<Empty icon={Bookmark} title="Chưa lưu lượt thử nào"><Link className="btn btn-outline" to={tryUrl()} navigate={navigate}>Vào phòng thử đồ</Link></Empty>:<div className="history-grid">{history.map(j=>{const ids=(j.productIds?.length?j.productIds:[j.productId]).filter(Boolean);const title=ids.map(id=>products[id]?.name||id).join(' + ')||'Lượt thử';const link=ids.length>1?`/fitting-room?items=${encodeURIComponent(ids.join(','))}&look=${encodeURIComponent(j.jobId)}`:`${tryUrl(j.productId)}${j.productId?'&':'?'}look=${encodeURIComponent(j.jobId)}`;return <Link key={j.jobId} to={link} navigate={navigate} className="history-item"><img src={j.imageUrl} alt="Ảnh thử trang phục đã lưu"/><strong>{title}</strong><small>{j.mode==='ai'?'AI':'Minh họa 2D'}</small></Link>;})}</div>}
         <h2 style={{marginTop:'28px'}}>Đơn hàng gần đây</h2>
-        {orders===null?<p className="muted">Đang tải…</p>:!orders.length?<p className="muted">Chưa có đơn hàng nào.</p>:<div className="cart-lines">{orders.map(o=><article className="cart-line" key={o.orderId}>
-          <div><strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong><small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small><small>{o.shippingInfo.fullName} · {o.paymentMethod.toUpperCase()} · {ORDER_STATUS_TEXT[o.status]||o.status} · {PAYMENT_STATUS_TEXT[o.paymentStatus||'unpaid']||o.paymentStatus}</small><small>Ngày giao dự kiến: {formatDeliveryDate(o.estimatedDelivery)}{o.tryOnJobId?' · Đã thử đồ AI':''}</small></div>
-          <div className="cart-line-end">
-            <strong>{money(o.total)}</strong>
-            {o.discount>0&&<small style={{color:'#1e5631'}}>-{money(o.discount)}</small>}
-            {(o.status==='cancelled'||(o.status==='confirmed'&&o.paymentStatus!=='paid'))&&<button type="button" style={{...cancelBtnStyle(o.status==='cancelled'),marginTop:'6px',padding:'6px 12px',fontSize:'0.82rem'}} disabled={o.status==='cancelled'||cancellingId===o.orderId} onClick={()=>cancelOrder(o.orderId)}>{o.status==='cancelled'?'Đã hủy đơn':cancellingId===o.orderId?'Đang hủy...':'Hủy đơn'}</button>}
-          </div>
-        </article>)}</div>}
+        {orders===null?<p className="muted">Đang tải…</p>:!orders.length?<p className="muted">Chưa có đơn hàng nào.</p>:<div className="cart-lines">{orders.map(o=><div key={o.orderId}>
+          <article className="cart-line">
+            <div><strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong><small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small><small>{o.shippingInfo.fullName} · {o.paymentMethod.toUpperCase()} · {ORDER_STATUS_TEXT[o.status]||o.status} · {PAYMENT_STATUS_TEXT[o.paymentStatus||'unpaid']||o.paymentStatus}</small><small>Ngày giao dự kiến: {formatDeliveryDate(o.estimatedDelivery)}{o.tryOnJobId?' · Đã thử đồ AI':''}</small></div>
+            <div className="cart-line-end">
+              <strong>{money(o.total)}</strong>
+              {o.discount>0&&<small style={{color:'#1e5631'}}>-{money(o.discount)}</small>}
+              <div style={{display:'flex',gap:'6px',marginTop:'6px',flexWrap:'wrap',justifyContent:'flex-end'}}>
+                {o.status==='pending_payment'&&o.paymentStatus!=='paid'&&['bank_transfer','momo'].includes(o.paymentMethod)&&<button type="button" style={{padding:'6px 10px',borderRadius:'4px',fontWeight:600,fontSize:'0.82rem',border:'1px solid #1e5631',background:'#1e5631',color:'#fff',cursor:'pointer'}} onClick={()=>setPayingOrderId(id=>id===o.orderId?'':o.orderId)}>{payingOrderId===o.orderId?'Ẩn QR':'Thanh toán QR'}</button>}
+                {(o.status==='cancelled'||(['confirmed','pending_payment'].includes(o.status)&&o.paymentStatus!=='paid'))&&<button type="button" style={{...cancelBtnStyle(o.status==='cancelled'),padding:'6px 12px',fontSize:'0.82rem'}} disabled={o.status==='cancelled'||cancellingId===o.orderId} onClick={()=>cancelOrder(o.orderId)}>{o.status==='cancelled'?'Đã hủy đơn':cancellingId===o.orderId?'Đang hủy...':'Hủy đơn'}</button>}
+              </div>
+            </div>
+          </article>
+          {payingOrderId===o.orderId&&o.status==='pending_payment'&&<div style={{background:'#fffbeb',border:'1px solid #fde68a',borderRadius:'6px',padding:'12px',marginTop:'6px',textAlign:'center'}}>
+            <strong style={{display:'block',marginBottom:'6px',color:'#92400e'}}>Quét mã QR để hoàn tất thanh toán đơn #{o.orderId.slice(0,8).toUpperCase()}</strong>
+            <img src={buildPaymentQrUrl(o)} alt="Mã QR thanh toán" style={{width:'200px',maxWidth:'100%',borderRadius:'6px'}}/>
+            <p className="muted" style={{margin:'6px 0 8px',fontSize:'0.82rem'}}>Nội dung CK: <strong>FORME {o.orderId.slice(0,8).toUpperCase()}</strong></p>
+            <button type="button" style={{padding:'8px 16px',borderRadius:'4px',fontWeight:600,border:'1px solid #1e5631',background:'#1e5631',color:'#fff',cursor:'pointer'}} disabled={confirmingPayId===o.orderId} onClick={()=>confirmOrderPayment(o.orderId)}>{confirmingPayId===o.orderId?'Đang xác nhận...':'Tôi đã chuyển khoản (Xác nhận)'}</button>
+          </div>}
+        </div>)}</div>}
       </section>
     </div>{error&&<p className="error" role="alert">{error}</p>}
   </main>;

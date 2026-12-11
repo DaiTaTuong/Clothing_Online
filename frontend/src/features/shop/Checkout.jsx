@@ -53,14 +53,15 @@ export function Checkout({session, onSession, navigate, tryOnJobId, onOrderCreat
   if (!session) return <main className="shell page-loading" aria-busy="true">Đang tải giỏ hàng…</main>;
   if (order) {
     const isCancelled = order.status === 'cancelled';
+    const isPendingPayment = order.status === 'pending_payment';
     const deliveryDate = order.estimatedDelivery && /^\d{4}-\d{2}-\d{2}$/.test(order.estimatedDelivery)
       ? order.estimatedDelivery.split('-').reverse().join('/')
       : 'Dự kiến 3 ngày tới';
     return <main className="shell checkout-page">
       <section className="checkout-confirmation" role="status">
-        <Check size={32}/><h1>{isCancelled ? 'Đã hủy đơn hàng' : 'Đặt hàng thành công'}</h1>
+        <Check size={32}/><h1>{isCancelled ? 'Đã hủy đơn hàng' : isPendingPayment ? 'Chờ thanh toán đơn hàng' : 'Đặt hàng thành công'}</h1>
         <p>Mã đơn hàng: <strong>{order.orderId}</strong></p>
-        <p>Trạng thái đơn: <strong>{isCancelled ? 'Đã hủy' : 'Đã xác nhận'}</strong></p>
+        <p>Trạng thái đơn: <strong>{isCancelled ? 'Đã hủy' : isPendingPayment ? 'Chờ thanh toán' : 'Đã xác nhận'}</strong></p>
         <p>Trạng thái thanh toán: <strong>{PAYMENT_STATUS_TEXT[order.paymentStatus || 'unpaid'] || order.paymentStatus}</strong></p>
         <p>Ngày giao dự kiến: <strong>{deliveryDate}</strong></p>
         <p>Tổng thanh toán ({order.paymentMethod.toUpperCase()}): <strong>{money(order.total)}</strong></p>

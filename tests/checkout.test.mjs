@@ -162,8 +162,8 @@ test('orders support Location GET /api/orders/:id with owner isolation and v1 ->
   assert.equal(v2Order.pricing.currency, 'VND');
   assert.equal(v2Order.pricing.total, created.body.order.total);
   assert.equal(v2Order.pricing.discount, created.body.order.discount);
-  assert.equal(v2Order.status.code, 'confirmed');
-  assert.equal(v2Order.status.label, 'Đã xác nhận');
+  assert.equal(v2Order.status.code, 'pending_payment');
+  assert.equal(v2Order.status.label, 'Chờ thanh toán');
 
   // v2 detail endpoint
   const detailV2 = await buyer(`/v2/orders/${created.body.order.orderId}`);
@@ -187,6 +187,7 @@ test('orders support Location GET /api/orders/:id with owner isolation and v1 ->
   const confirmedPay = await buyer(`/orders/${orderId}/confirm-payment`, 'POST', {});
   assert.equal(confirmedPay.status, 200);
   assert.equal(confirmedPay.body.order.paymentStatus, 'paid');
+  assert.equal(confirmedPay.body.order.status, 'confirmed');
   assert.equal(confirmedPay.body.paymentStatus.label, 'Đã thanh toán');
 
   const downgrade = await buyer(`/orders/${orderId}/payment`, 'POST', {status: 'failed'});

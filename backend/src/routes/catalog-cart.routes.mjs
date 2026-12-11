@@ -7,6 +7,7 @@ const PAYMENT_METHODS = new Set(['cod', 'bank_transfer', 'momo', 'card']);
 const PAYMENT_STATUSES = new Set(['unpaid', 'processing', 'paid', 'failed']);
 const ORDER_V1_SUNSET = 'Wed, 30 Jun 2027 23:59:59 GMT';
 const ORDER_STATUS_LABELS = {
+  pending_payment: 'Chờ thanh toán',
   confirmed: 'Đã xác nhận',
   cancelled: 'Đã hủy',
   shipped: 'Đang giao hàng',
@@ -312,11 +313,14 @@ export async function handleCatalogCartRoutes(ctx) {
     }
     const { subtotal, discount, total } = calculateComboPricing(pricingLines);
 
-    const paymentStatus = paymentMethod === 'cod' ? 'unpaid' : 'processing';
+    const isCod = paymentMethod === 'cod';
+    const orderStatus = isCod ? 'confirmed' : 'pending_payment';
+    const paymentStatus = isCod ? 'unpaid' : 'processing';
     const order = await store.createOrder(s.owner, {
       items: orderItems,
       shippingInfo: { fullName, phone, address, note },
       paymentMethod,
+      status: orderStatus,
       paymentStatus,
       subtotal,
       discount,

@@ -268,7 +268,7 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run('UPDATE inventory SET quantity=?, updated=? WHERE product_id=? AND size=?', quantity, now(), productId, size);
       return { productId, size, previous, quantity };
     });
-  const createOrder = (owner, { items, shippingInfo, paymentMethod, subtotal, discount = 0, total, paymentStatus = 'unpaid', tryOnJobId = null, clearCart = true, deductStock = true }) =>
+  const createOrder = (owner, { items, shippingInfo, paymentMethod, subtotal, discount = 0, total, status = 'confirmed', paymentStatus = 'unpaid', tryOnJobId = null, clearCart = true, deductStock = true }) =>
     txn(async () => {
       const id = uuid();
       const created = now();
@@ -308,7 +308,7 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         subtotal,
         discount,
         total,
-        'confirmed',
+        status,
         paymentStatus,
         estimatedDelivery,
         null,
@@ -328,7 +328,7 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         subtotal,
         discount,
         total,
-        status: 'confirmed',
+        status,
         paymentStatus,
         estimatedDelivery,
         cancelledAt: null,
@@ -369,8 +369,9 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       if (currentStatus === 'paid' && nextStatus !== 'paid') {
         throw fail(409, 'ALREADY_PAID', 'Đơn hàng đã được thanh toán, không thể chuyển về trạng thái khác.');
       }
-      await run('UPDATE orders SET payment_status=? WHERE id=?', nextStatus, orderId);
-      return mapOrderRow({ ...row, payment_status: nextStatus });
+      const nextOrderStatus = nextStatus === 'paid' && row.status === 'pending_payment' ? 'confirmed' : row.status;
+      await run('UPDATE orders SET payment_status=?, status=? WHERE id=?', nextStatus, nextOrderStatus, orderId);
+      return mapOrderRow({ ...row, payment_status: nextStatus, status: nextOrderStatus });
     });
   const cancelOrder = (owner, orderId, { isAdmin = false } = {}) =>
     txn(async () => {
@@ -381,8 +382,8 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       if (row.status === 'cancelled') {
         throw fail(409, 'ALREADY_CANCELLED', 'Đơn hàng này đã được hủy trước đó.');
       }
-      if (row.status !== 'confirmed') {
-        throw fail(409, 'CANNOT_CANCEL', 'Chỉ có thể hủy đơn hàng khi mới đặt.');
+      if (!['confirmed', 'pending_payment'].includes(row.status)) {
+        throw fail(409, 'CANNOT_CANCEL', 'Chỉ có thể hủy đơn hàng khi mới đặt hoặc đang chờ thanh toán.');
       }
       if ((row.payment_status || 'unpaid') === 'paid') {
         throw fail(409, 'CANNOT_CANCEL_PAID', 'Đơn hàng đã thanh toán không thể hủy trực tiếp.');
