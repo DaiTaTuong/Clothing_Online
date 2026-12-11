@@ -6,6 +6,7 @@ import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import {chromium} from 'playwright';
 import sharp from 'sharp';
 import {createApp} from '../backend/src/server.mjs';
+import {byId} from '../data/catalog.mjs';
 
 const live = process.argv.includes('--live-ai');
 const out = `.runtime/qa/e2e-${live ? 'live-browser' : 'demo'}`;
@@ -57,12 +58,12 @@ try {
   await page.getByRole('button', {name: 'Vào bằng tài khoản quản trị demo'}).click();
   await page.getByRole('heading', {name: 'Quản trị demo'}).waitFor();
   await page.getByRole('link', {name: 'Cửa hàng', exact: true}).click();
-  await page.getByLabel('Tìm sản phẩm').fill('áo dệt kim đi làm cho da ngăm dưới 500k');
+  await page.getByLabel('Tìm sản phẩm').fill('Rosé');
   await page.getByLabel('Tìm sản phẩm').press('Enter');
-  await page.getByRole('button', {name: 'Áo dệt kim Rosé', exact: true}).waitFor();
+  await page.getByRole('button', {name: byId.get('rose-knit').name, exact: true}).waitFor();
   await checkpoint('shop-search');
   await page.getByRole('button', {name: 'Mở AI Stylist'}).click();
-  await page.getByLabel('Tin nhắn Stylist').fill(live ? 'áo dệt kim đi làm cho da ngăm dưới 500k' : 'Phối set đi làm dưới 1,2 triệu');
+  await page.getByLabel('Tin nhắn Stylist').fill(live ? 'áo sơ mi đi làm cho da ngăm dưới 500k' : 'Phối set đi làm dưới 1,2 triệu');
   const chatResponse = page.waitForResponse(r => r.url().endsWith('/api/chat') && r.request().method() === 'POST');
   await page.getByRole('button', {name: 'Gửi tin nhắn'}).click();
   report.chat = await (await chatResponse).json();

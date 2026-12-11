@@ -1673,7 +1673,7 @@
                 "properties": {
                   "image": {
                     "type": "string",
-                    "description": "Data URI base64 (tối đa 5MB ảnh gốc)"
+                    "description": "Data URI base64 JPEG/PNG/WebP; tối đa 6.991.000 ký tự base64; JSON tối đa 7.000.000 bytes. Vượt JSON trả 413; ảnh sai hoặc base64 quá giới hạn trả 422."
                   }
                 }
               }
@@ -1708,6 +1708,36 @@
               }
             }
           },
+          "400": {
+            "description": "INVALID_JSON: JSON không hợp lệ hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt 7.000.000 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: yêu cầu Content-Type application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Định dạng hoặc kích thước ảnh không hợp lệ (INVALID_IMAGE)",
             "content": {
@@ -1717,8 +1747,19 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "RATE_LIMIT: upload quá 12 lần/phút/owner; request sai cũng tiêu thụ quota.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "12 request/phút/owner. Ảnh phải khớp MIME thật, tối thiểu 64×64 px, tối đa 25 triệu pixels. Sharp tự xoay, resize vừa 900×900 và lưu PNG. Upload mới thay faceId cũ và tăng profileVersion; dùng giá trị trả về cho job tiếp theo. Request sai cũng tiêu thụ quota."
       }
     },
     "/api/media/{id}": {
@@ -1843,6 +1884,16 @@
               }
             }
           },
+          "400": {
+            "description": "INVALID_JSON: JSON không hợp lệ hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Hồ sơ đã thay đổi (STALE_PROFILE)",
             "content": {
@@ -1853,8 +1904,38 @@
               }
             }
           },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt 32.768 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: yêu cầu Content-Type application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "PHOTO_REQUIRED: VITON-HD chỉ nhận ảnh người thật qua /api/ai/try-on."
+          },
+          "429": {
+            "description": "RATE_LIMIT: avatar + try-on tổng cộng quá 35 lần/phút/owner, kể cả cache.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1935,6 +2016,16 @@
               }
             }
           },
+          "400": {
+            "description": "INVALID_JSON: JSON không hợp lệ hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Sản phẩm không tồn tại (NOT_FOUND)",
             "content": {
@@ -1955,10 +2046,41 @@
               }
             }
           },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt 32.768 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: yêu cầu Content-Type application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "PHOTO_REQUIRED: chuyển các chế độ AI/face cũ sang luồng upload ảnh VITON-HD."
+          },
+          "429": {
+            "description": "RATE_LIMIT: avatar + try-on tổng cộng quá 35 lần/phút/owner, kể cả cache.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Minh họa 2D, không gọi GPU. Trả 202 cả khi tái sử dụng job; poll GET /api/jobs/{jobId}. Không dùng status 202 để suy ra ảnh đã tạo thành công. AI ảnh người thật dùng /api/ai/try-on: 202 cho job mới/đang chạy, 200 khi cache đã hoàn tất."
       }
     },
     "/api/try-ons/{id}": {
@@ -1998,7 +2120,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Chỉ owner của job try-on completed được lưu/gia hạn. Job của người khác, hết hạn, chưa hoàn tất hoặc sai type trả 404; không tiết lộ tài nguyên tồn tại."
       }
     },
     "/api/jobs/{id}": {
@@ -2038,7 +2161,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Chỉ owner được đọc job chưa hết hạn. 200 là đọc trạng thái thành công; client vẫn phải kiểm tra queued/processing/completed/failed và errorCode. Poll có backoff, dừng khi terminal; GET hiện không có rate-limit riêng."
       }
     },
     "/api/ai/status": {

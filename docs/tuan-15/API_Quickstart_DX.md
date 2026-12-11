@@ -138,7 +138,63 @@ curl -i -s -b cookies.txt "http://127.0.0.1:5173/api/v2/orders?page=1&limit=10"
 ```
 **Ví dụ Response (`200 OK`, header `X-API-Version: 2.0`):** trả về envelope `{ data, meta, links }` với `pricing.currency = "VND"` và `status = { code, label }`.
 
-*(Với luồng **Async Virtual Try-On**, consumer gửi `POST /api/ai/validate-and-matting` → `POST /api/ai/try-on` nhận `202 Accepted` + `jobId` → poll `GET /api/jobs/{jobId}` cho tới khi `status === "completed"`, sau đó đính kèm `tryOnJobId` vào bước 4.5.)*
+### 4.7. Media & Async Request-Reply (Thành)
+
+Giữ cùng cookie `forme_sid` trong toàn bộ workflow. Upload dùng **JSON data URI base64**, không dùng multipart. Request ghi từ trình duyệt phải có `Origin` trùng server (hoặc `PUBLIC_ORIGIN` đã cấu hình).
+
+**Luồng 2D để kiểm tra tích hợp khi không có GPU:**
+
+```javascript
+// Chạy trong console trên website FORME đang mở; chọn ảnh JPEG/PNG/WebP >=64×64.
+const file = await new Promise(resolve => {
+  const input = document.createElement('input');
+  input.type = 'file'; input.accept = 'image/png,image/jpeg,image/webp';
+  input.onchange = () => resolve(input.files[0]); input.click();
+});
+const image = await new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result); reader.onerror = reject;
+  reader.readAsDataURL(file);
+});
+async function request(path, body, method = body === undefined ? 'GET' : 'POST') {
+  const response = await fetch(path, { method, credentials: 'same-origin',
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await response.json();
+  if (!response.ok) throw Error(`${response.status}: ${data.code} - ${data.message}`);
+  return { status: response.status, data };
+}
+const uploaded = await request('/api/media', { image }); // 201
+let queued = await request('/api/try-ons', { // 202; ảnh minh họa 2D
+  productId: 'rose-knit', profileVersion: uploaded.data.profileVersion, mode: '2d'
+});
+let job = queued.data, interval = 500;
+const deadline = Date.now() + 15 * 60 * 1000;
+while (['queued', 'processing'].includes(job.status)) {
+  if (Date.now() > deadline) throw Error('Hết thời gian chờ job');
+  await new Promise(resolve => setTimeout(resolve, interval));
+  job = (await request(`/api/jobs/${encodeURIComponent(job.jobId)}`)).data;
+  interval = Math.min(5000, interval * 2);
+}
+if (job.status !== 'completed' || !job.imageUrl) throw Error(job.error || 'Job failed');
+console.log(job.imageUrl); // GET bằng cùng cookie -> PNG private, no-store
+await request(`/api/try-ons/${encodeURIComponent(job.jobId)}`, {}, 'PATCH');
+console.log((await request('/api/try-ons')).data.items);
+```
+
+**Luồng AI người thật:** thay upload/khởi tạo 2D bằng `POST /api/ai/validate-and-matting` (`{ image, keepBackground: true, preferredFraming: "full_body" }`), rồi `POST /api/ai/try-on` (`{ personImage: prepared.image, framing: prepared.framing, items: [{ id: "rose-knit" }] }`). Chỉ dùng món/slot được bước chuẩn bị ảnh hỗ trợ. AI trả **202** cho job mới/đang chạy hoặc **200** cùng `cached: true` cho cache đã hoàn tất; dùng chung vòng polling ở trên. Khi checkout gửi `tryOnJobId: job.jobId` để server liên kết đúng lượt thử thuộc owner và sản phẩm trong đơn.
+
+Ví dụ trạng thái: `202 { "jobId": "<uuid>", "status": "queued", "imageUrl": null }` → `GET /api/jobs/<uuid>` trả `200 { "status": "processing", ... }` → `200 { "status": "completed", "imageUrl": "/api/media/<uuid>", ... }`. HTTP `200` của polling chỉ xác nhận đọc thành công; nếu `status: "failed"` phải dừng và hiển thị `error`/`errorCode`.
+
+| Tình huống | Hành vi consumer |
+| --- | --- |
+| Upload vượt JSON 7.000.000 bytes | `413 BODY_LIMIT`; nén/resize trước khi base64. |
+| Ảnh hỏng, giả MIME, nhỏ hơn 64×64 hoặc base64 quá 6.991.000 ký tự | `422 INVALID_IMAGE`; yêu cầu chọn lại ảnh. |
+| Upload lần 13/phút; avatar + try-on lần 36/phút/owner | `429 RATE_LIMIT`; dừng spam, chờ qua cửa sổ 60 giây. Không tạo cookie mới để né quota. |
+| Job/media của người khác, không tồn tại hoặc hết TTL | `404 NOT_FOUND`; dừng polling. |
+| Upload/profile thay đổi trước khi tạo job | `409 STALE_PROFILE`; đọc lại session hoặc dùng `profileVersion` mới nhất từ upload. |
+
+Media/job mặc định TTL 24 giờ. Lưu job hoàn tất gia hạn 30 ngày cho user, 24 giờ cho Guest. Bằng chứng kiểm thử: [media-jobs.test.mjs](../../tests/media-jobs.test.mjs); số liệu tải và giới hạn thực nghiệm: [Performance_Evidence.md](Performance_Evidence.md).
 
 ---
 
