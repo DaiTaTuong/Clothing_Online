@@ -375,6 +375,83 @@
         }
       }
     },
+    "/api/orders/{id}/payment": {
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Xác nhận hoặc cập nhật trạng thái thanh toán đơn hàng",
+        "description": "Cập nhật trạng thái thanh toán (unpaid: chưa thanh toán, processing: đang trong giao dịch, paid: đã thanh toán, failed: lỗi giao dịch). Hỗ trợ cả alias POST /api/orders/{id}/confirm-payment (mặc định status=paid). Trả 409 ALREADY_PAID nếu đơn đã thanh toán trước đó.",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["status"],
+                "properties": {
+                  "status": { "type": "string", "enum": ["unpaid", "processing", "paid", "failed"], "example": "paid" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật trạng thái thanh toán thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": { "$ref": "#/components/schemas/Order" },
+                    "paymentStatus": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string", "example": "paid" },
+                        "label": { "type": "string", "example": "Đã thanh toán" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": { "description": "Đơn hàng không tồn tại hoặc không thuộc quyền sở hữu" },
+          "409": { "description": "Đơn hàng đã thanh toán (ALREADY_PAID), không thể chuyển về trạng thái khác" },
+          "422": { "description": "Trạng thái thanh toán không hợp lệ (INVALID_PAYMENT_STATUS)" }
+        }
+      }
+    },
+    "/api/orders/{id}/cancel": {
+      "patch": {
+        "tags": ["Orders"],
+        "summary": "Hủy đơn hàng mới đặt và hoàn tồn kho nguyên tử",
+        "description": "Cho phép chủ đơn (hoặc Admin) hủy đơn khi mới đặt (status=confirmed và chưa thanh toán). Tự động hoàn lại số lượng tồn kho vào bảng inventory trong cùng transaction.",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hủy đơn thành công và đã hoàn tồn kho",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": { "$ref": "#/components/schemas/Order" },
+                    "restocked": { "type": "boolean", "example": true }
+                  }
+                }
+              }
+            }
+          },
+          "404": { "description": "Đơn hàng không tồn tại hoặc không thuộc quyền sở hữu" },
+          "409": { "description": "Đơn đã hủy trước đó (ALREADY_CANCELLED) hoặc đã thanh toán (CANNOT_CANCEL_PAID)" }
+        }
+      }
+    },
     "/api/v1/orders": {
       "get": {
         "tags": ["Orders"],

@@ -170,5 +170,56 @@ test('orders support Location GET /api/orders/:id with owner isolation and v1 ->
   assert.equal(detailV2.status, 200);
   assert.equal(detailV2.headers.get('x-api-version'), '2.0');
   assert.equal(detailV2.body.data.id, created.body.order.orderId);
+  assert.equal(detailV2.body.data.paymentStatus.code, 'processing');
+  assert.equal(detailV2.body.data.paymentStatus.label, 'Đang trong giao dịch');
   assert.equal(detailV2.body.links.collection, '/api/v2/orders');
+
+  // Payment status lifecycle: invalid (422), IDOR (404), failed -> paid (200), already paid -> failed (409)
+  const orderId = created.body.order.orderId;
+  assert.equal((await buyer(`/orders/${orderId}/payment`, 'POST', {status: 'unknown'})).status, 422);
+  assert.equal((await intruder(`/orders/${orderId}/payment`, 'POST', {status: 'paid'})).status, 404);
+
+  const failedPay = await buyer(`/orders/${orderId}/payment`, 'POST', {status: 'failed'});
+  assert.equal(failedPay.status, 200);
+  assert.equal(failedPay.body.order.paymentStatus, 'failed');
+  assert.equal(failedPay.body.paymentStatus.label, 'Lỗi giao dịch');
+
+  const confirmedPay = await buyer(`/orders/${orderId}/confirm-payment`, 'POST', {});
+  assert.equal(confirmedPay.status, 200);
+  assert.equal(confirmedPay.body.order.paymentStatus, 'paid');
+  assert.equal(confirmedPay.body.paymentStatus.label, 'Đã thanh toán');
+
+  const downgrade = await buyer(`/orders/${orderId}/payment`, 'POST', {status: 'failed'});
+  assert.equal(downgrade.status, 409);
+  assert.equal(downgrade.body.code, 'ALREADY_PAID');
+
+  // Paid order cannot be cancelled directly (409 CANNOT_CANCEL_PAID)
+  const cancelPaid = await buyer(`/orders/${orderId}/cancel`, 'PATCH');
+  assert.equal(cancelPaid.status, 409);
+  assert.equal(cancelPaid.body.code, 'CANNOT_CANCEL_PAID');
+
+  // Newly placed unpaid COD order can be cancelled and atomically restores stock
+  const stockBefore = (await buyer('/products/rose-knit')).body.product.stock.M;
+  await buyer('/cart/items', 'POST', {productId: 'rose-knit', size: 'M', quantity: 2});
+  const codOrder = await buyer('/orders', 'POST', {
+    shippingInfo: {fullName: 'Nguyễn Xuân Tường', phone: '0901234567', address: '123 Cầu Giấy, Hà Nội'},
+    paymentMethod: 'cod',
+  });
+  assert.equal(codOrder.status, 201);
+  assert.equal(codOrder.body.order.paymentStatus, 'unpaid');
+  assert.equal((await buyer('/products/rose-knit')).body.product.stock.M, stockBefore - 2);
+
+  // Intruder cannot cancel buyer's order (404 IDOR)
+  assert.equal((await intruder(`/orders/${codOrder.body.order.orderId}/cancel`, 'PATCH')).status, 404);
+
+  const cancelled = await buyer(`/orders/${codOrder.body.order.orderId}/cancel`, 'PATCH');
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.body.order.status, 'cancelled');
+  assert.equal(cancelled.body.restocked, true);
+  assert.equal((await buyer('/products/rose-knit')).body.product.stock.M, stockBefore);
+
+  // Cancelling the same order twice returns 409 ALREADY_CANCELLED
+  const cancelAgain = await buyer(`/orders/${codOrder.body.order.orderId}/cancel`, 'PATCH');
+  assert.equal(cancelAgain.status, 409);
+  assert.equal(cancelAgain.body.code, 'ALREADY_CANCELLED');
 });

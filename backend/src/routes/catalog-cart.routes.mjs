@@ -4,12 +4,19 @@ import { fail } from '../platform/store.mjs';
 import { ranked } from '../modules/stylist/rules.mjs';
 
 const PAYMENT_METHODS = new Set(['cod', 'bank_transfer', 'momo', 'card']);
+const PAYMENT_STATUSES = new Set(['unpaid', 'processing', 'paid', 'failed']);
 const ORDER_V1_SUNSET = 'Wed, 30 Jun 2027 23:59:59 GMT';
 const ORDER_STATUS_LABELS = {
   confirmed: 'Đã xác nhận',
   cancelled: 'Đã hủy',
   shipped: 'Đang giao hàng',
   delivered: 'Đã giao',
+};
+const PAYMENT_STATUS_LABELS = {
+  unpaid: 'Chưa thanh toán',
+  processing: 'Đang trong giao dịch',
+  paid: 'Đã thanh toán',
+  failed: 'Lỗi giao dịch',
 };
 
 const withLiveProduct = (product, stockMap, imagesMap) => {
@@ -43,8 +50,14 @@ const toOrderV2 = order => ({
     total: order.total,
   },
   paymentMethod: order.paymentMethod,
+  paymentStatus: {
+    code: order.paymentStatus || 'unpaid',
+    label: PAYMENT_STATUS_LABELS[order.paymentStatus || 'unpaid'] || order.paymentStatus,
+  },
   items: order.items,
   shippingInfo: order.shippingInfo,
+  estimatedDelivery: order.estimatedDelivery || null,
+  cancelledAt: order.cancelledAt || null,
   tryOnJobId: order.tryOnJobId,
   createdAt: order.createdAt,
 });
@@ -149,6 +162,40 @@ export async function handleCatalogCartRoutes(ctx) {
     const items = await store.listOrders(s.owner);
     setV1DeprecationHeaders(res, '/api/v2/orders');
     json(res, { items, total: items.length });
+    return true;
+  }
+
+  const cancelMatch = p.match(/^\/api\/(?:v[12]\/)?orders\/([^/]+)\/cancel$/);
+  if (cancelMatch && ['PATCH', 'POST'].includes(m)) {
+    const orderId = cancelMatch[1];
+    const cancelled = await store.cancelOrder(s.owner, orderId, {
+      isAdmin: s.user?.role === 'admin',
+    });
+    if (!cancelled) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
+    json(res, { order: cancelled, restocked: true });
+    return true;
+  }
+
+  const paymentMatch = p.match(/^\/api\/(?:v[12]\/)?orders\/([^/]+)\/(?:payment|confirm-payment)$/);
+  if (paymentMatch && ['POST', 'PATCH'].includes(m)) {
+    const orderId = paymentMatch[1];
+    const isConfirmShortcut = p.endsWith('/confirm-payment');
+    const raw = req.headers['content-length'] === '0' ? {} : await body(req);
+    const nextStatus = String(raw.status || (isConfirmShortcut ? 'paid' : '')).trim().toLowerCase();
+    if (!PAYMENT_STATUSES.has(nextStatus)) {
+      throw fail(422, 'INVALID_PAYMENT_STATUS', 'Trạng thái thanh toán không hợp lệ (chấp nhận: unpaid, processing, paid, failed).');
+    }
+    const updated = await store.updatePaymentStatus(s.owner, orderId, nextStatus, {
+      isAdmin: s.user?.role === 'admin',
+    });
+    if (!updated) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
+    json(res, {
+      order: updated,
+      paymentStatus: {
+        code: updated.paymentStatus,
+        label: PAYMENT_STATUS_LABELS[updated.paymentStatus],
+      },
+    });
     return true;
   }
 
@@ -265,10 +312,12 @@ export async function handleCatalogCartRoutes(ctx) {
     }
     const { subtotal, discount, total } = calculateComboPricing(pricingLines);
 
+    const paymentStatus = paymentMethod === 'cod' ? 'unpaid' : 'processing';
     const order = await store.createOrder(s.owner, {
       items: orderItems,
       shippingInfo: { fullName, phone, address, note },
       paymentMethod,
+      paymentStatus,
       subtotal,
       discount,
       total,

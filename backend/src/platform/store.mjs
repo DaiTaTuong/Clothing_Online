@@ -103,10 +103,16 @@ const PG_SCHEMA = `
     discount INTEGER NOT NULL DEFAULT 0,
     total INTEGER NOT NULL,
     status TEXT NOT NULL,
+    payment_status TEXT NOT NULL DEFAULT 'unpaid',
+    estimated_delivery TEXT,
+    cancelled_at BIGINT,
     try_on_job_id TEXT,
     created BIGINT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS orders_owner ON orders(owner, created);
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'unpaid';
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS estimated_delivery TEXT;
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancelled_at BIGINT;
   CREATE TABLE IF NOT EXISTS inventory (
     product_id TEXT NOT NULL,
     size TEXT NOT NULL,
@@ -137,7 +143,7 @@ const SQLITE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY,owner TEXT NOT NULL,type TEXT NOT NULL,cache_key TEXT NOT NULL,status TEXT NOT NULL,payload TEXT NOT NULL,created INTEGER NOT NULL,expires INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS jobs_cache ON jobs(owner,type,cache_key,created);
   CREATE TABLE IF NOT EXISTS usage (date TEXT PRIMARY KEY,count INTEGER NOT NULL);
-  CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY,owner TEXT NOT NULL,items TEXT NOT NULL,shipping_info TEXT NOT NULL,payment_method TEXT NOT NULL,subtotal INTEGER NOT NULL,discount INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL,status TEXT NOT NULL,try_on_job_id TEXT,created INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY,owner TEXT NOT NULL,items TEXT NOT NULL,shipping_info TEXT NOT NULL,payment_method TEXT NOT NULL,subtotal INTEGER NOT NULL,discount INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL,status TEXT NOT NULL,payment_status TEXT NOT NULL DEFAULT 'unpaid',estimated_delivery TEXT,cancelled_at INTEGER,try_on_job_id TEXT,created INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS orders_owner ON orders(owner,created);
   CREATE TABLE IF NOT EXISTS inventory (product_id TEXT NOT NULL,size TEXT NOT NULL,quantity INTEGER NOT NULL CHECK (quantity >= 0),updated INTEGER NOT NULL,PRIMARY KEY (product_id,size));
   CREATE TABLE IF NOT EXISTS products (id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,cut TEXT NOT NULL DEFAULT '',color TEXT NOT NULL DEFAULT '',price INTEGER NOT NULL,image_url TEXT NOT NULL,garment_image_url TEXT NOT NULL,updated INTEGER NOT NULL);
@@ -262,7 +268,7 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run('UPDATE inventory SET quantity=?, updated=? WHERE product_id=? AND size=?', quantity, now(), productId, size);
       return { productId, size, previous, quantity };
     });
-  const createOrder = (owner, { items, shippingInfo, paymentMethod, subtotal, discount = 0, total, tryOnJobId = null, clearCart = true, deductStock = true }) =>
+  const createOrder = (owner, { items, shippingInfo, paymentMethod, subtotal, discount = 0, total, paymentStatus = 'unpaid', tryOnJobId = null, clearCart = true, deductStock = true }) =>
     txn(async () => {
       const id = uuid();
       const created = now();
@@ -291,8 +297,9 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
           }
         }
       }
+      const estimatedDelivery = new Date(created + 3 * day).toISOString().slice(0, 10);
       await run(
-        'INSERT INTO orders (id, owner, items, shipping_info, payment_method, subtotal, discount, total, status, try_on_job_id, created) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO orders (id, owner, items, shipping_info, payment_method, subtotal, discount, total, status, payment_status, estimated_delivery, cancelled_at, try_on_job_id, created) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
         id,
         owner,
         JSON.stringify(items),
@@ -302,6 +309,9 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         discount,
         total,
         'confirmed',
+        paymentStatus,
+        estimatedDelivery,
+        null,
         tryOnJobId,
         created
       );
@@ -319,6 +329,9 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         discount,
         total,
         status: 'confirmed',
+        paymentStatus,
+        estimatedDelivery,
+        cancelledAt: null,
         tryOnJobId,
         createdAt: new Date(created).toISOString(),
       };
@@ -332,6 +345,9 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     discount: Number(r.discount),
     total: Number(r.total),
     status: r.status,
+    paymentStatus: r.payment_status || 'unpaid',
+    estimatedDelivery: r.estimated_delivery || new Date(Number(r.created) + 3 * day).toISOString().slice(0, 10),
+    cancelledAt: r.cancelled_at ? new Date(Number(r.cancelled_at)).toISOString() : null,
     tryOnJobId: r.try_on_job_id || null,
     createdAt: new Date(Number(r.created)).toISOString(),
   });
@@ -343,6 +359,48 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     const row = await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
     return row ? mapOrderRow(row) : null;
   };
+  const updatePaymentStatus = (owner, orderId, nextStatus, { isAdmin = false } = {}) =>
+    txn(async () => {
+      const row = isAdmin
+        ? await get('SELECT * FROM orders WHERE id=?', orderId)
+        : await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
+      if (!row) return null;
+      const currentStatus = row.payment_status || 'unpaid';
+      if (currentStatus === 'paid' && nextStatus !== 'paid') {
+        throw fail(409, 'ALREADY_PAID', 'Đơn hàng đã được thanh toán, không thể chuyển về trạng thái khác.');
+      }
+      await run('UPDATE orders SET payment_status=? WHERE id=?', nextStatus, orderId);
+      return mapOrderRow({ ...row, payment_status: nextStatus });
+    });
+  const cancelOrder = (owner, orderId, { isAdmin = false } = {}) =>
+    txn(async () => {
+      const row = isAdmin
+        ? await get('SELECT * FROM orders WHERE id=?', orderId)
+        : await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
+      if (!row) return null;
+      if (row.status === 'cancelled') {
+        throw fail(409, 'ALREADY_CANCELLED', 'Đơn hàng này đã được hủy trước đó.');
+      }
+      if (row.status !== 'confirmed') {
+        throw fail(409, 'CANNOT_CANCEL', 'Chỉ có thể hủy đơn hàng khi mới đặt.');
+      }
+      if ((row.payment_status || 'unpaid') === 'paid') {
+        throw fail(409, 'CANNOT_CANCEL_PAID', 'Đơn hàng đã thanh toán không thể hủy trực tiếp.');
+      }
+      const ts = now();
+      const items = JSON.parse(row.items || '[]');
+      for (const item of items) {
+        await run(
+          'UPDATE inventory SET quantity = quantity + ?, updated = ? WHERE product_id = ? AND size = ?',
+          Number(item.quantity || 0),
+          ts,
+          item.productId,
+          item.size
+        );
+      }
+      await run("UPDATE orders SET status='cancelled', cancelled_at=? WHERE id=?", ts, orderId);
+      return mapOrderRow({ ...row, status: 'cancelled', cancelled_at: ts });
+    });
   return {
     kind,
     db,
@@ -366,6 +424,8 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     createOrder,
     listOrders,
     getOrder,
+    updatePaymentStatus,
+    cancelOrder,
     close,
   };
 }

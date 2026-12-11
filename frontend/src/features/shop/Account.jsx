@@ -4,6 +4,41 @@ import {categoryNames,fitSize,measurements,money,sampleProfile,sizeGuide,styles,
 import {api,tryUrl} from '../../app/api.js';
 import {Dialog,Empty,IconButton,Link} from '../../components/ui/index.jsx';
 
+const ORDER_STATUS_TEXT = {
+  confirmed: 'Đã xác nhận',
+  cancelled: 'Đã hủy',
+  shipped: 'Đang giao hàng',
+  delivered: 'Đã giao',
+};
+const PAYMENT_STATUS_TEXT = {
+  unpaid: 'Chưa thanh toán',
+  processing: 'Đang trong giao dịch',
+  paid: 'Đã thanh toán',
+  failed: 'Lỗi giao dịch',
+};
+const formatDeliveryDate = iso => (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : 'Dự kiến 3 ngày tới');
+const cleanEnv = v => String(v || '').trim().replace(/^["'<]+|["'>]+$/g, '');
+const buildPaymentQrUrl = order => {
+  const bank = cleanEnv(import.meta.env.VITE_PAYMENT_BANK) || 'MB';
+  const account = cleanEnv(import.meta.env.VITE_PAYMENT_ACCOUNT) || '0901234567';
+  const name = cleanEnv(import.meta.env.VITE_PAYMENT_NAME) || 'FORME STUDIO';
+  const info = `FORME ${order.orderId.slice(0, 8).toUpperCase()}`;
+  return `https://img.vietqr.io/image/${encodeURIComponent(bank)}-${encodeURIComponent(account)}-compact2.png?amount=${order.total}&addInfo=${encodeURIComponent(info)}&accountName=${encodeURIComponent(name)}`;
+};
+const cancelBtnStyle = cancelled => ({
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: '8px 16px',
+  borderRadius: '4px',
+  fontWeight: 600,
+  fontSize: '0.88rem',
+  border: cancelled ? '1px solid #d1d5db' : '1px solid #dc2626',
+  background: cancelled ? '#f3f4f6' : '#fff',
+  color: cancelled ? '#9ca3af' : '#dc2626',
+  cursor: cancelled ? 'not-allowed' : 'pointer',
+});
+
 export function TonePicker({value,onChange}) {
   return <div className="tone-field"><span>Tông da <small>{tones[value].name}</small></span><div className="swatches">{tones.map((t,i)=><button key={t.name} type="button" style={{'--tone':t.color}} aria-label={t.name} title={t.name} aria-pressed={i===value} onClick={()=>onChange(i)}>{i===value&&<Check size={15}/>}</button>)}</div></div>;
 }
@@ -89,13 +124,40 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
 
   return <Dialog title={step==='done'?'Đặt hàng thành công':step==='checkout'?'Thanh toán (Checkout)':`Giỏ hàng (${cart.count})`} eyebrow="TÚI ĐỒ & THANH TOÁN" close={close} drawer>
     {step==='done'&&order ? <div className="form-stack">
-      <div style={{background:'#f0f7f2',border:'1px solid #c5e1cd',borderRadius:'8px',padding:'12px'}}>
-        <strong style={{display:'flex',alignItems:'center',gap:'6px',color:'#1e5631'}}><Check size={17}/> Đơn hàng đã được xác nhận</strong>
+      <div style={{background:order.status==='cancelled'?'#fdf2f2':'#f0f7f2',border:order.status==='cancelled'?'1px solid #f5c2c7':'1px solid #c5e1cd',borderRadius:'8px',padding:'12px'}}>
+        <strong style={{display:'flex',alignItems:'center',gap:'6px',color:order.status==='cancelled'?'#9b1c1c':'#1e5631'}}>
+          {order.status==='cancelled'?'Đơn hàng đã được hủy':<><Check size={17}/> Đơn hàng đã được xác nhận</>}
+        </strong>
         <p className="muted" style={{margin:'6px 0 0'}}>Mã đơn: <strong>{order.orderId.slice(0, 8).toUpperCase()}</strong></p>
+        <p className="muted" style={{margin:'4px 0 0'}}>Trạng thái đơn: <strong>{ORDER_STATUS_TEXT[order.status] || order.status}</strong></p>
+        <p className="muted" style={{margin:'4px 0 0'}}>Thanh toán: <strong>{PAYMENT_STATUS_TEXT[order.paymentStatus || 'unpaid'] || order.paymentStatus}</strong></p>
+        <p className="muted" style={{margin:'4px 0 0'}}>Ngày giao dự kiến: <strong>{formatDeliveryDate(order.estimatedDelivery)}</strong></p>
         <p className="muted" style={{margin:'4px 0 0'}}>Người nhận: {order.shippingInfo.fullName} · {order.shippingInfo.phone}</p>
         <p className="muted" style={{margin:'4px 0 0'}}>Địa chỉ: {order.shippingInfo.address}</p>
       </div>
       <div className="cart-total"><span>Tổng thanh toán</span><strong>{money(order.total)}</strong></div>
+      {order.status!=='cancelled'&&['bank_transfer','momo'].includes(order.paymentMethod)&&<div style={{background:'#fff',border:'1px solid #e5e7eb',borderRadius:'8px',padding:'12px',textAlign:'center'}}>
+        <strong style={{display:'block',marginBottom:'6px'}}>{order.paymentMethod==='momo'?'Quét mã QR thanh toán MoMo / VietQR':'Quét mã QR chuyển khoản ngân hàng'}</strong>
+        <img src={buildPaymentQrUrl(order)} alt="Mã QR thanh toán đơn hàng" style={{width:'210px',maxWidth:'100%',borderRadius:'6px',border:'1px solid #f3f4f6'}}/>
+        <p className="muted" style={{margin:'6px 0 0',fontSize:'0.82rem'}}>Nội dung CK: <strong>FORME {order.orderId.slice(0, 8).toUpperCase()}</strong></p>
+        {order.paymentStatus!=='paid'&&<button type="button" style={{marginTop:'10px',width:'100%',padding:'8px 14px',borderRadius:'4px',fontWeight:600,border:'1px solid #1e5631',background:'#1e5631',color:'#fff',cursor:'pointer'}} disabled={busy==='pay'} onClick={async()=>{
+          setBusy('pay');setError('');
+          try {
+            const res = await api(`/orders/${order.orderId}/confirm-payment`, 'POST', {});
+            setOrder(res.order);
+            notify?.(`Đã xác nhận thanh toán đơn ${order.orderId.slice(0, 8).toUpperCase()}.`);
+          } catch (ex) { setError(ex.message); } finally { setBusy(''); }
+        }}>{busy==='pay'?'Đang xác nhận...':'Tôi đã chuyển khoản (Xác nhận)'}</button>}
+      </div>}
+      {error&&<p role="alert" className="error">{error}</p>}
+      {(order.status==='cancelled'||(order.status==='confirmed'&&order.paymentStatus!=='paid'))&&<button type="button" style={{...cancelBtnStyle(order.status==='cancelled'),width:'100%'}} disabled={order.status==='cancelled'||busy==='cancel'} onClick={async()=>{
+        setBusy('cancel');setError('');
+        try {
+          const res = await api(`/orders/${order.orderId}/cancel`, 'PATCH');
+          setOrder(res.order);
+          notify?.(`Đã hủy đơn ${order.orderId.slice(0, 8).toUpperCase()} và hoàn tồn kho.`);
+        } catch (ex) { setError(ex.message); } finally { setBusy(''); }
+      }}>{order.status==='cancelled'?'Đã hủy đơn':busy==='cancel'?'Đang hủy đơn...':'Hủy đơn'}</button>}
       <button className="btn btn-primary wide" onClick={close}>Tiếp tục mua sắm <ArrowRight size={16}/></button>
     </div>
     : !cart.items.length ? <Empty title="Giỏ hàng đang trống"><button className="btn btn-primary" onClick={close}>Tiếp tục khám phá</button></Empty>
@@ -135,8 +197,16 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
 }
 export function Account({session,products,navigate,onSession,editProfile,notify}) {
   const [mode,setMode]=useState('login'),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[overview,setOverview]=useState(null);
+  const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[overview,setOverview]=useState(null),[cancellingId,setCancellingId]=useState('');
   useEffect(()=>{let active=true;setHistory(null);setOrders(null);setOverview(null);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items);}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'&&session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}return()=>{active=false;};},[session?.user?.id]);
+  async function cancelOrder(orderId) {
+    setCancellingId(orderId);setError('');
+    try {
+      const res = await api(`/orders/${orderId}/cancel`, 'PATCH');
+      setOrders(list => list.map(o => o.orderId === orderId ? res.order : o));
+      notify?.(`Đã hủy đơn #${orderId.slice(0, 8).toUpperCase()} và hoàn tồn kho.`);
+    } catch (e) { setError(e.message); } finally { setCancellingId(''); }
+  }
   async function submit(data,type) {setBusy(true);setError('');try{onSession(await api('/auth/'+type,'POST',data));notify(type==='logout'?'Bạn đã đăng xuất.':type==='register'?'Đã tạo tài khoản.':'Đã đăng nhập.');}catch(e){setError(e.message);}finally{setBusy(false);}}
   if (!session) return <main className="shell page-loading" aria-busy="true">Đang tải tài khoản…</main>;
   if (session.user) return <main className="shell account-page">
@@ -147,8 +217,12 @@ export function Account({session,products,navigate,onSession,editProfile,notify}
       </div><section className="account-history"><h2>Lượt thử đã lưu</h2>{history===null?<p className="muted">Đang tải…</p>:!history.length?<Empty icon={Bookmark} title="Chưa lưu lượt thử nào"><Link className="btn btn-outline" to={tryUrl()} navigate={navigate}>Vào phòng thử đồ</Link></Empty>:<div className="history-grid">{history.map(j=>{const ids=(j.productIds?.length?j.productIds:[j.productId]).filter(Boolean);const title=ids.map(id=>products[id]?.name||id).join(' + ')||'Lượt thử';const link=ids.length>1?`/fitting-room?items=${encodeURIComponent(ids.join(','))}&look=${encodeURIComponent(j.jobId)}`:`${tryUrl(j.productId)}${j.productId?'&':'?'}look=${encodeURIComponent(j.jobId)}`;return <Link key={j.jobId} to={link} navigate={navigate} className="history-item"><img src={j.imageUrl} alt="Ảnh thử trang phục đã lưu"/><strong>{title}</strong><small>{j.mode==='ai'?'AI':'Minh họa 2D'}</small></Link>;})}</div>}
         <h2 style={{marginTop:'28px'}}>Đơn hàng gần đây</h2>
         {orders===null?<p className="muted">Đang tải…</p>:!orders.length?<p className="muted">Chưa có đơn hàng nào.</p>:<div className="cart-lines">{orders.map(o=><article className="cart-line" key={o.orderId}>
-          <div><strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong><small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small><small>{o.shippingInfo.fullName} · {o.paymentMethod.toUpperCase()} · {o.status}{o.tryOnJobId?' · Đã thử đồ AI':''}</small></div>
-          <div className="cart-line-end"><strong>{money(o.total)}</strong>{o.discount>0&&<small style={{color:'#1e5631'}}>-{money(o.discount)}</small>}</div>
+          <div><strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong><small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small><small>{o.shippingInfo.fullName} · {o.paymentMethod.toUpperCase()} · {ORDER_STATUS_TEXT[o.status]||o.status} · {PAYMENT_STATUS_TEXT[o.paymentStatus||'unpaid']||o.paymentStatus}</small><small>Ngày giao dự kiến: {formatDeliveryDate(o.estimatedDelivery)}{o.tryOnJobId?' · Đã thử đồ AI':''}</small></div>
+          <div className="cart-line-end">
+            <strong>{money(o.total)}</strong>
+            {o.discount>0&&<small style={{color:'#1e5631'}}>-{money(o.discount)}</small>}
+            {(o.status==='cancelled'||(o.status==='confirmed'&&o.paymentStatus!=='paid'))&&<button type="button" style={{...cancelBtnStyle(o.status==='cancelled'),marginTop:'6px',padding:'6px 12px',fontSize:'0.82rem'}} disabled={o.status==='cancelled'||cancellingId===o.orderId} onClick={()=>cancelOrder(o.orderId)}>{o.status==='cancelled'?'Đã hủy đơn':cancellingId===o.orderId?'Đang hủy...':'Hủy đơn'}</button>}
+          </div>
         </article>)}</div>}
       </section>
     </div>{error&&<p className="error" role="alert">{error}</p>}
