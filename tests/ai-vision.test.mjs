@@ -6,7 +6,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import sharp from 'sharp';
 import { createApp } from '../backend/src/server.mjs';
 
-test('VITON-HD photo jobs: preparation, isolation, serialization, cache and explicit failures', async t => {
+test('Tác vụ thử đồ AI VITON-HD: chuẩn bị ảnh, cô lập phiên, hàng đợi GPU, cache và báo lỗi tường minh', async t => {
   const names = ['AI_SERVICE_URL', 'AI_MAX_QUEUE', 'AI_DAILY_LIMIT', 'GEMINI_API_KEY'];
   const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
   delete process.env.GEMINI_API_KEY;
@@ -78,7 +78,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     return job;
   }
 
-  await t.test('prepares a verified photo and forwards background choice', async () => {
+  await t.test('Chuẩn hóa ảnh hợp lệ và chuyển tiếp tùy chọn nền ảnh', async () => {
     const response = await a('/ai/validate-and-matting', { image, keepBackground: false, preferredFraming: 'half_body' });
     assert.equal(response.status, 200); assert.equal(response.data.validationVerified, true);
     assert.equal(receivedPrepare.keep_background, false); assert.equal(receivedPrepare.preferred_framing, 'half_body');
@@ -90,7 +90,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     prepareStatus = 200;
   });
 
-  await t.test('missing service/assets cannot produce a demo or a successful AI image', async () => {
+  await t.test('Thiếu dịch vụ AI hoặc tài nguyên không được tạo ảnh giả hay báo thành công', async () => {
     ready = false;
     assert.equal((await a('/ai/status')).data.ready, false);
     assert.equal((await a('/ai/try-on', payload)).status, 503);
@@ -101,7 +101,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     assert.equal((await store.get('SELECT count(*) AS n FROM jobs')).n, 0);
   });
 
-  await t.test('rejects unsupported items, forged categories, paths and images before inference', async () => {
+  await t.test('Từ chối món đồ không hỗ trợ, danh mục/đường dẫn/ảnh giả mạo trước khi suy luận', async () => {
     const count = renderCalls;
     for (const items of [[], [{ id: 'blue-jeans', category: 'tops', slot: 'top' }], [{ id: 'olive-dress' }], [{ id: 'rose-knit' }, { id: 'sage-tee' }]]) {
       assert.equal((await a('/ai/try-on', { ...payload, items })).status, 422);
@@ -121,7 +121,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
   });
 
   let first;
-  await t.test('returns 202 immediately, reuses concurrent requests and serializes GPU jobs across owners', async () => {
+  await t.test('Trả 202 ngay lập tức, tái sử dụng yêu cầu trùng và tuần tự hóa tác vụ GPU giữa các chủ sở hữu', async () => {
     await b('/ai/status');
     hold = true;
     const responses = await Promise.all([a('/ai/try-on', payload), a('/ai/try-on', payload), a('/ai/try-on', payload)]);
@@ -145,7 +145,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     assert.equal((await b(result.sourceImageUrl.slice(4))).status, 404);
   });
 
-  await t.test('cache includes model and garment contents; saves and restores source with matching TTL', async () => {
+  await t.test('Cache bao gồm phiên bản model và nội dung trang phục; lưu/khôi phục ảnh gốc đúng TTL', async () => {
     const count = renderCalls;
     const cached = await a('/ai/try-on', payload);
     assert.equal(cached.status, 200); assert.equal(cached.data.cached, true); assert.equal(cached.data.jobId, first.data.jobId);
@@ -165,7 +165,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     assert.notEqual(custom.data.jobId, changed.data.jobId); await complete(a, custom);
   });
 
-  await t.test('order links the AI try-on only for its owner and tried products (Try-on -> Cart -> Checkout)', async () => {
+  await t.test('Đơn hàng chỉ gắn kết quả thử đồ AI của đúng chủ sở hữu và đúng sản phẩm đã thử (Thử đồ -> Giỏ -> Đặt hàng)', async () => {
     const shippingInfo = { fullName: 'An Đức Minh Trí', phone: '0901234567', address: '1 Đại Cồ Việt, Hà Nội' };
     const order = async (request, items, tryOnJobId) => {
       for (const productId of items) {
@@ -190,7 +190,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     }
   });
 
-  await t.test('service errors, wrong engine/version and invalid output fail jobs without fallback', async () => {
+  await t.test('Lỗi dịch vụ, sai engine/phiên bản hoặc ảnh đầu ra lỗi sẽ đánh dấu thất bại không fallback', async () => {
     const c = client();
     renderStatus = 503;
     let job = await complete(c, await c('/ai/try-on', { ...payload, forceRefresh: true }));
@@ -204,7 +204,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     wrongEngine = wrongVersion = wrongSize = false;
   });
 
-  await t.test('queue limits and quotas reject new work without creating orphan media', async () => {
+  await t.test('Giới hạn hàng đợi và định mức từ chối tác vụ mới mà không tạo ảnh rác', async () => {
     const c = client();
     process.env.AI_MAX_QUEUE = '1'; hold = true;
     const waiting = await c('/ai/try-on', { ...payload, forceRefresh: true });
@@ -219,7 +219,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     assert.equal((await store.get('SELECT count(*) AS n FROM media')).n, before);
   });
 
-  await t.test('registering a guest transfers saved source and result to the account', async () => {
+  await t.test('Khách đăng ký tài khoản sẽ chuyển toàn bộ ảnh gốc và kết quả thử đồ đã lưu sang tài khoản mới', async () => {
     const registered = await a('/auth/register', { name: 'Viton tester', email: 'viton-transfer@example.com', password: 'PhotoTest2026!' });
     assert.equal(registered.status, 201);
     const history = await a('/try-ons');
@@ -233,7 +233,7 @@ test('VITON-HD photo jobs: preparation, isolation, serialization, cache and expl
     assert.equal(media.owner, row.owner); assert.ok(Math.abs(media.expires - row.expires) < 1000);
   });
 
-  await t.test('accepts the HR-VITON engine with the same one-top contract', async () => {
+  await t.test('Chấp nhận engine HR-VITON với cùng hợp đồng thử một áo', async () => {
     process.env.AI_DAILY_LIMIT = '99999';
     engine = 'hr-viton'; version = 'hrviton-gen2';
     const d = client();

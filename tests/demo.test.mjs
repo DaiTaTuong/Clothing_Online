@@ -8,7 +8,7 @@ import { answer, ranked } from '../backend/src/modules/stylist/rules.mjs';
 import { products } from '../data/catalog.mjs';
 import { sampleProfile } from '../shared/contracts/index.mjs';
 
-test('stylist queries honor the category, color, occasion, stock and budget', () => {
+test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, tồn kho và ngân sách', () => {
   const cases = [
     ['áo sơ mi đi làm cho da ngăm dưới 500k', p=>p.cut==='shirt'&&p.occasions.includes('office')&&p.tones.includes('deep')&&p.price<=500000],
     ['quần đi làm dưới 650k',p=>p.category==='bottoms'&&p.occasions.includes('office')&&p.price<=650000],
@@ -47,7 +47,7 @@ test('stylist queries honor the category, color, occasion, stock and budget', ()
   assert.equal(products.length, 17);
 });
 
-test('guest and account retain their own data, with validated cart and cached try-on', async t => {
+test('Khách và tài khoản giữ tách biệt dữ liệu riêng, giỏ hàng hợp lệ và cache thử đồ', async t => {
   const {server,store}=await createApp({file:':memory:',demo:true});
   server.listen(0,'127.0.0.1');await once(server,'listening');
   t.after(async()=>{await new Promise(resolve=>server.close(resolve));await store.close();});

@@ -149,19 +149,29 @@ X-API-Version: 2.0
 
 ## 4. QUY TRÌNH RELEASE, VẬN HÀNH, MONITORING & BẢO TRÌ
 
-> *[Phối hợp: **Doãn Duy Lợi** rà soát và bổ sung bằng chứng logging/monitoring từ `server.mjs` & `store.mjs`]*
+> *Đã rà soát & hoàn thiện bởi **Doãn Duy Lợi** (Phân hệ 01: Gateway, Identity/Cognito, Store & Privacy Engine)*
 
 ### 4.1. Quy trình Release (`v1.0.0` và các bản sau)
-1. **Quality Gate trước khi merge:** Bắt buộc chạy xanh toàn bộ automated tests (`npm.cmd test`), kiểm tra coverage, xuất lại OpenAPI (`npm.cmd run openapi:export`) và build frontend (`npm.cmd run build`).
-2. **Code Review & Merge:** Tạo Pull Request theo phân hệ, review xung đột contract/schema trước khi merge vào nhánh chính.
+1. **Quality Gate trước khi merge:** Bắt buộc chạy xanh toàn bộ automated tests (`npm.cmd test`, bao gồm `tests/security.test.mjs`), kiểm tra coverage (`node --test --experimental-test-coverage`), xuất lại OpenAPI (`npm.cmd run openapi:export` — 37 paths) và build frontend (`npm.cmd run build`).
+2. **Code Review & Merge:** Tạo Pull Request theo phân hệ, kiểm tra không commit `.env`/secret, review xung đột contract/schema trước khi merge vào `main`.
 3. **Tagging & Changelog:** Cập nhật `CHANGELOG.md` và gắn Git tag chuẩn SemVer (VD: `git tag -a v1.0.0 -m "Release v1.0.0 — FORME Studio Final"`).
 
 ### 4.2. Vận hành & Giám sát (Operations & Monitoring)
-* **Health Check:** Định kỳ probe `GET /api/health` (Gateway) và `GET /api/ai/status` (AI Vision Microservice) để phát hiện sớm sự cố downtime.
-* **Truy vết & Logging:** Mọi lỗi đều trả `ErrorResponse` kèm `requestId` để đối chiếu với log server; không ghi log dữ liệu nhạy cảm (mật khẩu, cookie `forme_sid`, API keys).
-* **Dọn dẹp tài nguyên định kỳ:** Cơ chế `store.sweep()` chạy nền mỗi 60 giây tự động xóa session hết hạn, ảnh người dùng quá TTL 24 giờ và bộ đếm rate-limit hết hạn.
+* **Health Check & Readiness:**
+  * `GET /api/health` (Backend Gateway — `server.mjs`) trả `200 { "status": "ok" }` phục vụ probe định kỳ (liveness/readiness).
+  * `GET /api/ai/status` (AI Vision Microservice) kiểm tra trạng thái GPU/model trước khi nhận tác vụ.
+  * `GET /api/session` trả cờ `settings.cognitoEnabled` xác nhận trạng thái tích hợp Identity Provider (Amazon Cognito).
+* **Truy vết sự cố & Logging an toàn:**
+  * Mỗi request lỗi được gắn `requestId = uuid()` trong `server.mjs` (log ra `console.error(requestId, error)` khi lỗi 5xx và trả kèm `ErrorResponse { code, message, requestId }` cho client).
+  * Tuyệt đối không ghi log mật khẩu, cookie `forme_sid`, `COGNITO_CLIENT_SECRET`, `access_token` hay `DATABASE_URL`.
+* **Dọn dẹp tài nguyên định kỳ (`store.sweep()`):**
+  * Chạy nền mỗi **60 giây** (`setInterval(..., 60000).unref()` trong `server.mjs`) trong một transaction nguyên tử để xóa `sessions` hết hạn, `cognito_sessions` hết hạn, `states` của khách mồ côi (`g:%`), `media` quá TTL 24 giờ, `jobs` hết hạn và các entry rate-limit đã quá chu kỳ trong `attempts`.
 
 ### 4.3. Khắc phục sự cố (Incident Response) & Bảo trì sau triển khai
+* **Sự cố Identity Provider (Amazon Cognito lỗi / cấu hình sai):**
+  * `backend/src/platform/cognito.mjs` ánh xạ rõ mã lỗi (`AUTH_FLOW_DISABLED`, `SECRET_HASH_ERROR`, `RATE_LIMIT`, `COGNITO_ERROR`) trả về `ErrorResponse` chuẩn không làm sập tiến trình Node.js; có thể chuyển sang chế độ local auth dự phòng bằng cách bỏ trống `COGNITO_CLIENT_ID` khi cần khôi phục khẩn cấp môi trường nội bộ/test.
 * **Sự cố LLM (Gemini API lỗi/quota):** Hệ thống tự động fallback mượt từ `llm.mjs` sang rule-based engine `rules.mjs`, đảm bảo `/api/chat` không gián đoạn.
 * **Sự cố AI Vision Microservice (timeout / GPU quá tải):** Gateway giới hạn hàng đợi, áp dụng timeout và trả lỗi rõ ràng `503 VTON_UNAVAILABLE` (không tạo media mồ côi, không làm ảnh hưởng luồng mua sắm Shop/Cart/Checkout).
-* **Bảo trì Database (PostgreSQL / Supabase):** Backup định kỳ trước mọi thay đổi schema, sử dụng transaction (`store.txn`) cho thao tác nhạy cảm (trừ tồn kho + tạo đơn hàng + xóa giỏ nguyên tử; gộp phiên guest → user).
+* **Bảo trì Database (PostgreSQL / Supabase & SQLite):**
+  * Backup định kỳ trước mọi thay đổi schema; thiết kế migration theo hướng **additive & backward-compatible** (ví dụ thêm bảng riêng `cognito_sessions` thay vì sửa phá vỡ bảng `sessions`).
+  * Sử dụng transaction (`store.txn` với `AsyncLocalStorage` trên PostgreSQL / `BEGIN IMMEDIATE` trên SQLite) cho thao tác nhạy cảm: trừ tồn kho + tạo đơn hàng + xóa giỏ nguyên tử và gộp phiên `mergeSession`.

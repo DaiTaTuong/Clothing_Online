@@ -33,8 +33,8 @@
    - Backend Load Test (p50/p95, throughput, error rate, bottleneck & giải pháp): `[Chờ Thành điền số liệu thực nghiệm]`.
    - AI Vision Benchmark (RTX 3050 6GB — Cache Miss vs Cache Hit SHA-256): `[Chờ Trí điền số liệu thực nghiệm]`.
 3. **Security Review** *(Lead: Doãn Duy Lợi — chi tiết tại `docs/tuan-15/Security_Review.md`)*
-   - Đánh giá Auth, RBAC, CSRF `Origin`, Input Validation, Privacy TTL 24h, Rate Limiting (`429`), Logging (`requestId`).
-   - Bằng chứng kiểm thử truy cập trái phép (`401`/`403`) & truy cập chéo dữ liệu (**IDOR** trên Orders/Media/Jobs/Profile): `[Chờ Lợi ghép log tests/security.test.mjs]`.
+   - Đánh giá 4 trụ cột bảo mật: Authentication (**Amazon Cognito** xác thực email OTP + verify JWT bằng `aws-jwt-verify` + fallback `scrypt`/`HttpOnly`/`SHA-256` session), Authorization (RBAC & Owner Isolation), Input Validation / Parameterized SQL / Privacy TTL 24h (`store.sweep()`), Rate Limiting (`429`), CSRF `Origin` (`403`) & Logging (`requestId`).
+   - Bằng chứng kiểm thử bảo mật tự động (`tests/security.test.mjs`): **9/9 PASS (0 fail)** — đã chứng minh chặn truy cập trái phép (`401`/`403`), chống truy cập chéo (**IDOR** `404` trên Orders v1/v2, Media, Jobs, Try-ons, Conversations, Profile), chống CSRF, chống SQL Injection, dọn TTL 24h và Rate Limiting (`429`). Raw log lưu tại `docs/tuan-15/evidence/tests/security-test-log.txt`.
 4. **API Lifecycle & Developer Experience** *(Lead: Nguyễn Xuân Tường — chi tiết tại `docs/tuan-15/Lifecycle_Plan.md` & `docs/tuan-15/API_Quickstart_DX.md`)*
    - Đã triển khai thực tế kịch bản **`v1 → v2`** cho Orders API (`GET /api/v1/orders` & `GET /api/orders/:id` trả header `Deprecation: true`, `Sunset`, `Link`; `GET /api/v2/orders` & `GET /api/v2/orders/:id` trả envelope `{ data, meta, links }` chuẩn hóa tiền tệ `VND` và trạng thái).
    - Cung cấp Quickstart Guide 5 phút, hướng dẫn xác thực Cookie/CSRF, workflow tích hợp E2E và Postman Collection.

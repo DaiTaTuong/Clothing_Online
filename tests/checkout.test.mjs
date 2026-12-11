@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {createApp} from '../backend/src/server.mjs';
 
-test('checkout validates the cart, uses server prices, persists an owner-scoped order and clears the cart', async t => {
+test('Thanh toán kiểm tra giỏ hàng, tính giá phía server, lưu đơn theo chủ sở hữu và xóa giỏ', async t => {
   const {server, store} = await createApp({file: ':memory:', demo: false});
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -69,7 +69,7 @@ test('checkout validates the cart, uses server prices, persists an owner-scoped 
   assert.equal((await buyer('/orders')).items[0]?.orderId, order.orderId, 'guest orders should transfer on registration');
 });
 
-test('adding an outfit is atomic when a later item exceeds stock', async t => {
+test('Thêm cả bộ trang phục mang tính nguyên tử khi một món phía sau vượt tồn kho', async t => {
   const {server, store} = await createApp({file: ':memory:', demo: false});
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(async () => {await new Promise(resolve => server.close(resolve)); await store.close();});
@@ -89,7 +89,7 @@ test('adding an outfit is atomic when a later item exceeds stock', async t => {
   assert.equal((await (await request('/cart')).json()).count, 2);
 });
 
-test('orders support Location GET /api/orders/:id with owner isolation and v1 -> v2 lifecycle migration', async t => {
+test('Đơn hàng hỗ trợ header Location GET /api/orders/:id, cô lập chủ sở hữu và nâng cấp vòng đời v1 -> v2', async t => {
   const {server, store} = await createApp({file: ':memory:', demo: false});
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
