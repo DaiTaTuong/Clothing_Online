@@ -1,0 +1,167 @@
+# KẾ HOẠCH QUẢN LÝ VÒNG ĐỜI API (API LIFECYCLE PLAN)
+
+**Dự án:** FORME° Studio — Hệ thống Thương mại Điện tử Thời trang tích hợp AI Stylist & Virtual Try-On  
+**Phạm vi:** Tuần 15 — Final Defense (Mục A.3 & Sản phẩm bắt buộc B.5)  
+**Phụ trách chính:** Nguyễn Xuân Tường *(Versioning, Breaking Changes & Migration `v1 → v2`)*  
+**Phối hợp:** Doãn Duy Lợi *(Release, Monitoring, Incident & Maintenance)*, An Đức Minh Trí *(AI Model Versioning)*
+
+---
+
+## 1. CHIẾN LƯỢC PHIÊN BẢN (VERSIONING STRATEGY)
+
+FORME° Studio áp dụng kết hợp **URL Path Versioning** cho các thay đổi lớn (breaking changes) và **Semantic Versioning (`MAJOR.MINOR.PATCH`)** cho gói phát hành mã nguồn & hợp đồng OpenAPI:
+
+| Mức độ | Quy ước | Ví dụ áp dụng | Tác động tới API Consumer |
+| :--- | :--- | :--- | :--- |
+| **MAJOR (`v1 → v2`)** | URL path `/api/v1/...` → `/api/v2/...` | `GET /api/v1/orders` → `GET /api/v2/orders` | Có **breaking change**; chạy song song 2 phiên bản trong thời gian chuyển tiếp (deprecation window). |
+| **MINOR (`1.x.0`)** | Giữ nguyên URL path, tăng `info.version` trong OpenAPI | Thêm endpoint `GET /api/orders/{id}`, `PATCH /api/admin/inventory`; thêm trường tùy chọn `tryOnJobId` | **Tương thích ngược (backward compatible)**; client cũ không cần sửa code. |
+| **PATCH (`1.0.x`)** | Sửa lỗi nội bộ, tối ưu hiệu năng/bảo mật | Sửa lỗi validation, tối ưu truy vấn DB, thêm cache SHA-256 | Không thay đổi hợp đồng API. |
+
+### 1.1. Phân loại Thay đổi Tương thích ngược vs Breaking Changes
+* **Non-breaking changes (được phép phát hành ngay trên cùng major version):**
+  * Thêm endpoint mới hoặc method HTTP mới.
+  * Thêm field tùy chọn (optional) vào request body hoặc query parameter.
+  * Thêm field mới vào JSON response (consumer phải bỏ qua các trường chưa biết).
+  * Nâng cấp engine AI nội bộ (`VITON-HD → CatVTON`) nhưng giữ nguyên schema đầu ra và chỉ bổ sung cảnh báo không phá vỡ (`warnings`).
+* **Breaking changes (bắt buộc tạo phiên bản mới `v2` + kích hoạt quy trình Deprecation):**
+  * Đổi tên hoặc xóa trường trong response/request (VD: `orderId` → `id`).
+  * Thay đổi kiểu dữ liệu hoặc cấu trúc lồng nhau (VD: `subtotal/discount/total` dạng số phẳng → `pricing: { currency, subtotal, discount, total }`; `status` dạng chuỗi → `{ code, label }`).
+  * Thay đổi cấu trúc envelope gốc (VD: `{ items, total }` → `{ data, meta, links }`).
+  * Thay đổi mã HTTP trả về hoặc thu hẹp điều kiện validation gây từ chối request hợp lệ trước đó.
+
+---
+
+## 2. KỊCH BẢN THAY ĐỔI CỤ THỂ `v1 → v2` (ORDERS API)
+
+### 2.1. Bối cảnh & Động lực thay đổi
+Ở phiên bản `v1` (`GET /api/orders` và alias `GET /api/v1/orders`), API trả về danh sách tối đa 50 đơn hàng dưới dạng cấu trúc phẳng không phân trang, giá tiền là số nguyên không kèm mã tiền tệ (`VND`), và trạng thái là chuỗi thô (`"confirmed"`). Khi hệ thống mở rộng sang ứng dụng mobile hoặc đa tiền tệ/đa ngôn ngữ, cấu trúc `v1` bộc lộ 3 hạn chế:
+1. Không phân trang (`page`, `limit`) khi số lượng đơn tăng lớn.
+2. Không có mã tiền tệ (`currency`), dễ gây nhầm lẫn cho consumer bên thứ ba.
+3. Không có nhãn hiển thị trạng thái chuẩn hóa (`status.label`) và thiếu metadata/links điều hướng.
+
+### 2.2. So sánh hợp đồng `v1` vs `v2` (đã triển khai thực tế trong mã nguồn)
+
+* **File triển khai:** `backend/src/routes/catalog-cart.routes.mjs`
+* **OpenAPI spec:** `docs/api/02-catalog-cart.json` → hợp nhất tại `docs/api/openapi.json`
+* **Automated test:** `tests/checkout.test.mjs` (`orders support Location GET /api/orders/:id with owner isolation and v1 -> v2 lifecycle migration`)
+
+#### Phiên bản `v1` (`GET /api/orders` hoặc `GET /api/v1/orders`) — *Deprecated*
+**Response Headers (chuẩn RFC 8594 / RFC 9745):**
+```http
+HTTP/1.1 200 OK
+X-API-Version: 1.0
+Deprecation: true
+Sunset: Wed, 30 Jun 2027 23:59:59 GMT
+Link: </api/v2/orders>; rel="successor-version"
+```
+**Response Body (`v1`):**
+```json
+{
+  "items": [
+    {
+      "orderId": "ord-20261210-001",
+      "subtotal": 1148000,
+      "discount": 57400,
+      "total": 1090600,
+      "status": "confirmed",
+      "paymentMethod": "momo",
+      "tryOnJobId": null,
+      "createdAt": "2026-12-10T07:30:00.000Z"
+    }
+  ],
+  "total": 1
+}
+```
+
+#### Phiên bản `v2` (`GET /api/v2/orders?page=1&limit=10`) — *Current*
+**Response Headers:**
+```http
+HTTP/1.1 200 OK
+X-API-Version: 2.0
+```
+**Response Body (`v2`):**
+```json
+{
+  "data": [
+    {
+      "id": "ord-20261210-001",
+      "status": {
+        "code": "confirmed",
+        "label": "Đã xác nhận"
+      },
+      "pricing": {
+        "currency": "VND",
+        "subtotal": 1148000,
+        "discount": 57400,
+        "total": 1090600
+      },
+      "paymentMethod": "momo",
+      "items": [],
+      "shippingInfo": {},
+      "tryOnJobId": null,
+      "createdAt": "2026-12-10T07:30:00.000Z"
+    }
+  ],
+  "meta": {
+    "version": "2.0",
+    "total": 1,
+    "page": 1,
+    "limit": 10,
+    "totalPages": 1
+  },
+  "links": {
+    "self": "/api/v2/orders?page=1&limit=10",
+    "v1": "/api/v1/orders"
+  }
+}
+```
+
+### 2.3. Kế hoạch Migration, Deprecation & Thông báo Consumer
+
+| Giai đoạn | Mốc thời gian | Hành động kỹ thuật | Kênh thông báo Consumer |
+| :--- | :--- | :--- | :--- |
+| **1. Phát hành song song (Dual-run)** | **T-60 ngày** | Triển khai `v2` song song với `v1`; đánh dấu `deprecated: true` trong OpenAPI; gắn header `Deprecation: true`, `Sunset`, `Link` trên mọi response `v1`. | Công bố trên `CHANGELOG.md`, Swagger UI (`/api/docs`) và gửi thông báo email/webhook cho đối tác tích hợp kèm hướng dẫn mapping trường `v1 → v2`. |
+| **2. Giám sát lưu lượng `v1`** | **T-30 ngày** | Theo dõi access log các consumer vẫn gọi `/api/orders` hoặc `/api/v1/orders`; hỗ trợ kỹ thuật chuyển đổi sang `/api/v2/orders`. | Gửi cảnh báo trực tiếp tới các client có lưu lượng `v1` cao. |
+| **3. Cảnh báo lần cuối (Brownout/Notice)** | **T-14 ngày** | Nhắc lại ngày ngưng hỗ trợ chính thức (`Sunset`); kiểm tra toàn bộ frontend nội bộ đã chuyển sang `v2`. | Thông báo nhắc lần cuối qua email/release note. |
+| **4. Ngưng hỗ trợ (Sunset)** | **Ngày Sunset (`30/06/2027`)** | Endpoint `v1` trả mã **`410 Gone`** kèm `ErrorResponse` hướng dẫn chuyển sang `/api/v2/orders`. | Cập nhật trạng thái Removed trong OpenAPI & Changelog. |
+
+#### Bảng hướng dẫn chuyển đổi nhanh cho Consumer (`v1 → v2`)
+| Trường ở `v1` | Trường tương ứng ở `v2` | Ghi chú chuyển đổi |
+| :--- | :--- | :--- |
+| `response.items` | `response.data` | Danh sách đơn hàng đã phân trang theo `page`, `limit`. |
+| `response.total` | `response.meta.total` | Có thêm `page`, `limit`, `totalPages`, `version`. |
+| `order.orderId` | `order.id` | Chuẩn hóa tên định danh duy nhất. |
+| `order.subtotal`, `discount`, `total` | `order.pricing.subtotal`, `discount`, `total` | Bổ sung `order.pricing.currency` (`"VND"`). |
+| `order.status` *(string)* | `order.status.code` & `order.status.label` | Dùng `.code` cho logic, `.label` cho hiển thị UI. |
+
+---
+
+## 3. QUẢN LÝ VÒNG ĐỜI MÔ HÌNH AI (AI MODEL LIFECYCLE)
+
+> *[Phối hợp: **An Đức Minh Trí** rà soát và bổ sung số liệu/bằng chứng thực nghiệm chi tiết ở mục này]*
+
+* **Nâng cấp engine không phá vỡ hợp đồng API (`VITON-HD → CatVTON`):**
+  * Gateway proxy (`backend/src/routes/ai-vision.routes.mjs`) giữ nguyên đường dẫn `POST /api/ai/try-on` và luồng bất đồng bộ `202 Accepted` + `GET /api/jobs/:id`.
+  * Khóa cache **SHA-256** tại Gateway bao gồm `engine`, `modelVersion`, `preprocessingVersion`, digest ảnh người và digest từng món đồ — đảm bảo khi nâng cấp model không bao giờ trả nhầm ảnh cache của phiên bản cũ.
+  * Cho phép bật/tắt engine qua biến môi trường `VTON_ENGINE` (`viton-hd` hoặc `catvton`) và kiểm tra trạng thái sẵn sàng qua `GET /api/ai/status` trước khi nhận job.
+
+---
+
+## 4. QUY TRÌNH RELEASE, VẬN HÀNH, MONITORING & BẢO TRÌ
+
+> *[Phối hợp: **Doãn Duy Lợi** rà soát và bổ sung bằng chứng logging/monitoring từ `server.mjs` & `store.mjs`]*
+
+### 4.1. Quy trình Release (`v1.0.0` và các bản sau)
+1. **Quality Gate trước khi merge:** Bắt buộc chạy xanh toàn bộ automated tests (`npm.cmd test`), kiểm tra coverage, xuất lại OpenAPI (`npm.cmd run openapi:export`) và build frontend (`npm.cmd run build`).
+2. **Code Review & Merge:** Tạo Pull Request theo phân hệ, review xung đột contract/schema trước khi merge vào nhánh chính.
+3. **Tagging & Changelog:** Cập nhật `CHANGELOG.md` và gắn Git tag chuẩn SemVer (VD: `git tag -a v1.0.0 -m "Release v1.0.0 — FORME Studio Final"`).
+
+### 4.2. Vận hành & Giám sát (Operations & Monitoring)
+* **Health Check:** Định kỳ probe `GET /api/health` (Gateway) và `GET /api/ai/status` (AI Vision Microservice) để phát hiện sớm sự cố downtime.
+* **Truy vết & Logging:** Mọi lỗi đều trả `ErrorResponse` kèm `requestId` để đối chiếu với log server; không ghi log dữ liệu nhạy cảm (mật khẩu, cookie `forme_sid`, API keys).
+* **Dọn dẹp tài nguyên định kỳ:** Cơ chế `store.sweep()` chạy nền mỗi 60 giây tự động xóa session hết hạn, ảnh người dùng quá TTL 24 giờ và bộ đếm rate-limit hết hạn.
+
+### 4.3. Khắc phục sự cố (Incident Response) & Bảo trì sau triển khai
+* **Sự cố LLM (Gemini API lỗi/quota):** Hệ thống tự động fallback mượt từ `llm.mjs` sang rule-based engine `rules.mjs`, đảm bảo `/api/chat` không gián đoạn.
+* **Sự cố AI Vision Microservice (timeout / GPU quá tải):** Gateway giới hạn hàng đợi, áp dụng timeout và trả lỗi rõ ràng `503 VTON_UNAVAILABLE` (không tạo media mồ côi, không làm ảnh hưởng luồng mua sắm Shop/Cart/Checkout).
+* **Bảo trì Database (PostgreSQL / Supabase):** Backup định kỳ trước mọi thay đổi schema, sử dụng transaction (`store.txn`) cho thao tác nhạy cảm (trừ tồn kho + tạo đơn hàng + xóa giỏ nguyên tử; gộp phiên guest → user).

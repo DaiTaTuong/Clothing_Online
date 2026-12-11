@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PREPROCESSING_VERSION = 'segformer-b2-clothes-v1'
+PREPROCESSING_VERSION = 'segformer-b2-clothes-v3'
 
 
 def local_path(name, default):
@@ -21,8 +21,10 @@ class CatVtonSettings:
     parser_dir: Path
     device: str = 'auto'
     precision: str = 'fp16'
-    steps: int = 30
+    scheduler: str = 'dpm++'
+    steps: int = 20
     guidance_scale: float = 2.5
+    eta: float = 0.0
     seed: int = 42
     revision: str = ''
     preprocessing_version: str = PREPROCESSING_VERSION
@@ -32,6 +34,10 @@ class CatVtonSettings:
     @classmethod
     def from_env(cls):
         models_root = local_path('CATVTON_MODEL_DIR', '.runtime/vton-models')
+        scheduler = os.environ.get('CATVTON_SCHEDULER', 'dpm++').strip().lower()
+        if scheduler not in ('dpm++', 'ddim'):
+            scheduler = 'dpm++'
+        default_steps = '30' if scheduler == 'ddim' else '20'
         return cls(
             base_dir=local_path('CATVTON_BASE_DIR', str(models_root / 'base')),
             vae_dir=local_path('CATVTON_VAE_DIR', str(models_root / 'vae')),
@@ -39,8 +45,10 @@ class CatVtonSettings:
             parser_dir=local_path('CATVTON_PARSER_DIR', str(models_root / 'parser')),
             device=os.environ.get('CATVTON_DEVICE', os.environ.get('VITON_DEVICE', 'auto')),
             precision=os.environ.get('CATVTON_PRECISION', 'fp16'),
-            steps=max(10, min(60, int(os.environ.get('CATVTON_STEPS', '30')))),
+            scheduler=scheduler,
+            steps=max(10, min(60, int(os.environ.get('CATVTON_STEPS', default_steps)))),
             guidance_scale=max(1.0, min(7.5, float(os.environ.get('CATVTON_GUIDANCE_SCALE', '2.5')))),
+            eta=max(0.0, min(1.0, float(os.environ.get('CATVTON_ETA', '0.0')))),
             seed=int(os.environ.get('CATVTON_SEED', '42')),
             revision=os.environ.get('CATVTON_MODEL_VERSION', 'catvton-mix-48k-1024'),
         )
@@ -73,7 +81,7 @@ class CatVtonSettings:
         return missing
 
     def model_version(self):
-        parts = [self.revision, self.preprocessing_version, self.precision, str(self.steps), str(self.guidance_scale)]
+        parts = [self.revision, self.preprocessing_version, self.precision, self.scheduler, str(self.steps), str(self.guidance_scale), str(self.eta)]
         for name, path in self.assets().items():
             stat = path.stat() if path.is_file() else None
             parts.append(f'{name}:{path}:{stat.st_size if stat else 0}:{stat.st_mtime_ns if stat else 0}')

@@ -10,6 +10,7 @@ if (!dbTarget) {
 }
 const store = await createStore(dbTarget);
 await store.seedInventory(products);
+await store.seedProducts(products);
 
 const seedAccounts = [
   { email: 'studio@forme.demo', name: 'Nhóm FORME (Admin)', password: 'FormeStudio2026!', role: 'admin' },
@@ -46,6 +47,7 @@ const stats = {
   jobs: Number((await store.get('SELECT count(*) AS n FROM jobs')).n),
   orders: Number((await store.get('SELECT count(*) AS n FROM orders')).n),
   inventory: Number((await store.get('SELECT count(*) AS n FROM inventory')).n),
+  products: Number((await store.get('SELECT count(*) AS n FROM products')).n),
 };
 await store.close();
 console.log(`Seeded ${stats.kind} schema & sample data:`, JSON.stringify(stats));

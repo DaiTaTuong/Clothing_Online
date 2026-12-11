@@ -1122,6 +1122,272 @@
         }
       }
     },
+    "/api/orders/{id}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "deprecated": true,
+        "summary": "Chi tiết một đơn hàng theo ID (v1 - có header Deprecation/Sunset)",
+        "description": "Trả chi tiết đơn hàng thuộc phiên hiện tại (khớp với header Location từ POST /api/orders). Chặn truy cập chéo (IDOR) bằng cách chỉ tìm đơn thuộc owner hiện tại. Kèm header Deprecation, Sunset và Link sang /api/v2/orders/{id}.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chi tiết đơn hàng (v1)",
+            "headers": {
+              "X-API-Version": {
+                "schema": {
+                  "type": "string",
+                  "example": "1.0"
+                }
+              },
+              "Deprecation": {
+                "schema": {
+                  "type": "string",
+                  "example": "true"
+                }
+              },
+              "Sunset": {
+                "schema": {
+                  "type": "string",
+                  "example": "Wed, 30 Jun 2027 23:59:59 GMT"
+                }
+              },
+              "Link": {
+                "schema": {
+                  "type": "string",
+                  "example": "</api/v2/orders/ord-demo-001>; rel=\"successor-version\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/Order"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy đơn hàng hoặc đơn thuộc người dùng khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "deprecated": true,
+        "summary": "Danh sách đơn hàng v1 (Alias chuẩn versioning, thay thế bởi /api/v2/orders)",
+        "responses": {
+          "200": {
+            "description": "Danh sách đơn hàng định dạng phẳng v1 kèm header Deprecation/Sunset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Order"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Danh sách đơn hàng v2 (Envelope chuẩn, phân trang & chuẩn hóa tiền tệ VND)",
+        "description": "Phiên bản v2 của API đơn hàng: bổ sung phân trang (page, limit), bọc envelope { data, meta, links }, đổi orderId -> id, gom tiền tệ vào pricing { currency, subtotal, discount, total } và chuẩn hóa status { code, label }.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách đơn hàng định dạng v2",
+            "headers": {
+              "X-API-Version": {
+                "schema": {
+                  "type": "string",
+                  "example": "2.0"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrderV2"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "string",
+                          "example": "2.0"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "page": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "example": 10
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "self": {
+                          "type": "string",
+                          "example": "/api/v2/orders?page=1&limit=10"
+                        },
+                        "v1": {
+                          "type": "string",
+                          "example": "/api/v1/orders"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/orders/{id}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Chi tiết đơn hàng v2 theo ID (owner-scoped)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chi tiết đơn hàng định dạng v2",
+            "headers": {
+              "X-API-Version": {
+                "schema": {
+                  "type": "string",
+                  "example": "2.0"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OrderV2"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "string",
+                          "example": "2.0"
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy đơn hàng hoặc đơn thuộc người dùng khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/conversations/{id}": {
       "get": {
         "tags": [
@@ -2579,6 +2845,75 @@
           "status": {
             "type": "string",
             "example": "confirmed"
+          },
+          "tryOnJobId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrderV2": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ord-demo-001"
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "confirmed"
+              },
+              "label": {
+                "type": "string",
+                "example": "Đã xác nhận"
+              }
+            }
+          },
+          "pricing": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "example": "VND"
+              },
+              "subtotal": {
+                "type": "integer",
+                "example": 1148000
+              },
+              "discount": {
+                "type": "integer",
+                "example": 57400
+              },
+              "total": {
+                "type": "integer",
+                "example": 1090600
+              }
+            }
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "cod",
+              "bank_transfer",
+              "momo",
+              "card"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "shippingInfo": {
+            "$ref": "#/components/schemas/ShippingInfo"
           },
           "tryOnJobId": {
             "type": "string",

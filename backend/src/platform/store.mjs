@@ -123,6 +123,17 @@ const PG_SCHEMA = `
     updated BIGINT NOT NULL,
     PRIMARY KEY (product_id, size)
   );
+  CREATE TABLE IF NOT EXISTS products (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    cut TEXT NOT NULL DEFAULT '',
+    color TEXT NOT NULL DEFAULT '',
+    price INTEGER NOT NULL,
+    image_url TEXT NOT NULL,
+    garment_image_url TEXT NOT NULL,
+    updated BIGINT NOT NULL
+  );
 `;
 
 const SQLITE_SCHEMA = `
@@ -139,6 +150,7 @@ const SQLITE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY,owner TEXT NOT NULL,items TEXT NOT NULL,shipping_info TEXT NOT NULL,payment_method TEXT NOT NULL,subtotal INTEGER NOT NULL,discount INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL,status TEXT NOT NULL,try_on_job_id TEXT,created INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS orders_owner ON orders(owner,created);
   CREATE TABLE IF NOT EXISTS inventory (product_id TEXT NOT NULL,size TEXT NOT NULL,quantity INTEGER NOT NULL CHECK (quantity >= 0),updated INTEGER NOT NULL,PRIMARY KEY (product_id,size));
+  CREATE TABLE IF NOT EXISTS products (id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,cut TEXT NOT NULL DEFAULT '',color TEXT NOT NULL DEFAULT '',price INTEGER NOT NULL,image_url TEXT NOT NULL,garment_image_url TEXT NOT NULL,updated INTEGER NOT NULL);
 `;
 
 function buildHelpers({ get, all, run, txn, close, kind, db }) {
@@ -182,6 +194,41 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         : 'ON CONFLICT(product_id, size) DO NOTHING';
       await run(`INSERT INTO inventory (product_id, size, quantity, updated) VALUES ${tuples.join(',')} ${conflict}`, ...params);
     });
+  const seedProducts = (catalogProducts, { reset = false } = {}) =>
+    txn(async () => {
+      const ts = now();
+      const params = [];
+      const tuples = [];
+      for (const p of catalogProducts) {
+        tuples.push('(?,?,?,?,?,?,?,?,?)');
+        params.push(p.id, p.name, p.category, p.cut || '', p.color || '', Number(p.price) || 0, p.image || '', p.garmentImage || '', ts);
+      }
+      if (!tuples.length) return;
+      const conflict = reset
+        ? 'ON CONFLICT(id) DO UPDATE SET name=excluded.name, category=excluded.category, cut=excluded.cut, color=excluded.color, price=excluded.price, image_url=excluded.image_url, garment_image_url=excluded.garment_image_url, updated=excluded.updated'
+        : 'ON CONFLICT(id) DO NOTHING';
+      await run(`INSERT INTO products (id, name, category, cut, color, price, image_url, garment_image_url, updated) VALUES ${tuples.join(',')} ${conflict}`, ...params);
+    });
+  const getProductImagesMap = async () => {
+    const rows = await all('SELECT id, image_url, garment_image_url FROM products');
+    const map = new Map();
+    for (const r of rows) {
+      map.set(r.id, { image: r.image_url, garmentImage: r.garment_image_url });
+    }
+    return map;
+  };
+  const getProductImages = async productId => {
+    const row = await get('SELECT image_url, garment_image_url FROM products WHERE id=?', productId);
+    return row ? { image: row.image_url, garmentImage: row.garment_image_url } : null;
+  };
+  const setProductImages = (productId, { imageUrl, garmentImageUrl }) =>
+    run(
+      'UPDATE products SET image_url=COALESCE(?, image_url), garment_image_url=COALESCE(?, garment_image_url), updated=? WHERE id=?',
+      imageUrl || null,
+      garmentImageUrl || null,
+      now(),
+      productId
+    );
   const getStockMap = async () => {
     const rows = await all('SELECT product_id, size, quantity FROM inventory');
     const map = new Map();
@@ -287,20 +334,25 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         createdAt: new Date(created).toISOString(),
       };
     });
+  const mapOrderRow = r => ({
+    orderId: r.id,
+    items: JSON.parse(r.items),
+    shippingInfo: JSON.parse(r.shipping_info),
+    paymentMethod: r.payment_method,
+    subtotal: Number(r.subtotal),
+    discount: Number(r.discount),
+    total: Number(r.total),
+    status: r.status,
+    tryOnJobId: r.try_on_job_id || null,
+    createdAt: new Date(Number(r.created)).toISOString(),
+  });
   const listOrders = async owner => {
     const rows = await all('SELECT * FROM orders WHERE owner=? ORDER BY created DESC LIMIT 50', owner);
-    return rows.map(r => ({
-      orderId: r.id,
-      items: JSON.parse(r.items),
-      shippingInfo: JSON.parse(r.shipping_info),
-      paymentMethod: r.payment_method,
-      subtotal: Number(r.subtotal),
-      discount: Number(r.discount),
-      total: Number(r.total),
-      status: r.status,
-      tryOnJobId: r.try_on_job_id || null,
-      createdAt: new Date(Number(r.created)).toISOString(),
-    }));
+    return rows.map(mapOrderRow);
+  };
+  const getOrder = async (owner, orderId) => {
+    const row = await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
+    return row ? mapOrderRow(row) : null;
   };
   return {
     kind,
@@ -313,6 +365,10 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     put,
     sweep,
     seedInventory,
+    seedProducts,
+    getProductImagesMap,
+    getProductImages,
+    setProductImages,
     getStockMap,
     getProductStock,
     getAvailableStock,
@@ -320,6 +376,7 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     adjustStock,
     createOrder,
     listOrders,
+    getOrder,
     close,
   };
 }
