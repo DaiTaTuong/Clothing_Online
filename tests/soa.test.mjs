@@ -254,7 +254,7 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     });
     assert.equal(created.status, 201);
     assert.ok(created.headers.get('location')?.startsWith('/api/orders/'));
-    assert.equal(created.data.order.status, 'confirmed');
+    assert.equal(created.data.order.status, 'pending_payment');
     assert.ok(created.data.order.discount > 0);
     assert.equal(created.data.order.total, created.data.order.subtotal - created.data.order.discount);
     assert.equal(created.data.cart.count, 0);
