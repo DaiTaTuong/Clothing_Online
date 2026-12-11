@@ -37,9 +37,11 @@ export async function modelStatus() {
     return { ...status, configured: true, ready: status.ready === true,
       message: status.ready ? 'Dịch vụ thử đồ sẵn sàng.' : 'Dịch vụ thử đồ đang thiếu trọng số hoặc bộ xử lý ảnh.' };
   } catch (error) {
+    const fallbackEngine = (process.env.VTON_ENGINE || 'viton-hd').toLowerCase();
+    const isCatvton = fallbackEngine === 'catvton';
     return { configured: Boolean(process.env.AI_SERVICE_URL), ready: false, preprocessingReady: false,
-      engine: 'viton-hd', message: error.message,
-      capabilities: { supportedSlots: ['top'], maxGarments: 1, faceSwap: false } };
+      engine: isCatvton ? 'catvton' : (fallbackEngine === 'hr-viton' ? 'hr-viton' : 'viton-hd'), message: error.message,
+      capabilities: { supportedSlots: isCatvton ? ['top', 'outer', 'bottom', 'dress'] : ['top'], maxGarments: isCatvton ? 3 : 1, faceSwap: false } };
   }
 }
 

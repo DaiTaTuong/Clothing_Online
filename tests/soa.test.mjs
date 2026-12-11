@@ -8,13 +8,17 @@ import { sampleProfile, measurements, bodyShape } from '../shared/contracts/inde
 
 test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI Vision', async t => {
   const prevAiUrl = process.env.AI_SERVICE_URL;
+  const prevVtonEngine = process.env.VTON_ENGINE;
   delete process.env.AI_SERVICE_URL;
+  process.env.VTON_ENGINE = 'catvton';
   const { server, store } = await createApp({ file: ':memory:', demo: true });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
 
   t.after(async () => {
     if (prevAiUrl !== undefined) process.env.AI_SERVICE_URL = prevAiUrl;
+    if (prevVtonEngine !== undefined) process.env.VTON_ENGINE = prevVtonEngine;
+    else delete process.env.VTON_ENGINE;
     await new Promise(resolve => server.close(resolve));
     await store.close();
   });
@@ -410,11 +414,11 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     assert.equal(limited.data.code, 'RATE_LIMIT');
   });
 
-  await t.test('Dịch vụ 04 & 05 (Thành & Trí): Trạng thái VITON-HD và kiểm tra đầu vào khi không có dịch vụ AI', async () => {
+  await t.test('Dịch vụ 04 & 05 (Thành & Trí): Trạng thái CatVTON và kiểm tra đầu vào khi không có dịch vụ AI', async () => {
     const client = createClient();
     const status = await client('/api/ai/status');
     assert.equal(status.status, 200);
-    assert.equal(status.data.engine, 'viton-hd');
+    assert.equal(status.data.engine, 'catvton');
     assert.equal(status.data.ready, false);
     const invalid = await client('/api/ai/validate-and-matting', 'POST', { image: 'broken' });
     assert.equal(invalid.status, 400);
@@ -422,7 +426,10 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     const image = 'data:image/png;base64,' + png.toString('base64');
     const missing = await client('/api/ai/validate-and-matting', 'POST', { image });
     assert.equal(missing.status, 503);
-    const unsupported = await client('/api/ai/try-on', 'POST', { personImage: image, items: [{ id: 'blue-jeans' }] });
+    const unsupported = await client('/api/ai/try-on', 'POST', {
+      personImage: image,
+      items: [{ id: 'rose-knit' }, { id: 'sage-tee' }, { id: 'blue-jeans' }, { id: 'black-trouser' }],
+    });
     assert.equal(unsupported.status, 422);
     const unavailable = await client('/api/ai/try-on', 'POST', { personImage: image, items: [{ id: 'rose-knit' }] });
     assert.equal(unavailable.status, 503);

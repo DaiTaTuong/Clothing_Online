@@ -6,7 +6,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import sharp from 'sharp';
 import { createApp } from '../backend/src/server.mjs';
 
-test('Tác vụ thử đồ AI VITON-HD: chuẩn bị ảnh, cô lập phiên, hàng đợi GPU, cache và báo lỗi tường minh', async t => {
+test('Tác vụ thử đồ AI CatVTON: chuẩn bị ảnh, cô lập phiên, hàng đợi GPU, cache và báo lỗi tường minh', async t => {
   const names = ['AI_SERVICE_URL', 'AI_MAX_QUEUE', 'AI_DAILY_LIMIT', 'GEMINI_API_KEY'];
   const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
   delete process.env.GEMINI_API_KEY;
@@ -18,7 +18,7 @@ test('Tác vụ thử đồ AI VITON-HD: chuẩn bị ảnh, cô lập phiên, h
   const image = uri(png);
   let ready = true, version = 'pretrained-1', prepareStatus = 200, renderStatus = 200;
   let receivedPrepare, receivedGarment, renderCalls = 0, active = 0, peak = 0;
-  let wrongEngine = false, wrongVersion = false, wrongSize = false, engine = 'viton-hd';
+  let wrongEngine = false, wrongVersion = false, wrongSize = false, engine = 'catvton';
   let hold = false;
   const releases = [];
   const ai = createServer(async (req, res) => {
@@ -27,7 +27,8 @@ test('Tác vụ thử đồ AI VITON-HD: chuẩn bị ảnh, cô lập phiên, h
     let status = 200, result;
     if (req.url === '/health') {
       result = { ready, preprocessingReady: ready, engine, modelVersion: version,
-        preprocessingVersion: 'body25-lip20-v1', capabilities: { supportedSlots: ['top'], maxGarments: 1 } };
+        preprocessingVersion: 'body25-lip20-v1',
+        capabilities: { supportedSlots: engine === 'catvton' ? ['top', 'outer', 'bottom', 'dress'] : ['top'], maxGarments: engine === 'catvton' ? 3 : 1 } };
     } else if (req.url === '/api/ai/validate-and-matting') {
       receivedPrepare = data;
       status = prepareStatus;
@@ -101,9 +102,9 @@ test('Tác vụ thử đồ AI VITON-HD: chuẩn bị ảnh, cô lập phiên, h
     assert.equal((await store.get('SELECT count(*) AS n FROM jobs')).n, 0);
   });
 
-  await t.test('Từ chối món đồ không hỗ trợ, danh mục/đường dẫn/ảnh giả mạo trước khi suy luận', async () => {
+  await t.test('Từ chối số lượng món không hợp lệ, danh mục/đường dẫn/ảnh giả mạo trước khi suy luận', async () => {
     const count = renderCalls;
-    for (const items of [[], [{ id: 'blue-jeans', category: 'tops', slot: 'top' }], [{ id: 'olive-dress' }], [{ id: 'rose-knit' }, { id: 'sage-tee' }]]) {
+    for (const items of [[], [{ id: 'rose-knit' }, { id: 'sage-tee' }, { id: 'blue-jeans' }, { id: 'black-trouser' }]]) {
       assert.equal((await a('/ai/try-on', { ...payload, items })).status, 422);
     }
     assert.equal((await a('/ai/try-on', { ...payload, framing: 'portrait_upper' })).status, 422);
@@ -139,7 +140,7 @@ test('Tác vụ thử đồ AI VITON-HD: chuẩn bị ảnh, cô lập phiên, h
     assert.equal(result.status, 'completed'); assert.equal(other.status, 'completed'); assert.equal(peak, 1);
     assert.equal(receivedGarment.slot, 'top'); assert.match(receivedGarment.garment_image, /^data:image\/png;base64,/);
     assert.equal(receivedGarment.garmentImage, undefined);
-    assert.equal(result.engine, 'viton-hd'); assert.deepEqual(result.warnings, ['Ảnh tham khảo.']);
+    assert.equal(result.engine, 'catvton'); assert.deepEqual(result.warnings, ['Ảnh tham khảo.']);
     assert.deepEqual((await a(result.imageUrl.slice(4))).data, output);
     assert.deepEqual((await a(result.sourceImageUrl.slice(4))).data, png);
     assert.equal((await b(result.sourceImageUrl.slice(4))).status, 404);
@@ -241,6 +242,6 @@ test('Tác vụ thử đồ AI VITON-HD: chuẩn bị ảnh, cô lập phiên, h
     assert.equal((await d('/ai/try-on', { ...payload, items: [{ id: 'olive-dress' }] })).status, 422);
     const job = await complete(d, await d('/ai/try-on', payload));
     assert.equal(job.status, 'completed'); assert.equal(job.engine, 'hr-viton');
-    engine = 'viton-hd'; version = 'pretrained-1';
+    engine = 'catvton'; version = 'pretrained-1';
   });
 });
