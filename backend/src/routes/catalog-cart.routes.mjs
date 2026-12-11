@@ -4,11 +4,50 @@ import { fail } from '../platform/store.mjs';
 import { ranked } from '../modules/stylist/rules.mjs';
 
 const PAYMENT_METHODS = new Set(['cod', 'bank_transfer', 'momo', 'card']);
-
-const withLiveStock = (product, stockMap) => {
-  const live = stockMap?.get(product.id);
-  return live ? { ...product, stock: { ...product.stock, ...live } } : product;
+const ORDER_V1_SUNSET = 'Wed, 30 Jun 2027 23:59:59 GMT';
+const ORDER_STATUS_LABELS = {
+  confirmed: 'Đã xác nhận',
+  cancelled: 'Đã hủy',
+  shipped: 'Đang giao hàng',
+  delivered: 'Đã giao',
 };
+
+const withLiveProduct = (product, stockMap, imagesMap) => {
+  const liveStock = stockMap?.get(product.id);
+  const liveImages = imagesMap?.get(product.id);
+  return {
+    ...product,
+    ...(liveImages?.image ? { image: liveImages.image } : {}),
+    ...(liveImages?.garmentImage ? { garmentImage: liveImages.garmentImage } : {}),
+    ...(liveStock ? { stock: { ...product.stock, ...liveStock } } : {}),
+  };
+};
+
+const setV1DeprecationHeaders = (res, successorPath) => {
+  res.setHeader('X-API-Version', '1.0');
+  res.setHeader('Deprecation', 'true');
+  res.setHeader('Sunset', ORDER_V1_SUNSET);
+  res.setHeader('Link', `<${successorPath}>; rel="successor-version"`);
+};
+
+const toOrderV2 = order => ({
+  id: order.orderId,
+  status: {
+    code: order.status,
+    label: ORDER_STATUS_LABELS[order.status] || order.status,
+  },
+  pricing: {
+    currency: 'VND',
+    subtotal: order.subtotal,
+    discount: order.discount,
+    total: order.total,
+  },
+  paymentMethod: order.paymentMethod,
+  items: order.items,
+  shippingInfo: order.shippingInfo,
+  tryOnJobId: order.tryOnJobId,
+  createdAt: order.createdAt,
+});
 
 /**
  * Service 02: Catalog, Search, Cart & Checkout Orders (Nguyễn Xuân Tường)
@@ -17,16 +56,17 @@ export async function handleCatalogCartRoutes(ctx) {
   const { req, res, m, p, params, s, store, state, body, json, cartInfo } = ctx;
 
   if (p === '/api/products' && m === 'GET') {
-    const [{ results }, stockMap] = await Promise.all([
+    const [{ results }, stockMap, imagesMap] = await Promise.all([
       Promise.resolve(ranked(params, (await state()).profile)),
       store.getStockMap(),
+      store.getProductImagesMap(),
     ]);
     const limit = Math.max(1, Math.min(24, Number(params.limit) || 24));
     const page = Math.max(1, Math.floor(Number(params.page) || 1));
     const total = results.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     json(res, {
-      items: results.slice((page - 1) * limit, page * limit).map(r => withLiveStock(r.product, stockMap)),
+      items: results.slice((page - 1) * limit, page * limit).map(r => withLiveProduct(r.product, stockMap, imagesMap)),
       total,
       page,
       limit,
@@ -38,20 +78,31 @@ export async function handleCatalogCartRoutes(ctx) {
   if (p.startsWith('/api/products/') && m === 'GET') {
     const product = byId.get(p.split('/').at(-1));
     if (!product) throw fail(404, 'NOT_FOUND', 'Sản phẩm không tồn tại.');
-    const live = await store.getProductStock(product.id);
-    json(res, { product: live ? { ...product, stock: { ...product.stock, ...live } } : product });
+    const [liveStock, liveImages] = await Promise.all([
+      store.getProductStock(product.id),
+      store.getProductImages(product.id),
+    ]);
+    json(res, {
+      product: {
+        ...product,
+        ...(liveImages?.image ? { image: liveImages.image } : {}),
+        ...(liveImages?.garmentImage ? { garmentImage: liveImages.garmentImage } : {}),
+        ...(liveStock ? { stock: { ...product.stock, ...liveStock } } : {}),
+      },
+    });
     return true;
   }
 
   if ((p === '/api/recommendations' && m === 'GET') || (p === '/api/search' && m === 'POST')) {
     const filters = m === 'POST' ? await body(req) : params;
-    const [out, stockMap] = await Promise.all([
+    const [out, stockMap, imagesMap] = await Promise.all([
       Promise.resolve(ranked(filters, (await state()).profile)),
       store.getStockMap(),
+      store.getProductImagesMap(),
     ]);
     json(res, {
       ...out,
-      results: out.results.map(r => ({ ...r, product: withLiveStock(r.product, stockMap) })),
+      results: out.results.map(r => ({ ...r, product: withLiveProduct(r.product, stockMap, imagesMap) })),
     });
     return true;
   }
@@ -94,9 +145,48 @@ export async function handleCatalogCartRoutes(ctx) {
     return true;
   }
 
-  if (p === '/api/orders' && m === 'GET') {
+  if ((p === '/api/orders' || p === '/api/v1/orders') && m === 'GET') {
     const items = await store.listOrders(s.owner);
+    setV1DeprecationHeaders(res, '/api/v2/orders');
     json(res, { items, total: items.length });
+    return true;
+  }
+
+  if ((p.startsWith('/api/orders/') || p.startsWith('/api/v1/orders/')) && m === 'GET') {
+    const orderId = p.split('/').at(-1);
+    const order = await store.getOrder(s.owner, orderId);
+    if (!order) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
+    setV1DeprecationHeaders(res, `/api/v2/orders/${order.orderId}`);
+    json(res, { order });
+    return true;
+  }
+
+  if (p === '/api/v2/orders' && m === 'GET') {
+    const allOrders = await store.listOrders(s.owner);
+    const limit = Math.max(1, Math.min(50, Math.floor(Number(params.limit) || 10)));
+    const page = Math.max(1, Math.floor(Number(params.page) || 1));
+    const total = allOrders.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const slice = allOrders.slice((page - 1) * limit, page * limit).map(toOrderV2);
+    res.setHeader('X-API-Version', '2.0');
+    json(res, {
+      data: slice,
+      meta: { version: '2.0', total, page, limit, totalPages },
+      links: { self: `/api/v2/orders?page=${page}&limit=${limit}`, v1: '/api/v1/orders' },
+    });
+    return true;
+  }
+
+  if (p.startsWith('/api/v2/orders/') && m === 'GET') {
+    const orderId = p.split('/').at(-1);
+    const order = await store.getOrder(s.owner, orderId);
+    if (!order) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
+    res.setHeader('X-API-Version', '2.0');
+    json(res, {
+      data: toOrderV2(order),
+      meta: { version: '2.0' },
+      links: { self: `/api/v2/orders/${order.orderId}`, collection: '/api/v2/orders' },
+    });
     return true;
   }
 
