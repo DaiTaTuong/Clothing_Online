@@ -30,7 +30,7 @@
    - Python AI Microservice Tests (`ai-service/test_app.py`): `[Chờ Trí cập nhật kết quả + coverage]`.
    - Phần chưa được kiểm thử & hướng khắc phục: `[Chờ Tùng tổng hợp]`.
 2. **Performance & Load Testing** *(Lead: Nguyễn Phúc Thành & An Đức Minh Trí — chi tiết tại `docs/tuan-15/Performance_Evidence.md`)*
-   - Backend Load Test (p50/p95, throughput, error rate, bottleneck & giải pháp): `[Chờ Thành điền số liệu thực nghiệm]`.
+   - Backend Load Test (Thành): **183.402 requests**, 9 lượt 30s ở 10/25/50 VUs, SQLite local; không có lỗi mạng/5xx/429. Ở 50 VUs: read p95 **40,229ms**, stateful p95 **30,795ms**, riêng upload p95 **756,907ms**. So sánh backoff giảm **82,19%** polling so với fixed 25ms; xem điều kiện, raw logs và giới hạn trong [Performance_Evidence.md](Performance_Evidence.md).
    - AI Vision Benchmark (RTX 3050 6GB — Cache Miss vs Cache Hit SHA-256): `[Chờ Trí điền số liệu thực nghiệm]`.
 3. **Security Review** *(Lead: Doãn Duy Lợi — chi tiết tại `docs/tuan-15/Security_Review.md`)*
    - Đánh giá 4 trụ cột bảo mật: Authentication (**Amazon Cognito** xác thực email OTP + verify JWT bằng `aws-jwt-verify` + fallback `scrypt`/`HttpOnly`/`SHA-256` session), Authorization (RBAC & Owner Isolation), Input Validation / Parameterized SQL / Privacy TTL 24h (`store.sweep()`), Rate Limiting (`429`), CSRF `Origin` (`403`) & Logging (`requestId`).
