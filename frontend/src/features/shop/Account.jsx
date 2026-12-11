@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, LogOut, Minus, Plus, Ruler, Shield, ShoppingBag, Trash2, UserRound} from 'lucide-react';
+import {ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, KeyRound, LogOut, MailCheck, Minus, Plus, Ruler, Shield, ShoppingBag, Trash2, UserRound} from 'lucide-react';
 import {categoryNames,fitSize,measurements,money,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl} from '../../app/api.js';
 import {Dialog,Empty,IconButton,Link} from '../../components/ui/index.jsx';
@@ -201,9 +201,45 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
     </>}
   </Dialog>;
 }
-export function Account({session,products,navigate,onSession,editProfile,notify}) {
-  const [mode,setMode]=useState('login'),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[overview,setOverview]=useState(null),[cancellingId,setCancellingId]=useState(''),[payingOrderId,setPayingOrderId]=useState(''),[confirmingPayId,setConfirmingPayId]=useState('');
+function ChangePasswordDialog({close,notify}) {
+  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[show,setShow]=useState(false);
+  async function handleSubmit(e) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const currentPassword = String(form.get('currentPassword') || '');
+    const newPassword = String(form.get('newPassword') || '');
+    const confirmPassword = String(form.get('confirmPassword') || '');
+    if (newPassword !== confirmPassword) {
+      setError('Mật khẩu xác nhận không khớp.');
+      return;
+    }
+    setBusy(true); setError('');
+    try {
+      const res = await api('/auth/change-password', 'POST', {currentPassword, newPassword});
+      notify(res.message || 'Đổi mật khẩu thành công.');
+      close();
+    } catch (ex) {
+      setError(ex.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <Dialog title="Đổi mật khẩu" eyebrow="BẢO MẬT TÀI KHOẢN" close={close}>
+    <form className="form-stack" onSubmit={handleSubmit}>
+      <label>Mật khẩu hiện tại<span className="password-wrap"><input name="currentPassword" type={show?'text':'password'} autoComplete="current-password" minLength={8} maxLength={128} required placeholder="Nhập mật khẩu hiện tại"/><IconButton label={show?'Ẩn mật khẩu':'Hiện mật khẩu'} onClick={()=>setShow(v=>!v)}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</IconButton></span></label>
+      <label>Mật khẩu mới<input name="newPassword" type={show?'text':'password'} autoComplete="new-password" minLength={8} maxLength={128} required placeholder="Tối thiểu 8 ký tự (hoa, thường, số, ký tự đặc biệt)"/></label>
+      <label>Nhập lại mật khẩu mới<input name="confirmPassword" type={show?'text':'password'} autoComplete="new-password" minLength={8} maxLength={128} required placeholder="Xác nhận mật khẩu mới"/></label>
+      {error&&<p role="alert" className="error">{error}</p>}
+      <button className="btn btn-primary wide" disabled={busy}>{busy?'Đang cập nhật...':'Cập nhật mật khẩu'} <ArrowRight size={17}/></button>
+    </form>
+  </Dialog>;
+}
+export function Account({session,products,navigate,onSession,onContinueGuest,editProfile,notify}) {
+  const [mode,setMode]=useState('login'),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+  const [pendingEmail,setPendingEmail]=useState(''),[pwDialog,setPwDialog]=useState(false);
+  const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[overview,setOverview]=useState(null);
+  const [cancellingId,setCancellingId]=useState(''),[payingOrderId,setPayingOrderId]=useState(''),[confirmingPayId,setConfirmingPayId]=useState('');
+  const cognitoOn = Boolean(session?.settings?.cognitoEnabled);
   useEffect(()=>{let active=true;setHistory(null);setOrders(null);setOverview(null);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items);}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'&&session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}return()=>{active=false;};},[session?.user?.id]);
   async function cancelOrder(orderId) {
     setCancellingId(orderId);setError('');
@@ -223,12 +259,91 @@ export function Account({session,products,navigate,onSession,editProfile,notify}
       notify?.(`Đã xác nhận thanh toán đơn #${orderId.slice(0, 8).toUpperCase()}.`);
     } catch (e) { setError(e.message); } finally { setConfirmingPayId(''); }
   }
-  async function submit(data,type) {setBusy(true);setError('');try{onSession(await api('/auth/'+type,'POST',data));notify(type==='logout'?'Bạn đã đăng xuất.':type==='register'?'Đã tạo tài khoản.':'Đã đăng nhập.');}catch(e){setError(e.message);}finally{setBusy(false);}}
+  function switchMode(next,emailValue='') {setMode(next);setError('');setNotice('');if(emailValue)setPendingEmail(emailValue);}
+  async function submit(data,type) {
+    setBusy(true);setError('');setNotice('');
+    try{
+      const res = await api('/auth/'+type,'POST',data);
+      if (type === 'register' && res?.verificationRequired) {
+        setPendingEmail(res.email || data.email || '');
+        setMode('verify');
+        setNotice(res.message || 'Đã gửi mã xác thực tới email của bạn.');
+        notify('Vui lòng nhập mã OTP gửi tới email.');
+        return;
+      }
+      onSession(res);
+      notify(type==='logout'?'Bạn đã đăng xuất.':type==='register'?'Đã tạo tài khoản.':'Đã đăng nhập.');
+    }catch(e){
+      if (e.code === 'EMAIL_NOT_VERIFIED' && data?.email) {
+        setPendingEmail(String(data.email).trim().toLowerCase());
+        setMode('verify');
+      }
+      setError(e.message);
+    }finally{setBusy(false);}
+  }
+  async function submitVerify(e) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const email = String(form.get('email') || pendingEmail).trim().toLowerCase();
+    const code = String(form.get('code') || '').trim();
+    setBusy(true);setError('');setNotice('');
+    try {
+      const res = await api('/auth/confirm-email', 'POST', {email, code});
+      setPendingEmail(email);
+      setMode('login');
+      setNotice(res.message || 'Xác thực email thành công. Bạn có thể đăng nhập ngay.');
+      notify('Xác thực email thành công.');
+    } catch (ex) {
+      setError(ex.message);
+    } finally {setBusy(false);}
+  }
+  async function resendCode() {
+    if (!pendingEmail) {setError('Nhập email trước khi gửi lại mã.');return;}
+    setBusy(true);setError('');setNotice('');
+    try {
+      const res = await api('/auth/resend-code', 'POST', {email: pendingEmail});
+      setNotice(res.message || 'Đã gửi lại mã xác thực.');
+      notify('Đã gửi lại mã OTP.');
+    } catch (ex) {
+      setError(ex.message);
+    } finally {setBusy(false);}
+  }
+  async function submitForgot(e) {
+    e.preventDefault();
+    const email = String(new FormData(e.currentTarget).get('email') || '').trim().toLowerCase();
+    setBusy(true);setError('');setNotice('');
+    try {
+      const res = await api('/auth/forgot-password', 'POST', {email});
+      setPendingEmail(email);
+      setMode('reset');
+      setNotice(res.message || 'Đã gửi mã đặt lại mật khẩu tới email.');
+      notify('Vui lòng kiểm tra email để lấy mã OTP.');
+    } catch (ex) {
+      setError(ex.message);
+    } finally {setBusy(false);}
+  }
+  async function submitReset(e) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    const email = String(form.get('email') || pendingEmail).trim().toLowerCase();
+    const code = String(form.get('code') || '').trim();
+    const newPassword = String(form.get('newPassword') || '');
+    setBusy(true);setError('');setNotice('');
+    try {
+      const res = await api('/auth/reset-password', 'POST', {email, code, newPassword});
+      setPendingEmail(email);
+      setMode('login');
+      setNotice(res.message || 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập.');
+      notify('Đặt lại mật khẩu thành công.');
+    } catch (ex) {
+      setError(ex.message);
+    } finally {setBusy(false);}
+  }
   if (!session) return <main className="shell page-loading" aria-busy="true">Đang tải tài khoản…</main>;
   if (session.user) return <main className="shell account-page">
     <div className="page-head"><span className="eyebrow"><span/> FORME° ACCOUNT</span><h1>Chào {session.user.name}.</h1><p>{session.user.email}</p></div>
     <div className="account-layout">
-      <div className="account-tools"><button className="account-row" onClick={editProfile}><Ruler size={19}/><span>Hồ sơ vóc dáng</span><ChevronRight size={17}/></button><button className="account-row" disabled={busy} onClick={()=>submit(undefined,'logout')}><LogOut size={19}/><span>Đăng xuất</span><ChevronRight size={17}/></button>
+      <div className="account-tools"><button className="account-row" onClick={editProfile}><Ruler size={19}/><span>Hồ sơ vóc dáng</span><ChevronRight size={17}/></button><button className="account-row" onClick={()=>setPwDialog(true)}><KeyRound size={19}/><span>Đổi mật khẩu</span><ChevronRight size={17}/></button><button className="account-row" disabled={busy} onClick={()=>submit(undefined,'logout')}><LogOut size={19}/><span>Đăng xuất</span><ChevronRight size={17}/></button>
         {overview&&<section className="admin-overview"><h2><Shield size={18}/> Quản trị demo</h2><dl><div><dt>Sản phẩm</dt><dd>{overview.products}</dd></div><div><dt>Tài khoản</dt><dd>{overview.accounts}</dd></div><div><dt>Lượt xử lý còn lưu</dt><dd>{overview.jobs}</dd></div></dl></section>}
       </div><section className="account-history"><h2>Lượt thử đã lưu</h2>{history===null?<p className="muted">Đang tải…</p>:!history.length?<Empty icon={Bookmark} title="Chưa lưu lượt thử nào"><Link className="btn btn-outline" to={tryUrl()} navigate={navigate}>Vào phòng thử đồ</Link></Empty>:<div className="history-grid">{history.map(j=>{const ids=(j.productIds?.length?j.productIds:[j.productId]).filter(Boolean);const title=ids.map(id=>products[id]?.name||id).join(' + ')||'Lượt thử';const link=ids.length>1?`/fitting-room?items=${encodeURIComponent(ids.join(','))}&look=${encodeURIComponent(j.jobId)}`:`${tryUrl(j.productId)}${j.productId?'&':'?'}look=${encodeURIComponent(j.jobId)}`;return <Link key={j.jobId} to={link} navigate={navigate} className="history-item"><img src={j.imageUrl} alt="Ảnh thử trang phục đã lưu"/><strong>{title}</strong><small>{j.mode==='ai'?'AI':'Minh họa 2D'}</small></Link>;})}</div>}
         <h2 style={{marginTop:'28px'}}>Đơn hàng gần đây</h2>
@@ -253,18 +368,43 @@ export function Account({session,products,navigate,onSession,editProfile,notify}
         </div>)}</div>}
       </section>
     </div>{error&&<p className="error" role="alert">{error}</p>}
+    {pwDialog&&<ChangePasswordDialog close={()=>setPwDialog(false)} notify={notify}/>}
   </main>;
+  const headings = { login: 'Chào bạn.', register: 'Tạo tài khoản.', verify: 'Xác thực email.', forgot: 'Quên mật khẩu.', reset: 'Đặt lại mật khẩu.' };
   return <main className="shell auth-page"><div className="auth-photo"><img src="/images/studio.jpg" alt="Ảnh bộ sưu tập Forme Studio"/><span className="eyebrow">FORME° STUDIO / COLLECTION 01</span></div><section className="auth-content">
-    <div className="eyebrow"><span/> FORME° ACCOUNT</div><h1>{mode==='login'?'Chào bạn.':'Tạo tài khoản.'}</h1>
-    <div className="segmented auth-tabs">{[['login','Đăng nhập'],['register','Đăng ký']].map(([v,label])=><button key={v} type="button" aria-pressed={mode===v} className={mode===v?'current':''} onClick={()=>{setMode(v);setError('');}}>{label}</button>)}</div>
-    <form className="form-stack" onSubmit={e=>{e.preventDefault();submit(Object.fromEntries(new FormData(e.currentTarget)),mode);}}>
+    <div className="eyebrow"><span/> FORME° ACCOUNT</div><h1>{headings[mode]}</h1>
+    {(mode==='login'||mode==='register')&&<div className="segmented auth-tabs">{[['login','Đăng nhập'],['register','Đăng ký']].map(([v,label])=><button key={v} type="button" aria-pressed={mode===v} className={mode===v?'current':''} onClick={()=>switchMode(v)}>{label}</button>)}</div>}
+    {notice&&<p role="status" style={{background:'#f0f7f2',border:'1px solid #c5e1cd',color:'#1e5631',borderRadius:'8px',padding:'10px 12px',fontSize:'0.92rem'}}>{notice}</p>}
+    {(mode==='login'||mode==='register')&&<form className="form-stack" onSubmit={e=>{e.preventDefault();submit(Object.fromEntries(new FormData(e.currentTarget)),mode);}}>
       {mode==='register'&&<label>Tên của bạn<input name="name" autoComplete="name" required minLength={2} maxLength={60} placeholder="Họ và tên"/></label>}
-      <label>Email<input name="email" type="email" autoComplete="email" required placeholder="ban@example.com"/></label>
-      <label>Mật khẩu<span className="password-wrap"><input name="password" type={visible?'text':'password'} autoComplete={mode==='login'?'current-password':'new-password'} minLength={8} maxLength={128} required placeholder="Tối thiểu 8 ký tự"/><IconButton label={visible?'Ẩn mật khẩu':'Hiện mật khẩu'} onClick={()=>setVisible(v=>!v)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</IconButton></span></label>
-      {error&&<p className="error" role="alert">{error}</p>}
+      <label>Email<input name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/></label>
+      <label>Mật khẩu<span className="password-wrap"><input name="password" type={visible?'text':'password'} autoComplete={mode==='login'?'current-password':'new-password'} minLength={8} maxLength={128} required placeholder={mode==='register'&&cognitoOn?'Tối thiểu 8 ký tự (hoa, thường, số, ký tự đặc biệt)':'Tối thiểu 8 ký tự'}/><IconButton label={visible?'Ẩn mật khẩu':'Hiện mật khẩu'} onClick={()=>setVisible(v=>!v)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</IconButton></span></label>
+      {error&&<p role="alert" className="error">{error}</p>}
       <button className="btn btn-primary" disabled={busy}><UserRound size={17}/> {mode==='login'?'Đăng nhập':'Đăng ký'} <ArrowRight size={17}/></button>
-    </form>
+      {mode==='login'&&cognitoOn&&<div style={{display:'flex',justifyContent:'space-between',gap:'12px',flexWrap:'wrap'}}><button type="button" className="text-button" onClick={()=>switchMode('forgot')}>Quên mật khẩu?</button><button type="button" className="text-button" onClick={()=>switchMode('verify')}>Nhập mã xác thực email</button></div>}
+    </form>}
+    {mode==='verify'&&<form className="form-stack" onSubmit={submitVerify}>
+      <label>Email đã đăng ký<input name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/></label>
+      <label>Mã xác thực (6 chữ số)<input name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" required placeholder="123456"/></label>
+      {error&&<p role="alert" className="error">{error}</p>}
+      <button className="btn btn-primary" disabled={busy}><MailCheck size={17}/> Xác thực email <ArrowRight size={17}/></button>
+      <div style={{display:'flex',justifyContent:'space-between',gap:'12px',flexWrap:'wrap'}}><button type="button" className="text-button" disabled={busy} onClick={resendCode}>Gửi lại mã OTP</button><button type="button" className="text-button" onClick={()=>switchMode('login')}>Quay lại đăng nhập</button></div>
+    </form>}
+    {mode==='forgot'&&<form className="form-stack" onSubmit={submitForgot}>
+      <label>Email tài khoản<input name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/></label>
+      {error&&<p role="alert" className="error">{error}</p>}
+      <button className="btn btn-primary" disabled={busy}>Gửi mã đặt lại mật khẩu <ArrowRight size={17}/></button>
+      <button type="button" className="text-button" onClick={()=>switchMode('login')}>Quay lại đăng nhập</button>
+    </form>}
+    {mode==='reset'&&<form className="form-stack" onSubmit={submitReset}>
+      <label>Email tài khoản<input name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/></label>
+      <label>Mã xác thực (6 chữ số)<input name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" required placeholder="123456"/></label>
+      <label>Mật khẩu mới<span className="password-wrap"><input name="newPassword" type={visible?'text':'password'} autoComplete="new-password" minLength={8} maxLength={128} required placeholder="Tối thiểu 8 ký tự (hoa, thường, số, ký tự đặc biệt)"/><IconButton label={visible?'Ẩn mật khẩu':'Hiện mật khẩu'} onClick={()=>setVisible(v=>!v)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</IconButton></span></label>
+      {error&&<p role="alert" className="error">{error}</p>}
+      <button className="btn btn-primary" disabled={busy}>Cập nhật mật khẩu mới <ArrowRight size={17}/></button>
+      <button type="button" className="text-button" onClick={()=>switchMode('login')}>Quay lại đăng nhập</button>
+    </form>}
     {session.settings.demoAdmin&&<button className="btn btn-outline wide demo-login" disabled={busy} onClick={()=>submit({email:'studio@forme.demo',password:'FormeStudio2026!'},'login')}><Shield size={17}/> Vào bằng tài khoản quản trị demo</button>}
-    <Link className="text-button" to="/" navigate={navigate}>Tiếp tục với tư cách khách <ChevronRight size={15}/></Link>
+    <button type="button" className="text-button" onClick={()=>onContinueGuest?onContinueGuest():navigate('/')}>Tiếp tục với tư cách khách <ChevronRight size={15}/></button>
   </section></main>;
 }

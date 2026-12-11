@@ -13,6 +13,8 @@
     "start": "node --env-file-if-exists=.env backend/src/server.mjs",
     "build": "vite build",
     "test": "node --test tests/*.test.mjs",
+    "test:media": "node --test tests/media-jobs.test.mjs",
+    "test:load": "node scripts/load-test.mjs",
     "test:browser": "node scripts/browser-smoke.mjs",
     "test:checkout": "node scripts/checkout-smoke.mjs",
     "test:e2e": "node scripts/e2e-demo-smoke.mjs",
@@ -23,8 +25,10 @@
     "openapi:export": "node scripts/export-openapi.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-cognito-identity-provider": "^3.1189.0",
     "@fontsource/be-vietnam-pro": "^5.2.8",
     "@fontsource/playfair-display": "^5.2.8",
+    "aws-jwt-verify": "^5.2.1",
     "lucide-react": "^0.468.0",
     "pg": "^8.23.1",
     "react": "^19.0.0",
