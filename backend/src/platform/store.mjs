@@ -21,9 +21,13 @@ export async function hashPassword(password, salt = randomBytes(16).toString('he
 }
 
 export async function checkPassword(password, stored) {
-  const [salt] = (stored || '0'.repeat(32)).split(':');
+  if (!stored || !stored.includes(':')) return false;
+  const [salt] = stored.split(':');
+  if (!salt) return false;
   const encoded = await hashPassword(password, salt);
-  return Boolean(stored) && timingSafeEqual(Buffer.from(stored), Buffer.from(encoded));
+  const a = Buffer.from(stored);
+  const b = Buffer.from(encoded);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 function toPgSql(sql) {
@@ -62,6 +66,11 @@ const PG_SCHEMA = `
     token TEXT PRIMARY KEY,
     owner TEXT NOT NULL,
     user_id TEXT,
+    expires BIGINT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS cognito_sessions (
+    token TEXT PRIMARY KEY,
+    access_token TEXT NOT NULL,
     expires BIGINT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS states (
@@ -120,6 +129,7 @@ const SQLITE_SCHEMA = `
   PRAGMA journal_mode = WAL;
   CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,name TEXT NOT NULL,password TEXT NOT NULL,role TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY,owner TEXT NOT NULL,user_id TEXT,expires INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS cognito_sessions (token TEXT PRIMARY KEY,access_token TEXT NOT NULL,expires INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS states (owner TEXT PRIMARY KEY, value TEXT NOT NULL, updated INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY,owner TEXT NOT NULL,kind TEXT NOT NULL,data BLOB NOT NULL,hash TEXT NOT NULL,expires INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS media_exp ON media(expires);
@@ -150,6 +160,7 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     txn(async () => {
       const ts = now();
       await run('DELETE FROM sessions WHERE expires<=?', ts);
+      await run('DELETE FROM cognito_sessions WHERE expires<=?', ts);
       await run("DELETE FROM states WHERE owner LIKE 'g:%' AND owner NOT IN (SELECT owner FROM sessions)");
       await run('DELETE FROM media WHERE expires<=?', ts);
       await run('DELETE FROM jobs WHERE expires<=?', ts);
