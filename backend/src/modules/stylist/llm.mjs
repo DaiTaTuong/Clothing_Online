@@ -18,14 +18,17 @@ export async function narrate({ message, reply, history, profile, page, current 
   });
 
   // Ưu tiên 1: Google Gemini API (Phương pháp 2)
-  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  const geminiKey = process.env.GEMINI_API_KEY?.trim().replace(/^["'<]+|["'>]+$/g, '');
   if (geminiKey) {
     try {
-      const model = process.env.GEMINI_CHAT_MODEL?.trim() || 'gemini-2.5-flash';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+      const model = process.env.GEMINI_CHAT_MODEL?.trim() || 'gemini-flash-latest';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
       const response = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-goog-api-key': geminiKey,
+        },
         signal: AbortSignal.timeout(8000),
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
