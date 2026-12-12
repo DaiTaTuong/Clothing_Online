@@ -1,2 +1,3 @@
 # Install after ../requirements.txt. Tests run without GPU or downloaded weights.
 httpx>=0.27,<1
+coverage>=7.6,<8

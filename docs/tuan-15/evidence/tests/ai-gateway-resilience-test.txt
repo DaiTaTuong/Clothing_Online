@@ -1,0 +1,19 @@
+# Gateway -> AI service resilience — 2026-12-12 18:39, v26.7.0
+# Lệnh: node --test --test-reporter=spec tests/ai-gateway-resilience.test.mjs
+
+▶ Gateway AI: timeout, mất kết nối và lỗi từ AI service trả mã lỗi rõ ràng, gateway vẫn phục vụ tiếp
+  ✔ Thời gian chờ model nằm trong khoảng 30 giây – 15 phút, mặc định 10 phút (0.5812ms)
+  ✔ AI service treo quá hạn: hủy yêu cầu và trả 503 AI_UNAVAILABLE (320.9413ms)
+  ✔ Không kết nối được AI service hoặc chưa cấu hình: 503, trạng thái chuyển sang chưa sẵn sàng (0.9471ms)
+  ✔ Ảnh nhiều người/thiếu mặt (AI trả 400 hoặc 422) thành 422 AI_VALIDATION_ERROR giữ nguyên lý do (5.2832ms)
+  ✔ AI service lỗi 5xx hoặc trả dữ liệu không phải JSON: 503, không lộ chi tiết nội bộ (5.9289ms)
+  ✔ Không có fallback ảnh giả: engine lạ hoặc /health sai hợp đồng bị từ chối (3.4137ms)
+✔ Gateway AI: timeout, mất kết nối và lỗi từ AI service trả mã lỗi rõ ràng, gateway vẫn phục vụ tiếp (344.1388ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 479.0115

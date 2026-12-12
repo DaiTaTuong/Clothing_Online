@@ -1,0 +1,53 @@
+# Python AI microservice test suite (ai-service) — 2026-12-12 18:39
+# Python 3.12.10, torch CPU, không tải trọng số/không cần GPU
+# Lệnh: cd ai-service; ..\.venv\Scripts\python.exe -m coverage run --branch --source=. --omit="test_*.py" -m unittest discover -p "test_*.py" -v
+
+test_api_returns_actual_runtime_bytes_and_version (test_app.ApiTests.test_api_returns_actual_runtime_bytes_and_version) ... ok
+test_background_option_preserves_prepared_preview_and_verified_contract (test_app.ApiTests.test_background_option_preserves_prepared_preview_and_verified_contract) ... ok
+test_bad_images_and_unsupported_outfits_are_rejected (test_app.ApiTests.test_bad_images_and_unsupported_outfits_are_rejected) ... ok
+test_health_is_available_before_installing_weights (test_app.ApiTests.test_health_is_available_before_installing_weights) ... ok
+test_missing_assets_produce_503_without_a_2d_result (test_app.ApiTests.test_missing_assets_produce_503_without_a_2d_result) ... ok
+test_decoding_rejects_non_images_and_external_paths (test_app.ImageTests.test_decoding_rejects_non_images_and_external_paths) ... ok
+test_missing_asset_manifest_and_version (test_app.ImageTests.test_missing_asset_manifest_and_version) ... ok
+test_normalization_preserves_aspect_ratio_and_rejects_tiny_images (test_app.ImageTests.test_normalization_preserves_aspect_ratio_and_rejects_tiny_images) ... ok
+test_parser_uses_lip20_bgr_normalization_and_reverses_letterboxing (test_app.ImageTests.test_parser_uses_lip20_bgr_normalization_and_reverses_letterboxing) ... ok
+test_pose_rejects_multiple_people_missing_hips_and_coco18 (test_app.ImageTests.test_pose_rejects_multiple_people_missing_hips_and_coco18) ... ok
+test_prepared_preview_is_reused_and_model_changes_require_restart (test_app.ImageTests.test_prepared_preview_is_reused_and_model_changes_require_restart) ... ok
+test_spectral_norm_offload_preserves_the_next_forward (test_app.ImageTests.test_spectral_norm_offload_preserves_the_next_forward) ... ok
+test_three_stage_tensor_flow_with_lightweight_networks (test_app.ImageTests.test_three_stage_tensor_flow_with_lightweight_networks) ... ok
+test_transparent_cloth_and_white_fabric_holes (test_app.ImageTests.test_transparent_cloth_and_white_fabric_holes) ... ok
+test_upstream_alias_normalization_runs_on_cpu (test_app.ImageTests.test_upstream_alias_normalization_runs_on_cpu) ... ok
+test_wholebody_conversion_keeps_hips_feet_and_joint_confidence (test_app.ImageTests.test_wholebody_conversion_keeps_hips_feet_and_joint_confidence) ... ok
+test_wholebody_rejects_no_person_or_multiple_people_before_pose (test_app.ImageTests.test_wholebody_rejects_no_person_or_multiple_people_before_pose) ... ok
+test_catvton_contract_limits_items_and_slots (test_app.InputSecurityTests.test_catvton_contract_limits_items_and_slots) ... ok
+test_oversized_uploads_and_pixel_bombs_are_rejected (test_app.InputSecurityTests.test_oversized_uploads_and_pixel_bombs_are_rejected) ... ok
+test_request_shape_is_strict (test_app.InputSecurityTests.test_request_shape_is_strict) ... ok
+test_several_people_or_no_visible_face_get_a_reason_and_no_image (test_app.InputSecurityTests.test_several_people_or_no_visible_face_get_a_reason_and_no_image) ... ok
+test_spoofed_mime_and_non_image_bytes_are_rejected_before_the_model (test_app.InputSecurityTests.test_spoofed_mime_and_non_image_bytes_are_rejected_before_the_model) ... ok
+test_the_real_format_decides_not_the_declared_mime (test_app.InputSecurityTests.test_the_real_format_decides_not_the_declared_mime) ... ok
+test_unexpected_failures_return_503_without_internals_and_the_service_keeps_serving (test_app.InputSecurityTests.test_unexpected_failures_return_503_without_internals_and_the_service_keeps_serving) ... ok
+test_build_slot_mask_pair_and_compose_hard_protect_face_and_hands (test_catvton.CatVtonQualityOptimizationTests.test_build_slot_mask_pair_and_compose_hard_protect_face_and_hands) ... ok
+test_default_settings_use_fast_dpmpp_20_steps_and_support_ddim_fallback (test_catvton.CatVtonQualityOptimizationTests.test_default_settings_use_fast_dpmpp_20_steps_and_support_ddim_fallback) ... ok
+test_dress_mask_extends_below_knees_across_legs_while_protecting_shoes (test_catvton.CatVtonQualityOptimizationTests.test_dress_mask_extends_below_knees_across_legs_while_protecting_shoes) ... ok
+test_render_items_parses_person_once_and_preserves_layer_order (test_catvton.CatVtonQualityOptimizationTests.test_render_items_parses_person_once_and_preserves_layer_order) ... ok
+test_short_dress_auto_detection_preserves_lower_calves (test_catvton.CatVtonQualityOptimizationTests.test_short_dress_auto_detection_preserves_lower_calves) ... ok
+test_split_arm_and_hand_protects_raised_horizontal_hand (test_catvton.CatVtonQualityOptimizationTests.test_split_arm_and_hand_protects_raised_horizontal_hand) ... ok
+test_no_person_found_returns_none_and_the_engine_falls_back_to_the_approximation (test_hrviton.DensePoseModelTests.test_no_person_found_returns_none_and_the_engine_falls_back_to_the_approximation) ... ok
+test_parts_are_the_fine_index_where_the_coarse_map_says_body_inside_the_box (test_hrviton.DensePoseModelTests.test_parts_are_the_fine_index_where_the_coarse_map_says_body_inside_the_box) ... ok
+test_settings_use_the_model_file_when_present_and_version_records_it (test_hrviton.DensePoseModelTests.test_settings_use_the_model_file_when_present_and_version_records_it) ... ok
+test_manifest_lists_hr_viton_weights_and_version_follows_them (test_hrviton.HrVitonAdapterTests.test_manifest_lists_hr_viton_weights_and_version_follows_them) ... ok
+test_model_version_comes_from_installed_model_json_unless_overridden (test_hrviton.HrVitonAdapterTests.test_model_version_comes_from_installed_model_json_unless_overridden) ... ok
+test_upstream_networks_run_the_test_generator_flow_on_cpu (test_hrviton.HrVitonAdapterTests.test_upstream_networks_run_the_test_generator_flow_on_cpu) ... <repo>\.venv\Lib\site-packages\torch\nn\functional.py:5015: UserWarning: Default grid_sample and affine_grid behavior has changed to align_corners=False since 1.3.0. Please specify align_corners=True if the old behavior is desired. See the documentation of grid_sample for details.
+  warnings.warn(
+ok
+test_try_on_reports_hr_viton_engine_and_its_model_version (test_hrviton.HrVitonApiTests.test_try_on_reports_hr_viton_engine_and_its_model_version) ... ok
+test_only_the_old_and_new_garment_come_from_the_generator (test_hrviton.KeepOriginalTests.test_only_the_old_and_new_garment_come_from_the_generator) ... ok
+test_turning_it_off_changes_the_model_version (test_hrviton.KeepOriginalTests.test_turning_it_off_changes_the_model_version) ... ok
+test_half_body_photo_without_knees_still_maps_the_hips (test_hrviton.PseudoDensePoseTests.test_half_body_photo_without_knees_still_maps_the_hips) ... ok
+test_parts_follow_bones_and_sides (test_hrviton.PseudoDensePoseTests.test_parts_follow_bones_and_sides) ... ok
+test_render_uses_detectron2_parula_colours (test_hrviton.PseudoDensePoseTests.test_render_uses_detectron2_parula_colours) ... ok
+
+----------------------------------------------------------------------
+Ran 42 tests in 3.665s
+
+OK
