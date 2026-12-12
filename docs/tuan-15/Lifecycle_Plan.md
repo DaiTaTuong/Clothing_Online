@@ -22,7 +22,7 @@ FORME° Studio áp dụng kết hợp **URL Path Versioning** cho các thay đ�
   * Thêm endpoint mới hoặc method HTTP mới.
   * Thêm field tùy chọn (optional) vào request body hoặc query parameter.
   * Thêm field mới vào JSON response (consumer phải bỏ qua các trường chưa biết).
-  * Nâng cấp engine AI nội bộ (`VITON-HD → CatVTON`) nhưng giữ nguyên schema đầu ra và chỉ bổ sung cảnh báo không phá vỡ (`warnings`).
+  * Nâng cấp engine AI nội bộ (`VITON-HD → HR-VITON → CatVTON`, xem §3) nhưng giữ nguyên schema đầu ra và chỉ bổ sung trường không bắt buộc (`warnings`, `lifecycle`).
 * **Breaking changes (bắt buộc tạo phiên bản mới `v2` + kích hoạt quy trình Deprecation):**
   * Đổi tên hoặc xóa trường trong response/request (VD: `orderId` → `id`).
   * Thay đổi kiểu dữ liệu hoặc cấu trúc lồng nhau (VD: `subtotal/discount/total` dạng số phẳng → `pricing: { currency, subtotal, discount, total }`; `status` dạng chuỗi → `{ code, label }`).
@@ -138,12 +138,72 @@ X-API-Version: 2.0
 
 ## 3. QUẢN LÝ VÒNG ĐỜI MÔ HÌNH AI (AI MODEL LIFECYCLE)
 
-> *[Phối hợp: **An Đức Minh Trí** rà soát và bổ sung số liệu/bằng chứng thực nghiệm chi tiết ở mục này]*
+*Phụ trách mục này: **An Đức Minh Trí** (AI Model Versioning). Model CatVTON hiện hành do **Nguyễn Xuân Tường** tích hợp.*
 
-* **Nâng cấp engine không phá vỡ hợp đồng API (`VITON-HD → CatVTON`):**
-  * Gateway proxy (`backend/src/routes/ai-vision.routes.mjs`) giữ nguyên đường dẫn `POST /api/ai/try-on` và luồng bất đồng bộ `202 Accepted` + `GET /api/jobs/:id`.
-  * Khóa cache **SHA-256** tại Gateway bao gồm `engine`, `modelVersion`, `preprocessingVersion`, digest ảnh người và digest từng món đồ — đảm bảo khi nâng cấp model không bao giờ trả nhầm ảnh cache của phiên bản cũ.
-  * Cho phép bật/tắt engine qua biến môi trường `VTON_ENGINE` (`viton-hd` hoặc `catvton`) và kiểm tra trạng thái sẵn sàng qua `GET /api/ai/status` trước khi nhận job.
+### 3.1. Ba thế hệ engine thử đồ
+
+| Thế hệ | Engine (`VTON_ENGINE`) | Trạng thái | Khả năng | Ghi chú |
+| :---: | :--- | :--- | :--- | :--- |
+| 3 | `catvton` | **Current — mặc định** | 1–3 món: `top`, `outer`, `bottom`, `dress` | Diffusion, `fp16` + sequential offload cho GPU 6 GB; tách vùng bằng `segformer_b2_clothes` |
+| 2 | `hr-viton` | **Legacy — giữ để rollback** | 1 áo thân trên | Nhóm tự train (VITON-HD dataset); chạy được trên CPU nên là phương án dự phòng khi không có GPU NVIDIA |
+| 1 | `viton-hd` | **Deprecated** | 1 áo thân trên | Checkpoint pretrained gốc; chỉ giữ để so sánh, không phát triển thêm |
+
+Bảng này là nguồn dữ liệu duy nhất trong mã: `backend/src/modules/tryon/engines.mjs` (`CURRENT_ENGINE = 'catvton'`). Gateway dùng nó để công bố khả năng cho giao diện (`providerSettings`), giới hạn số món mỗi lượt và trả `lifecycle` trong `GET /api/ai/status`:
+
+```json
+{ "engine": "hr-viton", "ready": true,
+  "lifecycle": { "engine": "hr-viton", "label": "HR-VITON", "generation": 2, "stage": "legacy", "current": "catvton" } }
+```
+
+AI service (`ai-service/app.py`) cũng mặc định `catvton`; giá trị `VTON_ENGINE` không nhận ra sẽ quay về CatVTON thay vì engine cũ.
+
+### 3.2. Tương thích ngược khi nâng cấp `VITON-HD → HR-VITON → CatVTON`
+
+* **Hợp đồng API không đổi:** vẫn `POST /api/ai/validate-and-matting`, `POST /api/ai/try-on` → `202 Accepted` + `GET /api/jobs/:id`. Client cũ chỉ gửi một áo thân trên vẫn chạy được trên CatVTON.
+* **Chỉ thêm, không bỏ trường:** `keep_background` (tùy chọn, mặc định `true`), mảng `warnings`, `capabilities.maxGarments` / `supportedSlots`, và `lifecycle` đều là trường mới không bắt buộc, nên không phải breaking change.
+* **Không trả nhầm cache:** khóa cache **SHA-256** tại Gateway gồm `engine`, `modelVersion`, `preprocessingVersion`, digest ảnh người và digest từng món đồ. Đổi engine hoặc checkpoint thì khóa đổi, không bao giờ trả ảnh của phiên bản cũ.
+* **Không trộn phiên bản giữa chừng:** Gateway đọc `engine` + `modelVersion` từ `/health` lúc nhận job và so lại với kết quả trả về. Nếu AI service đã đổi model trong lúc job chạy, job bị đánh dấu `failed` với `VTON_VERSION_MISMATCH` thay vì trả ảnh của model khác. Engine lạ (ví dụ `gateway-2d-fallback`) bị từ chối, không có ảnh giả thay thế.
+* **Thay đổi duy nhất người dùng thấy:** CatVTON nhận thêm quần, váy, đầm, áo khoác. Đây là mở rộng, không làm hỏng luồng một áo cũ.
+
+### 3.3. Phiên bản trong từng thế hệ
+
+Mỗi engine có `modelVersion` riêng, nằm trong khóa cache:
+
+* **CatVTON:** `CATVTON_MODEL_VERSION` (mặc định `catvton-mix-48k-1024`) + `preprocessingVersion` `segformer-b2-clothes-v3`.
+* **HR-VITON:** đọc từ `models/HR-VITON/checkpoints/model.json`, kèm thẻ tùy chọn hậu xử lý (ví dụ `|keep-photo-v4`). Lịch sử checkpoint tự train (2.032 cặp test VITON-HD, 384×512):
+
+  | Checkpoint | SSIM ↑ | FID paired / unpaired ↓ | CLIP paired / unpaired ↑ |
+  | :--- | :---: | :---: | :---: |
+  | Kaggle gen-3, step 13.520 | 0.855 | 15.7 / 17.5 | 26.3 / 27.9 |
+  | Local gen-4, step 30.000 | 0.8619 | 13.70 / 16.13 | 26.17 / 27.75 |
+  | **Local gen-4 EMA, step 30.000 (đang cài)** | **0.8629** | **13.75 / 16.18** | **26.18 / 27.79** |
+
+* **VITON-HD:** `VITON_MODEL_VERSION` (`pretrained-v1`), đóng băng.
+
+Số đo hiệu năng CatVTON (thời gian cache miss 1 món vs 2–3 món, cache hit, VRAM đỉnh trên RTX 3050 6 GB) nằm ở `docs/tuan-15/evidence/ai-benchmark/` và `Performance_Evidence.md` §7. *[Chờ benchmark trên máy RTX 3050]*
+
+### 3.4. Chuyển engine và rollback
+
+1. Đặt `VTON_ENGINE` trong `.env` (`catvton`, `hr-viton` hoặc `viton-hd`) rồi khởi động lại AI service **và** Gateway. AI service nạp model theo biến này; Gateway dùng nó để công bố danh mục thử được cho giao diện khi AI service chưa phản hồi.
+2. Kiểm tra `GET /api/ai/status`: `ready: true`, `engine` và `lifecycle.stage` đúng như mong đợi.
+3. Job đang chạy của model cũ kết thúc `failed` (`AI_UNAVAILABLE` khi AI service khởi động lại giữa chừng, hoặc `VTON_VERSION_MISMATCH`); người dùng bấm thử lại sẽ chạy model mới. Cache cũ không bị dùng lại vì khóa khác, và tự hết hạn theo TTL 24 giờ.
+4. **Rollback khi CatVTON gặp sự cố** (thiếu GPU, hết VRAM, lỗi trọng số): chuyển sang `hr-viton`. Giao diện tự thu hẹp còn 1 áo thân trên nhờ `capabilities` trong `/api/ai/status`.
+
+### 3.5. Kế hoạch ngừng hỗ trợ engine cũ
+
+| Engine | Hiện tại | Sau `v1.0.0` | Điều kiện gỡ bỏ |
+| :--- | :--- | :--- | :--- |
+| `viton-hd` | Deprecated, chỉ để so sánh | Bỏ lựa chọn `VTON_ENGINE=viton-hd` và checkpoint VITON-HD khỏi tài liệu cài đặt | Không còn bài so sánh nào cần. Gói `ai-service/viton/` vẫn giữ: HR-VITON kế thừa `VitonEngine`/`VitonRuntime` và tiền xử lý OpenPose/LIP20, CatVTON dùng chung `viton/images.py` và `viton/errors.py` |
+| `hr-viton` | Legacy, engine dự phòng | Giữ tới khi CatVTON có phương án dự phòng khác (GPU thứ hai hoặc cloud) | Hai đợt demo liên tiếp CatVTON ổn định, không phải rollback |
+
+Theo cùng quy trình ở §2.3: ghi `stage` mới vào `engines.mjs`, cập nhật `05-ai-vision.json` và changelog trước khi gỡ.
+
+### 3.6. Kiểm thử bảo vệ vòng đời
+
+* `tests/ai-engines.test.mjs`: thứ tự thế hệ, CatVTON là mặc định, giá trị lạ quay về CatVTON, khả năng công bố theo engine.
+* `tests/ai-gateway-resilience.test.mjs`: AI service tắt vẫn báo đúng engine và `lifecycle`; engine lạ hoặc sai phiên bản bị từ chối.
+* `ai-service/test_app.py` (`EngineLifecycleTests`): ai-service mặc định CatVTON, hai engine cũ vẫn chọn được.
+* `tests/ai-vision.test.mjs`: cache gồm phiên bản model; HR-VITON giữ cùng hợp đồng một áo.
 
 ---
 
