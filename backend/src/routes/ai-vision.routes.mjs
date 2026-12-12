@@ -4,6 +4,7 @@ import sharp from 'sharp';
 import { byId } from '../../../data/catalog.mjs';
 import { digest, fail } from '../platform/store.mjs';
 import { imageBytes, inferTryOn, modelStatus, requireModel, serviceRequest } from '../modules/tryon/client.mjs';
+import { configuredEngine, ENGINES } from '../modules/tryon/engines.mjs';
 
 async function garmentBytes(root, source, fallbackLocal = null) {
   if (typeof source !== 'string') throw fail(400, 'INVALID_TRYON', 'Thiếu ảnh áo.');
@@ -60,10 +61,11 @@ export async function handleAiVisionRoutes(ctx) {
       throw fail(422, 'UNSUPPORTED_FRAMING', 'Ảnh cần thấy rõ vai, tay và hông. Ảnh cận mặt chưa hỗ trợ.');
     }
     const status = await modelStatus();
-    const isCatvton = status.ready ? status.engine === 'catvton' : (process.env.VTON_ENGINE || 'viton-hd').toLowerCase() === 'catvton';
-    const maxItems = isCatvton ? 3 : 1;
+    const engine = status.ready ? status.engine : configuredEngine();
+    const { label, maxGarments: maxItems } = ENGINES[engine];
+    const isCatvton = engine === 'catvton';
     if (!Array.isArray(data.items) || data.items.length < 1 || data.items.length > maxItems) {
-      throw fail(422, 'UNSUPPORTED_OUTFIT', isCatvton ? 'Chọn từ 1 đến 3 món đồ cho mỗi lượt thử.' : 'Chọn đúng một áo thân trên cho mỗi lượt thử VITON-HD.');
+      throw fail(422, 'UNSUPPORTED_OUTFIT', isCatvton ? `Chọn từ 1 đến ${maxItems} món đồ cho mỗi lượt thử.` : `Chọn đúng một áo thân trên cho mỗi lượt thử ${label}.`);
     }
     const payloads = [];
     const products = [];
@@ -87,7 +89,7 @@ export async function handleAiVisionRoutes(ctx) {
       }
       if (!isCatvton) {
         if (product.category !== 'tops' || product.cut === 'blazer' || (raw.slot && raw.slot !== 'top') || (raw.category && raw.category !== 'tops') || (raw.layer_level && raw.layer_level !== 1)) {
-          throw fail(422, 'UNSUPPORTED_OUTFIT', 'VITON-HD hiện hỗ trợ một áo thân trên; chưa hỗ trợ áo khoác, quần và đầm.');
+          throw fail(422, 'UNSUPPORTED_OUTFIT', `${label} hiện hỗ trợ một áo thân trên; chưa hỗ trợ áo khoác, quần và đầm.`);
         }
       } else if (!['top', 'outer', 'bottom', 'dress'].includes(slot)) {
         throw fail(422, 'UNSUPPORTED_OUTFIT', `Không hỗ trợ loại trang phục: ${slot}.`);

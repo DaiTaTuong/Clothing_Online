@@ -438,7 +438,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
         if (controller.signal.aborted) return;
         setResultImage(job.imageUrl);
         setResultJobId(job.jobId);
-        setResultEngine(job.engine || 'viton-hd');
+        setResultEngine(job.engine || '');
         setTryOnWarnings(Array.isArray(job.warnings) ? job.warnings : []);
         setStep2Status('completed');
         setViewMode('after');
