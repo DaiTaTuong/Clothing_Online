@@ -1648,6 +1648,19 @@ select:hover{border-color:rgba(30,28,26,.25)}
 .admin-overview{border-top:1px solid var(--line-soft);padding-top:14px;margin-top:16px}
 .admin-overview h2{display:flex;gap:6px;align-items:center;font-size:17px}
 .admin-overview dl>div{display:flex;justify-content:space-between;font-size:13.5px;padding:7px 0;border-bottom:1px solid var(--line-soft)}
+.admin-inventory-section{margin-top:32px;border-top:1px solid var(--line-soft);padding-top:20px}
+.admin-inventory-head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
+.admin-inventory-search{min-width:220px;max-width:300px;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:13.5px}
+.admin-inv-list{display:grid;gap:12px;max-height:540px;overflow-y:auto;padding-right:4px}
+.admin-inv-card{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);display:grid;gap:10px}
+.admin-inv-top{display:flex;gap:12px;align-items:center}
+.admin-inv-top img{width:46px;height:60px;object-fit:contain;background:var(--surface-2);border-radius:6px;flex-shrink:0}
+.admin-inv-top strong{display:block;font-size:14px}
+.admin-inv-top small{color:var(--muted);font-size:12.5px}
+.admin-inv-sizes{display:flex;flex-wrap:wrap;gap:8px}
+.admin-inv-size{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line-soft);border-radius:8px;background:var(--surface-2)}
+.admin-inv-size-label{font-size:12.5px;font-weight:600;min-width:44px}
+.admin-inv-input{width:64px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font-size:13px;text-align:center}
 .history-grid{margin-top:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
 .history-item{
   display:grid;
