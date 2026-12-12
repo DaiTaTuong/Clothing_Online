@@ -1,5 +1,5 @@
-import React, {useRef, useState} from 'react';
-import {ArrowRight, Check, LoaderCircle} from 'lucide-react';
+import React, {useEffect, useRef, useState} from 'react';
+import {ArrowRight, Check, LoaderCircle, MapPin} from 'lucide-react';
 import {calculateComboPricing, money} from '../../../../shared/contracts/index.mjs';
 import {api} from '../../app/api.js';
 import {Empty, Link} from '../../components/ui/index.jsx';
@@ -19,13 +19,28 @@ const buildPaymentQrUrl = order => {
   return `https://img.vietqr.io/image/${encodeURIComponent(bank)}-${encodeURIComponent(account)}-compact2.png?amount=${order.total}&addInfo=${encodeURIComponent(info)}&accountName=${encodeURIComponent(name)}`;
 };
 
-export function Checkout({session, onSession, navigate, tryOnJobId, onOrderCreated}) {
-  const [shippingInfo, setShippingInfo] = useState({fullName: session?.user?.name || '', phone: '', address: ''});
+export function Checkout({session, onSession, onSaveAddresses, navigate, tryOnJobId, onOrderCreated}) {
+  const savedAddresses = session?.addresses || [];
+  const defaultAddr = savedAddresses.find(a => a.isDefault) || savedAddresses[0] || null;
+  const [shippingInfo, setShippingInfo] = useState({
+    fullName: defaultAddr?.fullName || session?.user?.name || '',
+    phone: defaultAddr?.phone || '',
+    address: defaultAddr?.address || '',
+  });
+  const [selectedAddrId, setSelectedAddrId] = useState(defaultAddr?.id || '');
+  const [saveForLater, setSaveForLater] = useState(!defaultAddr);
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [order, setOrder] = useState(null);
   const submitting = useRef(false);
+
+  useEffect(() => {
+    if (!defaultAddr || shippingInfo.phone || shippingInfo.address) return;
+    setSelectedAddrId(defaultAddr.id);
+    setShippingInfo({ fullName: defaultAddr.fullName, phone: defaultAddr.phone, address: defaultAddr.address });
+    setSaveForLater(false);
+  }, [defaultAddr?.id]);
 
   async function submit(event) {
     event.preventDefault();
@@ -34,6 +49,20 @@ export function Checkout({session, onSession, navigate, tryOnJobId, onOrderCreat
     setBusy(true);
     setError('');
     try {
+      if (saveForLater && onSaveAddresses) {
+        const item = {
+          id: selectedAddrId || `addr_${Date.now()}`,
+          fullName: shippingInfo.fullName.trim(),
+          phone: shippingInfo.phone.trim(),
+          address: shippingInfo.address.trim(),
+          label: 'Nhà riêng',
+          isDefault: true,
+        };
+        const base = savedAddresses.map(a => ({ ...a, isDefault: false }));
+        const exists = base.some(a => a.id === item.id);
+        const next = exists ? base.map(a => a.id === item.id ? item : a) : [item, ...base];
+        try { await onSaveAddresses(next, false); } catch {}
+      }
       const result = await api('/orders', 'POST', {
         shippingInfo,
         paymentMethod,
@@ -118,6 +147,7 @@ export function Checkout({session, onSession, navigate, tryOnJobId, onOrderCreat
               {isCancelled ? 'Đã hủy đơn' : busy ? 'Đang hủy...' : 'Hủy đơn'}
             </button>
           )}
+          <Link className="btn btn-outline" to="/account" navigate={navigate}>Theo dõi đơn hàng</Link>
           <Link className="btn btn-primary" to="/" navigate={navigate}>Tiếp tục mua sắm <ArrowRight size={16}/></Link>
         </div>
       </section>
@@ -135,10 +165,20 @@ export function Checkout({session, onSession, navigate, tryOnJobId, onOrderCreat
     <div className="checkout-layout">
       <form className="checkout-panel form-stack" onSubmit={submit}>
         <h2>Thông tin giao hàng</h2>
+        {savedAddresses.length > 0 && <div className="addr-picker">
+          {savedAddresses.map(a => <button key={a.id} type="button" className={`addr-pick-item${a.id === selectedAddrId ? ' is-selected' : ''}`} onClick={() => { setSelectedAddrId(a.id); setShippingInfo({ fullName: a.fullName, phone: a.phone, address: a.address }); setSaveForLater(false); }}>
+            <div>
+              <strong><MapPin size={13}/> {a.fullName} · {a.phone}</strong>
+              {a.isDefault && <span className="addr-tag is-primary">Mặc định</span>}
+            </div>
+            <small>{a.address}</small>
+          </button>)}
+        </div>}
         <fieldset className="checkout-fields" disabled={busy}>
-          <label>Họ và tên<input autoComplete="name" required minLength={2} maxLength={80} value={shippingInfo.fullName} onChange={e=>setShippingInfo(s=>({...s,fullName:e.target.value}))}/></label>
-          <label>Số điện thoại<input type="tel" autoComplete="tel" required minLength={9} maxLength={20} value={shippingInfo.phone} onChange={e=>setShippingInfo(s=>({...s,phone:e.target.value}))}/></label>
-          <label>Địa chỉ nhận hàng<input autoComplete="street-address" required minLength={5} maxLength={240} value={shippingInfo.address} onChange={e=>setShippingInfo(s=>({...s,address:e.target.value}))}/></label>
+          <label>Họ và tên<input autoComplete="name" required minLength={2} maxLength={80} value={shippingInfo.fullName} onChange={e=>{setShippingInfo(s=>({...s,fullName:e.target.value}));setSaveForLater(true);}}/></label>
+          <label>Số điện thoại<input type="tel" autoComplete="tel" required minLength={8} maxLength={20} value={shippingInfo.phone} onChange={e=>{setShippingInfo(s=>({...s,phone:e.target.value}));setSaveForLater(true);}}/></label>
+          <label>Địa chỉ nhận hàng<input autoComplete="street-address" required minLength={5} maxLength={240} value={shippingInfo.address} onChange={e=>{setShippingInfo(s=>({...s,address:e.target.value}));setSaveForLater(true);}}/></label>
+          <label className="check-label check-right" style={{margin:0}}><input type="checkbox" checked={saveForLater} onChange={e=>setSaveForLater(e.target.checked)}/> Lưu số điện thoại &amp; địa chỉ này làm mặc định cho lần sau</label>
         </fieldset>
         <div>
           <h2>Phương thức thanh toán</h2>

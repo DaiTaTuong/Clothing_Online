@@ -174,5 +174,53 @@ class CatVtonQualityOptimizationTests(unittest.TestCase):
         self.assertEqual(out.getpixel((0, 0)), (30, 0, 0))
 
 
+class CatVtonAcceleratorTests(unittest.TestCase):
+    """GPU-stack choices that must not change the image: attention chunking and offloading."""
+
+    def test_chunked_attention_matches_one_fused_call(self):
+        import torch
+        import torch.nn.functional as F
+        from catvton.pipeline import chunked_attention
+        generator = torch.Generator().manual_seed(0)
+        query, key, value = (torch.randn(2, 4, 300, 40, generator=generator) for _ in range(3))
+        expected = F.scaled_dot_product_attention(query, key, value)
+        for chunk in (0, 64, 128, 299, 300, 1024):
+            with self.subTest(chunk=chunk):
+                torch.testing.assert_close(chunked_attention(query, key, value, chunk), expected, rtol=1e-5, atol=1e-5)
+        mask = torch.randn(2, 4, 300, 300, generator=generator)
+        torch.testing.assert_close(chunked_attention(query, key, value, 64, attn_mask=mask),
+                                   F.scaled_dot_product_attention(query, key, value, attn_mask=mask), rtol=1e-5, atol=1e-5)
+        keep = torch.rand(2, 1, 300, 300, generator=generator) > 0.2
+        torch.testing.assert_close(chunked_attention(query, key, value, 64, attn_mask=keep),
+                                   F.scaled_dot_product_attention(query, key, value, attn_mask=keep), rtol=1e-5, atol=1e-5)
+
+    def test_accelerator_settings_come_from_the_environment(self):
+        with patch.dict('os.environ', {'CATVTON_OFFLOAD': ' 0 ', 'CATVTON_ATTENTION_CHUNK': '512'}):
+            settings = CatVtonSettings.from_env()
+        self.assertEqual((settings.offload, settings.attention_chunk), ('0', '512'))
+        with patch.dict('os.environ', {}, clear=True):
+            settings = CatVtonSettings.from_env()
+        self.assertEqual((settings.offload, settings.attention_chunk), ('auto', 'auto'))
+
+    def test_offload_and_chunk_choices(self):
+        import torch
+        from catvton.pipeline import CatVtonEngine
+        engine = CatVtonEngine(CatVtonSettings.from_env())
+        engine.device, engine.dtype = torch.device('cpu'), torch.float32
+        self.assertFalse(engine._wants_offload())
+        self.assertEqual(engine._attention_chunk(), 0)
+        engine.device = torch.device('cuda')
+        small, big = (MagicMock(total_memory=gigabytes * 2**30) for gigabytes in (6, 16))
+        for offload, memory, expected in (('auto', small, True), ('auto', big, False), ('1', big, True), ('0', small, False)):
+            engine.settings = CatVtonSettings(**{**engine.settings.__dict__, 'offload': offload})
+            with patch('torch.cuda.get_device_properties', return_value=memory):
+                self.assertEqual(engine._wants_offload(), expected, (offload, memory.total_memory))
+        for available, expected in ((True, 0), (False, 1024)):
+            with patch('catvton.pipeline.fused_attention_available', return_value=available):
+                self.assertEqual(engine._attention_chunk(), expected)
+        engine.settings = CatVtonSettings(**{**engine.settings.__dict__, 'attention_chunk': '256'})
+        self.assertEqual(engine._attention_chunk(), 256)
+
+
 if __name__ == '__main__':
     unittest.main()

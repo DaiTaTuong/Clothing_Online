@@ -27,6 +27,8 @@ class CatVtonSettings:
     eta: float = 0.0
     seed: int = 42
     revision: str = ''
+    offload: str = 'auto'
+    attention_chunk: str = 'auto'
     preprocessing_version: str = PREPROCESSING_VERSION
     width: int = 768
     height: int = 1024
@@ -51,6 +53,10 @@ class CatVtonSettings:
             eta=max(0.0, min(1.0, float(os.environ.get('CATVTON_ETA', '0.0')))),
             seed=int(os.environ.get('CATVTON_SEED', '42')),
             revision=os.environ.get('CATVTON_MODEL_VERSION', 'catvton-mix-48k-1024'),
+            # auto: keep VAE and UNet on the GPU when it has 10 GB or more; 1 always offloads, 0 never.
+            offload=os.environ.get('CATVTON_OFFLOAD', 'auto').strip().lower(),
+            # auto: split attention into 1024-query chunks only when PyTorch lacks a memory-efficient kernel (ROCm on Windows).
+            attention_chunk=os.environ.get('CATVTON_ATTENTION_CHUNK', 'auto').strip().lower(),
         )
 
     def assets(self):

@@ -46,7 +46,7 @@ function createClient(origin) {
   };
 }
 
-test('Bộ Kiểm thử Bảo mật (Doãn Duy Lợi — Tuần 15)', async t => {
+test('Bộ Kiểm thử Bảo mật', async t => {
   const prevEnv = {
     AI_SERVICE_URL: process.env.AI_SERVICE_URL,
     COGNITO_USER_POOL_ID: process.env.COGNITO_USER_POOL_ID,

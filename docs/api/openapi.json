@@ -2774,6 +2774,30 @@
                           "description": "Engine hiện hành của hệ thống."
                         }
                       }
+                    },
+                    "device": {
+                      "type": "string",
+                      "description": "Thiết bị PyTorch: cuda (cả NVIDIA CUDA và AMD ROCm) hoặc cpu."
+                    },
+                    "accelerator": {
+                      "type": "string",
+                      "description": "Chỉ CatVTON: tên GPU và nền tảng, ví dụ \"AMD Radeon RX 9060 XT (rocm 7.x)\" hoặc \"cpu\"."
+                    },
+                    "offload": {
+                      "description": "Chỉ CatVTON: có chuyển VAE/UNet giữa CPU và GPU theo từng bước không (true với GPU < 10 GB).",
+                      "oneOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "auto",
+                            "0",
+                            "1"
+                          ]
+                        }
+                      ]
                     }
                   }
                 }

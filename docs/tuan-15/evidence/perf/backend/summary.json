@@ -1,11 +1,11 @@
 {
   "metadata": {
-    "startedAt": "2026-12-11T14:44:22.367Z",
-    "node": "v26.13.1",
+    "startedAt": "2026-12-11T17:19:18.616Z",
+    "node": "v24.20.0",
     "os": "Windows_NT 10.0.26300 x64",
-    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
-    "logicalCpus": 16,
-    "ramGiB": 15.636,
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450H",
+    "logicalCpus": 12,
+    "ramGiB": 15.708,
     "database": "SQLite :memory: (new app per run)",
     "topology": "client + server, single Node process, HTTP loopback",
     "ai": "none; actual sharp 2D renderer, not CatVTON",
@@ -29,14 +29,14 @@
         "media"
       ],
       "polling": "backoff",
-      "out": "D:\\Clothing_Online\\docs\\tuan-15\\evidence\\perf\\backend"
+      "out": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\docs\\tuan-15\\evidence\\perf\\backend"
     },
     "percentileMethod": "nearest rank; complete response body; includes non-2xx and network failures",
     "window": "Stop starting requests at deadline; include in-flight completion in samples and throughput denominator; pacing sleep excluded from drain.",
     "warmup": "same workload, distinct sessions; samples discarded; measured sessions bootstrapped before measurement",
-    "gitRevision": "3af514bf1d803a81a425ce53fb5b198b6cdc7b5a",
+    "gitRevision": "9d3a0884bad2d73edf2aebd8106498ea37c3afea",
     "sharp": "0.34.5",
-    "finishedAt": "2026-12-11T14:49:11.223Z"
+    "finishedAt": "2026-12-11T17:24:14.352Z"
   },
   "runs": [
     {
@@ -45,15 +45,15 @@
       "vus": 10,
       "polling": "backoff",
       "windowSeconds": 30,
-      "elapsedSeconds": 30.004,
-      "requests": 46939,
-      "p50Ms": 5.849,
-      "p95Ms": 10.253,
-      "p99Ms": 14.239,
-      "maxMs": 34.426,
-      "throughputRps": 1564.425,
+      "elapsedSeconds": 30.012,
+      "requests": 18960,
+      "p50Ms": 15.736,
+      "p95Ms": 24.522,
+      "p99Ms": 30.888,
+      "maxMs": 87.122,
+      "throughputRps": 631.747,
       "statuses": {
-        "200": 46939
+        "200": 18960
       },
       "networkErrors": 0,
       "system5xx": 0,
@@ -63,14 +63,14 @@
       "unexpectedErrorRatePct": 0,
       "endpoints": {
         "products": {
-          "requests": 23470,
-          "p50Ms": 5.932,
-          "p95Ms": 10.363,
-          "p99Ms": 14.319,
-          "maxMs": 28.389,
-          "throughputRps": 782.229,
+          "requests": 9480,
+          "p50Ms": 15.826,
+          "p95Ms": 24.654,
+          "p99Ms": 30.662,
+          "maxMs": 60.242,
+          "throughputRps": 315.874,
           "statuses": {
-            "200": 23470
+            "200": 9480
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -80,14 +80,14 @@
           "unexpectedErrorRatePct": 0
         },
         "search": {
-          "requests": 23469,
-          "p50Ms": 5.756,
-          "p95Ms": 10.124,
-          "p99Ms": 14.172,
-          "maxMs": 34.426,
-          "throughputRps": 782.196,
+          "requests": 9480,
+          "p50Ms": 15.636,
+          "p95Ms": 24.274,
+          "p99Ms": 31.418,
+          "maxMs": 87.122,
+          "throughputRps": 315.874,
           "statuses": {
-            "200": 23469
+            "200": 9480
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -97,7 +97,7 @@
           "unexpectedErrorRatePct": 0
         }
       },
-      "completedCycles": 46939,
+      "completedCycles": 18960,
       "flowFailures": 0,
       "jobsObservedCompleted": 0,
       "jobObservedLatency": {
@@ -111,15 +111,15 @@
       "vus": 25,
       "polling": "backoff",
       "windowSeconds": 30,
-      "elapsedSeconds": 30.007,
-      "requests": 50782,
-      "p50Ms": 13.91,
-      "p95Ms": 21.936,
-      "p99Ms": 27.555,
-      "maxMs": 40.884,
-      "throughputRps": 1692.338,
+      "elapsedSeconds": 30.028,
+      "requests": 16600,
+      "p50Ms": 43.301,
+      "p95Ms": 63.318,
+      "p99Ms": 77.746,
+      "maxMs": 106.751,
+      "throughputRps": 552.817,
       "statuses": {
-        "200": 50782
+        "200": 16600
       },
       "networkErrors": 0,
       "system5xx": 0,
@@ -129,14 +129,14 @@
       "unexpectedErrorRatePct": 0,
       "endpoints": {
         "products": {
-          "requests": 25400,
-          "p50Ms": 14.319,
-          "p95Ms": 22.693,
-          "p99Ms": 28.429,
-          "maxMs": 37.255,
-          "throughputRps": 846.469,
+          "requests": 8300,
+          "p50Ms": 43.011,
+          "p95Ms": 63.719,
+          "p99Ms": 79.12,
+          "maxMs": 106.751,
+          "throughputRps": 276.409,
           "statuses": {
-            "200": 25400
+            "200": 8300
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -146,14 +146,14 @@
           "unexpectedErrorRatePct": 0
         },
         "search": {
-          "requests": 25382,
-          "p50Ms": 13.493,
-          "p95Ms": 21.199,
-          "p99Ms": 26.815,
-          "maxMs": 40.884,
-          "throughputRps": 845.869,
+          "requests": 8300,
+          "p50Ms": 43.672,
+          "p95Ms": 62.925,
+          "p99Ms": 76.177,
+          "maxMs": 89.002,
+          "throughputRps": 276.409,
           "statuses": {
-            "200": 25382
+            "200": 8300
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -163,7 +163,7 @@
           "unexpectedErrorRatePct": 0
         }
       },
-      "completedCycles": 50782,
+      "completedCycles": 16600,
       "flowFailures": 0,
       "jobsObservedCompleted": 0,
       "jobObservedLatency": {
@@ -177,15 +177,15 @@
       "vus": 50,
       "polling": "backoff",
       "windowSeconds": 30,
-      "elapsedSeconds": 30.019,
-      "requests": 53450,
-      "p50Ms": 26.502,
-      "p95Ms": 40.229,
-      "p99Ms": 50.441,
-      "maxMs": 77.821,
-      "throughputRps": 1780.539,
+      "elapsedSeconds": 30.051,
+      "requests": 17988,
+      "p50Ms": 82.421,
+      "p95Ms": 100.375,
+      "p99Ms": 121.629,
+      "maxMs": 141.235,
+      "throughputRps": 598.582,
       "statuses": {
-        "200": 53450
+        "200": 17988
       },
       "networkErrors": 0,
       "system5xx": 0,
@@ -195,14 +195,14 @@
       "unexpectedErrorRatePct": 0,
       "endpoints": {
         "products": {
-          "requests": 26750,
-          "p50Ms": 27.3,
-          "p95Ms": 40.276,
-          "p99Ms": 51.069,
-          "maxMs": 77.821,
-          "throughputRps": 891.102,
+          "requests": 9000,
+          "p50Ms": 82.78,
+          "p95Ms": 100.639,
+          "p99Ms": 120.333,
+          "maxMs": 132.834,
+          "throughputRps": 299.491,
           "statuses": {
-            "200": 26750
+            "200": 9000
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -212,14 +212,14 @@
           "unexpectedErrorRatePct": 0
         },
         "search": {
-          "requests": 26700,
-          "p50Ms": 25.725,
-          "p95Ms": 40.156,
-          "p99Ms": 49.608,
-          "maxMs": 75.019,
-          "throughputRps": 889.437,
+          "requests": 8988,
+          "p50Ms": 82.133,
+          "p95Ms": 99.767,
+          "p99Ms": 127.819,
+          "maxMs": 141.235,
+          "throughputRps": 299.092,
           "statuses": {
-            "200": 26700
+            "200": 8988
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -229,7 +229,7 @@
           "unexpectedErrorRatePct": 0
         }
       },
-      "completedCycles": 53450,
+      "completedCycles": 17988,
       "flowFailures": 0,
       "jobsObservedCompleted": 0,
       "jobObservedLatency": {
@@ -244,14 +244,14 @@
       "polling": "backoff",
       "windowSeconds": 30,
       "elapsedSeconds": 30,
-      "requests": 3510,
-      "p50Ms": 3.916,
-      "p95Ms": 9.651,
-      "p99Ms": 15.585,
-      "maxMs": 23.439,
-      "throughputRps": 117,
+      "requests": 3480,
+      "p50Ms": 13.588,
+      "p95Ms": 23.781,
+      "p99Ms": 30.159,
+      "maxMs": 44.946,
+      "throughputRps": 116,
       "statuses": {
-        "200": 3510
+        "200": 3480
       },
       "networkErrors": 0,
       "system5xx": 0,
@@ -261,14 +261,14 @@
       "unexpectedErrorRatePct": 0,
       "endpoints": {
         "cart-add": {
-          "requests": 1170,
-          "p50Ms": 6.061,
-          "p95Ms": 13.276,
-          "p99Ms": 19.643,
-          "maxMs": 23.439,
-          "throughputRps": 39,
+          "requests": 1160,
+          "p50Ms": 17.264,
+          "p95Ms": 27.646,
+          "p99Ms": 38.951,
+          "maxMs": 44.946,
+          "throughputRps": 38.667,
           "statuses": {
-            "200": 1170
+            "200": 1160
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -278,14 +278,14 @@
           "unexpectedErrorRatePct": 0
         },
         "validate-outfit": {
-          "requests": 1170,
-          "p50Ms": 3.222,
-          "p95Ms": 8.186,
-          "p99Ms": 12.008,
-          "maxMs": 19.778,
-          "throughputRps": 39,
+          "requests": 1160,
+          "p50Ms": 12.345,
+          "p95Ms": 20.447,
+          "p99Ms": 27.951,
+          "maxMs": 35.539,
+          "throughputRps": 38.667,
           "statuses": {
-            "200": 1170
+            "200": 1160
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -295,14 +295,14 @@
           "unexpectedErrorRatePct": 0
         },
         "cart-delete": {
-          "requests": 1170,
-          "p50Ms": 3.153,
-          "p95Ms": 6.462,
-          "p99Ms": 9.55,
-          "maxMs": 11.438,
-          "throughputRps": 39,
+          "requests": 1160,
+          "p50Ms": 12.455,
+          "p95Ms": 19.853,
+          "p99Ms": 24.09,
+          "maxMs": 33.483,
+          "throughputRps": 38.667,
           "statuses": {
-            "200": 1170
+            "200": 1160
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -312,7 +312,7 @@
           "unexpectedErrorRatePct": 0
         }
       },
-      "completedCycles": 1170,
+      "completedCycles": 1160,
       "flowFailures": 0,
       "jobsObservedCompleted": 0,
       "jobObservedLatency": {
@@ -328,10 +328,10 @@
       "windowSeconds": 30,
       "elapsedSeconds": 30,
       "requests": 8700,
-      "p50Ms": 8.627,
-      "p95Ms": 18.001,
-      "p99Ms": 21.687,
-      "maxMs": 36.681,
+      "p50Ms": 29.186,
+      "p95Ms": 50.549,
+      "p99Ms": 66.418,
+      "maxMs": 98.984,
       "throughputRps": 290,
       "statuses": {
         "200": 8700
@@ -345,10 +345,10 @@
       "endpoints": {
         "cart-add": {
           "requests": 2900,
-          "p50Ms": 13.265,
-          "p95Ms": 20.571,
-          "p99Ms": 23.882,
-          "maxMs": 36.681,
+          "p50Ms": 31.763,
+          "p95Ms": 55.831,
+          "p99Ms": 74.535,
+          "maxMs": 98.984,
           "throughputRps": 96.667,
           "statuses": {
             "200": 2900
@@ -362,10 +362,10 @@
         },
         "validate-outfit": {
           "requests": 2900,
-          "p50Ms": 7.187,
-          "p95Ms": 15.542,
-          "p99Ms": 19.244,
-          "maxMs": 23.686,
+          "p50Ms": 29.296,
+          "p95Ms": 50.384,
+          "p99Ms": 63.609,
+          "maxMs": 79.259,
           "throughputRps": 96.667,
           "statuses": {
             "200": 2900
@@ -379,10 +379,10 @@
         },
         "cart-delete": {
           "requests": 2900,
-          "p50Ms": 6.801,
-          "p95Ms": 11.141,
-          "p99Ms": 14.163,
-          "maxMs": 17.521,
+          "p50Ms": 27.204,
+          "p95Ms": 46.851,
+          "p99Ms": 55.336,
+          "maxMs": 65.826,
           "throughputRps": 96.667,
           "statuses": {
             "200": 2900
@@ -409,15 +409,15 @@
       "vus": 50,
       "polling": "backoff",
       "windowSeconds": 30,
-      "elapsedSeconds": 30.01,
-      "requests": 17453,
-      "p50Ms": 17.1,
-      "p95Ms": 30.795,
-      "p99Ms": 36.236,
-      "maxMs": 52.251,
-      "throughputRps": 581.573,
+      "elapsedSeconds": 30.06,
+      "requests": 16181,
+      "p50Ms": 68.831,
+      "p95Ms": 110.193,
+      "p99Ms": 167.823,
+      "maxMs": 212.941,
+      "throughputRps": 538.29,
       "statuses": {
-        "200": 17453
+        "200": 16181
       },
       "networkErrors": 0,
       "system5xx": 0,
@@ -427,14 +427,14 @@
       "unexpectedErrorRatePct": 0,
       "endpoints": {
         "cart-add": {
-          "requests": 5847,
-          "p50Ms": 23.402,
-          "p95Ms": 34.927,
-          "p99Ms": 41.41,
-          "maxMs": 52.251,
-          "throughputRps": 194.835,
+          "requests": 5417,
+          "p50Ms": 73.213,
+          "p95Ms": 118.75,
+          "p99Ms": 173.707,
+          "maxMs": 199.25,
+          "throughputRps": 180.206,
           "statuses": {
-            "200": 5847
+            "200": 5417
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -444,14 +444,14 @@
           "unexpectedErrorRatePct": 0
         },
         "validate-outfit": {
-          "requests": 5806,
-          "p50Ms": 16.308,
-          "p95Ms": 26.829,
-          "p99Ms": 31.444,
-          "maxMs": 38.197,
-          "throughputRps": 193.469,
+          "requests": 5382,
+          "p50Ms": 67.286,
+          "p95Ms": 108.935,
+          "p99Ms": 157.895,
+          "maxMs": 212.941,
+          "throughputRps": 179.042,
           "statuses": {
-            "200": 5806
+            "200": 5382
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -461,14 +461,14 @@
           "unexpectedErrorRatePct": 0
         },
         "cart-delete": {
-          "requests": 5800,
-          "p50Ms": 13.286,
-          "p95Ms": 21.794,
-          "p99Ms": 26.163,
-          "maxMs": 32.097,
-          "throughputRps": 193.269,
+          "requests": 5382,
+          "p50Ms": 66.974,
+          "p95Ms": 104.631,
+          "p99Ms": 140.895,
+          "maxMs": 209.646,
+          "throughputRps": 179.042,
           "statuses": {
-            "200": 5800
+            "200": 5382
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -478,7 +478,7 @@
           "unexpectedErrorRatePct": 0
         }
       },
-      "completedCycles": 5847,
+      "completedCycles": 5417,
       "flowFailures": 0,
       "jobsObservedCompleted": 0,
       "jobObservedLatency": {
@@ -494,10 +494,10 @@
       "windowSeconds": 30,
       "elapsedSeconds": 30,
       "requests": 300,
-      "p50Ms": 2.19,
-      "p95Ms": 132.307,
-      "p99Ms": 170.242,
-      "maxMs": 179.365,
+      "p50Ms": 17.904,
+      "p95Ms": 197.922,
+      "p99Ms": 223.768,
+      "maxMs": 242.266,
       "throughputRps": 10,
       "statuses": {
         "200": 200,
@@ -513,10 +513,10 @@
       "endpoints": {
         "upload": {
           "requests": 50,
-          "p50Ms": 122.059,
-          "p95Ms": 170.741,
-          "p99Ms": 179.365,
-          "maxMs": 179.365,
+          "p50Ms": 169.247,
+          "p95Ms": 225.63,
+          "p99Ms": 242.266,
+          "maxMs": 242.266,
           "throughputRps": 1.667,
           "statuses": {
             "201": 50
@@ -530,10 +530,10 @@
         },
         "create-job": {
           "requests": 50,
-          "p50Ms": 2.799,
-          "p95Ms": 18.113,
-          "p99Ms": 47.095,
-          "maxMs": 47.095,
+          "p50Ms": 10.414,
+          "p95Ms": 80.173,
+          "p99Ms": 95.241,
+          "maxMs": 95.241,
           "throughputRps": 1.667,
           "statuses": {
             "202": 50
@@ -547,10 +547,10 @@
         },
         "poll-job": {
           "requests": 150,
-          "p50Ms": 1.659,
-          "p95Ms": 3.693,
-          "p99Ms": 6.093,
-          "maxMs": 6.175,
+          "p50Ms": 17.346,
+          "p95Ms": 26.092,
+          "p99Ms": 33.233,
+          "maxMs": 34.322,
           "throughputRps": 5,
           "statuses": {
             "200": 150
@@ -564,10 +564,10 @@
         },
         "result-image": {
           "requests": 50,
-          "p50Ms": 2.211,
-          "p95Ms": 5.06,
-          "p99Ms": 14.169,
-          "maxMs": 14.169,
+          "p50Ms": 13.522,
+          "p95Ms": 27.633,
+          "p99Ms": 31.025,
+          "maxMs": 31.025,
           "throughputRps": 1.667,
           "statuses": {
             "200": 50
@@ -584,8 +584,8 @@
       "flowFailures": 0,
       "jobsObservedCompleted": 50,
       "jobObservedLatency": {
-        "p50Ms": 725.753,
-        "p95Ms": 749.895
+        "p50Ms": 786.03,
+        "p95Ms": 855.677
       }
     },
     {
@@ -596,10 +596,10 @@
       "windowSeconds": 30,
       "elapsedSeconds": 30,
       "requests": 750,
-      "p50Ms": 2.831,
-      "p95Ms": 263.82,
-      "p99Ms": 361.758,
-      "maxMs": 401.362,
+      "p50Ms": 17.022,
+      "p95Ms": 454.492,
+      "p99Ms": 527.715,
+      "maxMs": 554.053,
       "throughputRps": 25,
       "statuses": {
         "200": 500,
@@ -615,10 +615,10 @@
       "endpoints": {
         "upload": {
           "requests": 125,
-          "p50Ms": 244.744,
-          "p95Ms": 365.646,
-          "p99Ms": 385.808,
-          "maxMs": 401.362,
+          "p50Ms": 388.655,
+          "p95Ms": 532.623,
+          "p99Ms": 544.697,
+          "maxMs": 554.053,
           "throughputRps": 4.167,
           "statuses": {
             "201": 125
@@ -632,10 +632,10 @@
         },
         "create-job": {
           "requests": 125,
-          "p50Ms": 4.448,
-          "p95Ms": 141.615,
-          "p99Ms": 164.225,
-          "maxMs": 166.63,
+          "p50Ms": 29.817,
+          "p95Ms": 260.546,
+          "p99Ms": 371.605,
+          "maxMs": 395.991,
           "throughputRps": 4.167,
           "statuses": {
             "202": 125
@@ -649,10 +649,10 @@
         },
         "poll-job": {
           "requests": 375,
-          "p50Ms": 1.889,
-          "p95Ms": 5.232,
-          "p99Ms": 9.01,
-          "maxMs": 9.062,
+          "p50Ms": 13.55,
+          "p95Ms": 26.329,
+          "p99Ms": 68.5,
+          "maxMs": 126.286,
           "throughputRps": 12.5,
           "statuses": {
             "200": 375
@@ -666,10 +666,10 @@
         },
         "result-image": {
           "requests": 125,
-          "p50Ms": 2.907,
-          "p95Ms": 13.809,
-          "p99Ms": 14.27,
-          "maxMs": 24.605,
+          "p50Ms": 8.898,
+          "p95Ms": 22.092,
+          "p99Ms": 29.558,
+          "maxMs": 31.928,
           "throughputRps": 4.167,
           "statuses": {
             "200": 125
@@ -686,8 +686,8 @@
       "flowFailures": 0,
       "jobsObservedCompleted": 125,
       "jobObservedLatency": {
-        "p50Ms": 731.686,
-        "p95Ms": 862.03
+        "p50Ms": 793.525,
+        "p95Ms": 1080.957
       }
     },
     {
@@ -697,14 +697,14 @@
       "polling": "backoff",
       "windowSeconds": 30,
       "elapsedSeconds": 30,
-      "requests": 1518,
-      "p50Ms": 3.623,
-      "p95Ms": 518.741,
-      "p99Ms": 743.94,
-      "maxMs": 827.177,
-      "throughputRps": 50.6,
+      "requests": 1527,
+      "p50Ms": 24.344,
+      "p95Ms": 693.907,
+      "p99Ms": 1085.406,
+      "maxMs": 1143.446,
+      "throughputRps": 50.9,
       "statuses": {
-        "200": 1018,
+        "200": 1027,
         "201": 250,
         "202": 250
       },
@@ -717,10 +717,10 @@
       "endpoints": {
         "upload": {
           "requests": 250,
-          "p50Ms": 500.316,
-          "p95Ms": 756.907,
-          "p99Ms": 818.833,
-          "maxMs": 827.177,
+          "p50Ms": 643.258,
+          "p95Ms": 1095.913,
+          "p99Ms": 1121.134,
+          "maxMs": 1143.446,
           "throughputRps": 8.333,
           "statuses": {
             "201": 250
@@ -734,10 +734,10 @@
         },
         "create-job": {
           "requests": 250,
-          "p50Ms": 17.82,
-          "p95Ms": 298.069,
-          "p99Ms": 384.752,
-          "maxMs": 386.219,
+          "p50Ms": 77.293,
+          "p95Ms": 460.138,
+          "p99Ms": 521.987,
+          "maxMs": 522.409,
           "throughputRps": 8.333,
           "statuses": {
             "202": 250
@@ -750,14 +750,14 @@
           "unexpectedErrorRatePct": 0
         },
         "poll-job": {
-          "requests": 768,
-          "p50Ms": 2.409,
-          "p95Ms": 13.531,
-          "p99Ms": 27.361,
-          "maxMs": 242.437,
-          "throughputRps": 25.6,
+          "requests": 777,
+          "p50Ms": 17.507,
+          "p95Ms": 70.749,
+          "p99Ms": 187.939,
+          "maxMs": 370.676,
+          "throughputRps": 25.9,
           "statuses": {
-            "200": 768
+            "200": 777
           },
           "networkErrors": 0,
           "system5xx": 0,
@@ -768,10 +768,10 @@
         },
         "result-image": {
           "requests": 250,
-          "p50Ms": 2.591,
-          "p95Ms": 9.098,
-          "p99Ms": 12.204,
-          "maxMs": 13.594,
+          "p50Ms": 8.877,
+          "p95Ms": 31.844,
+          "p99Ms": 38.666,
+          "maxMs": 39.952,
           "throughputRps": 8.333,
           "statuses": {
             "200": 250
@@ -788,8 +788,8 @@
       "flowFailures": 0,
       "jobsObservedCompleted": 250,
       "jobObservedLatency": {
-        "p50Ms": 751.064,
-        "p95Ms": 1521.922
+        "p50Ms": 911.748,
+        "p95Ms": 1640.642
       }
     }
   ]

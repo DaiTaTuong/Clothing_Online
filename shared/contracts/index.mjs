@@ -16,7 +16,8 @@ export const sizeGuide = {
   '2XL': { height: '173 – 182 cm', weight: '72 – 82 kg' },
   '3XL': { height: '178 – 188 cm', weight: '82 – 94 kg' },
 };
-export const sampleProfile = { height: 165, weight: 54, bust: 86, waist: 69, hip: 93, tone: 2, style: '', faceShape: '' };
+export const sampleProfile = { height: 165, weight: 54, bust: 86, waist: 69, hip: 93, tone: 2, gender: '', style: '', faceShape: '' };
+export const genders = { female: 'Nữ', male: 'Nam', unisex: 'Cả hai' };
 export const categoryNames = { tops: 'Áo', bottoms: 'Quần & váy', dresses: 'Đầm liền' };
 export const occasionNames = { office: 'Đi làm', casual: 'Dạo phố', formal: 'Dự tiệc' };
 export const styles = { minimal: 'Tối giản', classic: 'Thanh lịch', relaxed: 'Thoải mái' };
@@ -40,6 +41,16 @@ export function calculateComboPricing(items) {
   return { subtotal, discountRate: comboApplied ? COMBO_DISCOUNT_RATE : 0, discount, total, comboApplied };
 }
 export const money = n => `${new Intl.NumberFormat('vi-VN').format(n)} ₫`;
+export function productSold(product) {
+  return Math.max(0, Number(product?.sold) || 0);
+}
+export function productTotalStock(product) {
+  return Object.values(product?.stock || {}).reduce((sum, qty) => sum + Math.max(0, Number(qty) || 0), 0);
+}
+export function formatSold(n) {
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace('.', ',')}k`;
+  return new Intl.NumberFormat('vi-VN').format(n);
+}
 export const skinGroup = p => tones[p?.tone ?? 2]?.group;
 export function bodyShape(p) {
   if (!p) return '';
