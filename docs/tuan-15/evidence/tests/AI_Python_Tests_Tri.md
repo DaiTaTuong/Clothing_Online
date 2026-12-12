@@ -6,17 +6,17 @@ Phần ghép cho `Test_Report.md` (Tùng) và `Security_Review.md` (Lợi). Đo 
 
 | Bộ test | Số test | Pass | Fail | Thời gian | Log |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| `ai-service/test_app.py` (hợp đồng API, ảnh đầu vào, bảo mật) | 24 | 24 | 0 | 1.7 s | [python-ai-service-tests.txt](python-ai-service-tests.txt) |
-| `ai-service/test_hrviton.py` (adapter HR-VITON, ghép ảnh gốc) | 12 | 12 | 0 | 3.3 s | như trên |
-| `ai-service/test_catvton.py` (CatVTON runtime) | 6 | 6 | 0 | < 0.1 s | như trên |
-| **Tổng Python (`unittest discover`)** | **42** | **42** | **0** | **3.7 s** | |
-| `tests/ai-gateway-resilience.test.mjs` (Gateway → AI service) | 7 | 7 | 0 | 0.34 s | [ai-gateway-resilience-test.txt](ai-gateway-resilience-test.txt) |
+| `ai-service/test_app.py` (hợp đồng API, ảnh đầu vào, bảo mật, engine mặc định) | 25 | 25 | 0 | 2.3 s | [python-ai-service-tests.txt](python-ai-service-tests.txt) |
+| `ai-service/test_hrviton.py` (adapter HR-VITON, ghép ảnh gốc) | 12 | 12 | 0 | 4.0 s | như trên |
+| `ai-service/test_catvton.py` (CatVTON runtime, chia khúc attention, offload GPU) | 9 | 9 | 0 | < 0.1 s | như trên |
+| **Tổng Python (`unittest discover`)** | **46** | **46** | **0** | **4.2 s** | |
+| `tests/ai-gateway-resilience.test.mjs` (Gateway → AI service) + `tests/ai-engines.test.mjs` (vòng đời model) | 11 | 11 | 0 | 0.48 s | [ai-gateway-resilience-test.txt](ai-gateway-resilience-test.txt) |
 
 Dòng điền sẵn cho bảng §1 của `Test_Report.md`:
 
 ```
-| **AI Python Microservice** | `ai-service/test_*.py` *(An Đức Minh Trí)* | 42 | 42 | 0 | 0 | 3.7 s | Coverage nhánh 65% toàn ai-service, `app.py` 79%, `viton/images.py` 97%; MIME giả, pixel bomb, nhiều người/thiếu mặt, lỗi model không lộ chi tiết |
-| **Gateway AI Resilience** | `tests/ai-gateway-resilience.test.mjs` *(An Đức Minh Trí)* | 7 | 7 | 0 | 0 | 0.34 s | Timeout → 503, mất kết nối → 503 + `ready:false`, AI 400/422 → 422, AI 5xx → 503, không fallback ảnh giả |
+| **AI Python Microservice** | `ai-service/test_*.py` *(An Đức Minh Trí)* | 46 | 46 | 0 | 0 | 4.2 s | Coverage nhánh 65% toàn ai-service, `app.py` 80%, `viton/images.py` 97%; MIME giả, pixel bomb, nhiều người/thiếu mặt, lỗi model không lộ chi tiết |
+| **Gateway AI Resilience & Model Lifecycle** | `tests/ai-gateway-resilience.test.mjs`, `tests/ai-engines.test.mjs` *(An Đức Minh Trí)* | 11 | 11 | 0 | 0 | 0.48 s | Timeout → 503, mất kết nối → 503 + `ready:false`, AI 400/422 → 422, AI 5xx → 503, không fallback ảnh giả; CatVTON mặc định, engine cũ chọn lại được |
 ```
 
 ## 2. Coverage (`coverage run --branch`)
@@ -25,10 +25,10 @@ Chi tiết từng dòng: [python-ai-service-coverage.txt](python-ai-service-cove
 
 | File | Trước | Sau | Phần chưa phủ |
 | :--- | :---: | :---: | :--- |
-| `app.py` (API) | 59% | **79%** | Chỉ còn mã khởi động: tự chuyển sang `.venv`, đọc `.env`, chọn engine theo `VTON_ENGINE`, `uvicorn.run` |
+| `app.py` (API) | 59% | **80%** | Chỉ còn mã khởi động: đọc `.env`, tự chuyển sang `.venv`/`AI_PYTHON`, `uvicorn.run` |
 | `viton/images.py` (giải mã, kiểm tra ảnh) | 91% | **97%** | Dùng mask áo do client gửi kèm (đúng kích thước) |
 | `viton/schemas.py`, `viton/errors.py`, `hrviton/config.py`, `viton/conditioning.py` | — | 100% | |
-| Toàn `ai-service` | 63% | **65%** | Thấp nhất `catvton/pipeline.py` 15%: phần suy luận diffusion cần trọng số CatVTON + GPU; được kiểm tra bằng benchmark trên máy RTX 3050, không bằng unit test |
+| Toàn `ai-service` | 63% | **65%** | Thấp nhất `catvton/pipeline.py` 26%: phần suy luận diffusion cần trọng số CatVTON + GPU; được kiểm tra bằng chạy thật trên GPU (benchmark), không bằng unit test |
 
 ## 3. Ca kiểm thử bảo mật đầu vào (cho `Security_Review.md`)
 

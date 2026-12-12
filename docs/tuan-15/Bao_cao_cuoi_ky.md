@@ -27,7 +27,7 @@
 
 1. **Automated Testing & Coverage** *(Lead: Hoàng Lâm Tùng — chi tiết tại `docs/tuan-15/Test_Report.md`)*
    - Node.js Automated Test Suite (`node --test --experimental-test-coverage tests/*.test.mjs`): **21/21 PASS (0 fail)**, line coverage đạt **>92%**.
-   - Python AI Microservice Tests (`ai-service/test_app.py`): `[Chờ Trí cập nhật kết quả + coverage]`.
+   - Python AI Microservice Tests (`ai-service/test_*.py`): **46/46 PASS (0 fail)**, coverage nhánh **65%** toàn `ai-service` (`app.py` **80%**, `viton/images.py` **97%**); gồm 7 ca bảo mật đầu vào (MIME giả, pixel bomb, request sai cấu trúc, nhiều người/thiếu mặt, model lỗi không lộ chi tiết). Gateway AI resilience & vòng đời model (`tests/ai-gateway-resilience.test.mjs`, `tests/ai-engines.test.mjs`): **11/11 PASS**. Chi tiết: [AI_Python_Tests_Tri.md](evidence/tests/AI_Python_Tests_Tri.md).
    - Phần chưa được kiểm thử & hướng khắc phục: `[Chờ Tùng tổng hợp]`.
 2. **Performance & Load Testing** *(Lead: Nguyễn Phúc Thành & An Đức Minh Trí — chi tiết tại `docs/tuan-15/Performance_Evidence.md`)*
    - Backend Load Test (Thành): **183.402 requests**, 9 lượt 30s ở 10/25/50 VUs, SQLite local; không có lỗi mạng/5xx/429. Ở 50 VUs: read p95 **40,229ms**, stateful p95 **30,795ms**, riêng upload p95 **756,907ms**. So sánh backoff giảm **82,19%** polling so với fixed 25ms; xem điều kiện, raw logs và giới hạn trong [Performance_Evidence.md](Performance_Evidence.md).

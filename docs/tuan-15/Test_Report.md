@@ -19,7 +19,8 @@
 | **Frontend Production Build** | `npm.cmd run build` (`vite build`) | 1 | 1 | 0 | 0 | ~1.6 s | 0 lỗi build |
 | **Security Suite chuyên sâu** | `tests/security.test.mjs` *(Doãn Duy Lợi)* | *(Chờ ghép)* | — | — | — | — | Bổ sung số liệu khi Lợi hoàn tất file `security.test.mjs` |
 | **Performance / Load Test** | `scripts/load-test.mjs` *(Nguyễn Phúc Thành)* | *(Chờ ghép)* | — | — | — | — | Bổ sung p50/p95, throughput, error rate từ Thành |
-| **AI Python Microservice** | `ai-service/test_app.py` *(An Đức Minh Trí)* | *(Chờ ghép)* | — | — | — | — | Cập nhật số pass/coverage Python mới nhất từ Trí |
+| **AI Python Microservice** | `ai-service/test_*.py` *(An Đức Minh Trí)* | 46 | 46 | 0 | 0 | 4.2 s | Coverage nhánh 65% toàn ai-service, `app.py` 80%, `viton/images.py` 97%; MIME giả, pixel bomb, nhiều người/thiếu mặt, lỗi model không lộ chi tiết. Chi tiết: [AI_Python_Tests_Tri.md](evidence/tests/AI_Python_Tests_Tri.md) |
+| **Gateway AI Resilience & Model Lifecycle** | `tests/ai-gateway-resilience.test.mjs`, `tests/ai-engines.test.mjs` *(An Đức Minh Trí)* | 11 | 11 | 0 | 0 | 0.48 s | Timeout/mất kết nối → 503, AI 400/422 → 422, AI 5xx → 503, không fallback ảnh giả; CatVTON mặc định, HR-VITON/VITON-HD chọn lại được |
 
 ---
 
