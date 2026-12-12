@@ -153,6 +153,12 @@ class GeneratorTests(unittest.TestCase):
                                                   18000, 2000, 2500, gen=Path('gen.pth'), dis=Path('dis.pth'), decay=6000))
         self.assertIn('--keep_step 18000', joined)
         self.assertIn('--decay_step 6000', joined)
+        self.assertNotIn('--G_lr', joined)
+        scaled = ' '.join(local_train.gen_command('py', Path('data'), Path('runs/g'), 'kaggle_gen', 4, 4, Path('tocg.pth'),
+                                                  22000, 2000, 2500, gen=Path('gen.pth'), dis=Path('dis.pth'),
+                                                  decay=4000, lr_scale=.25))
+        self.assertIn('--G_lr 2.5e-05', scaled)
+        self.assertIn('--D_lr 0.0001', scaled)
 
 
 if __name__ == '__main__':

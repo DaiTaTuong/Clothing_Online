@@ -23,14 +23,26 @@ Mã mạng lấy từ [sangyun884/HR-VITON](https://github.com/sangyun884/HR-VIT
 
 ## Trọng số
 
-Cả hai giai đoạn được train lại trên Kaggle (T4) với VITON-HD/Zalando, không dùng checkpoint phát hành của tác giả:
+Cả hai giai đoạn được train lại với VITON-HD/Zalando, không dùng checkpoint phát hành của tác giả: Kaggle (T4) tới generator step 13520, sau đó trên GPU AMD RX 9060 XT ở máy (`scripts/hrviton/local_train.py`).
 
-| Tệp | Kernel Kaggle | Ghi chú |
+Model đang cài (`checkpoints/model.json`: `local-gen4-ema-step30000`):
+
+| Tệp | Nguồn | Ghi chú |
 | --- | --- | --- |
-| `checkpoints/tocg_final.pth` | `ancminhtr/hr-viton-train-2` | condition generator, 192 × 256 |
-| `checkpoints/gen_model_final.pth` | `ancminhtr/hr-viton-gen-3` | SPADE generator 384 × 512, train tiếp từ gen-2 (step 9121) tới step 13520; LPIPS 0.0746 tại step 12500 (gen-2: 0.0779 tại step 7500) |
+| `checkpoints/tocg_final.pth` | `hr-viton-tocg-local-1` | condition generator 192 × 256, train tiếp trên máy tới step 37553 |
+| `checkpoints/gen_model_final.pth` | `hr-viton-gen-local-4`, `gen_ema_step_030000.pth` | SPADE generator 384 × 512, trọng số EMA 0.999; train tiếp từ step 22000 với learning rate từ 1/3 hạ dần về gần 0 tới step 30000 |
 
-Tải về và cài bằng pipeline (`scripts/hrviton/`, xem [README](../../scripts/hrviton/README.md)):
+Chấm trên 2032 cặp test VITON-HD (384 × 512, cùng tocg):
+
+| Generator | SSIM ↑ | FID paired ↓ | FID unpaired ↓ | CLIP paired ↑ | CLIP unpaired ↑ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| gen-3 (Kaggle, step 13520) | 0.8531 | 15.61 | 17.61 | **26.33** | **27.85** |
+| local step 18000 | 0.8617 | 14.42 | 16.60 | 26.22 | 27.81 |
+| local step 22000 | 0.8591 | 14.27 | 16.62 | 26.30 | 27.83 |
+| local-4 step 30000 | 0.8619 | **13.70** | **16.13** | 26.17 | 27.75 |
+| **local-4 step 30000 EMA (đang dùng)** | **0.8629** | 13.75 | 16.18 | 26.18 | 27.79 |
+
+Trọng số train trên máy không có trên Kaggle: chép `tocg_final.pth`, `gen_model_final.pth` và `model.json` từ máy train vào `checkpoints/`. Các bản Kaggle cũ vẫn tải và cài được bằng pipeline (`scripts/hrviton/`, xem [README](../../scripts/hrviton/README.md)):
 
 ```powershell
 $env:PYTHONUTF8='1'
@@ -65,3 +77,9 @@ Phần cơ thể model gán khớp 88 % điểm ảnh với ảnh DensePose củ
 ## Ưu tiên ống tay
 
 tocg giữ cánh tay trần của ảnh gốc là "tay" ngay cả khi đã kéo ống tay áo dài tới đó; bước che khuất sau đó cắt ống tay và generator vẽ da. Với áo có ống tay dài (nhận ra từ mask áo: hàng ở 55–85 % chiều cao cắt qua ống tay, thân, ống tay), `engine.py` cho áo đã warp thắng nhãn "tay" trên vùng bắp tay và cẳng tay của DensePose, chỉ ở bên tay mà tocg đã phủ áo ít nhất 50 % bắp tay; bàn tay giữ nguyên. Áo ngắn tay hoặc không tay không bị đổi. Tắt bằng `HRVITON_SLEEVE_PRIORITY=0`.
+
+## Giữ ảnh gốc ngoài vùng áo
+
+Generator vẽ lại cả khung ảnh. Với ảnh tạo dáng (giơ tay, chống hông) tocg có thể làm mất hẳn một cánh tay cong và generator nhoè nó vào nền; quanh người còn có quầng xanh xám, nền trắng chuyển xám. `keep_original` trong `engine.py` chỉ lấy ảnh sinh ra ở vùng áo cũ (nhãn LIP 5, 6, 7) cộng vùng áo mới (nhãn áo mà dưới đó có áo đã warp), nới 0,4 % chiều rộng và làm mềm mép; mặt, tóc, tay trần, quần và nền lấy nguyên từ ảnh gốc. Tắt bằng `HRVITON_KEEP_PHOTO=0`.
+
+Giới hạn còn lại: khi tocg không dựng được ống tay cho cánh tay cong, áo dài tay sẽ thiếu ống tay ở bên đó (tay trần của ảnh gốc được giữ); chỗ ống tay áo cũ rộng hơn áo mới vẫn do generator vẽ da và có thể hơi nhợt.

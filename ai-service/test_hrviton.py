@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, str(Path(__file__).parent))
 from hrviton import densepose
 from hrviton.config import HrVitonSettings
-from hrviton.engine import HrVitonEngine
+from hrviton.engine import HrVitonEngine, keep_original
 from hrviton.runtime import HrVitonRuntime
 from viton.engine import load_source
 from viton.images import decode_image, encode_image
@@ -116,6 +116,32 @@ class DensePoseModelTests(unittest.TestCase):
             with patch.dict(os.environ, {'HRVITON_DENSEPOSE': 'pseudo'}):
                 self.assertIsNone(settings.densepose_model())
                 self.assertEqual(settings.model_version(), pseudo)
+
+
+class KeepOriginalTests(unittest.TestCase):
+    def test_only_the_old_and_new_garment_come_from_the_generator(self):
+        parse, _ = front_person()
+        ImageDraw.Draw(parse).rectangle((290, 601, 480, 1000), fill=9)    # trousers
+        ImageDraw.Draw(parse).rectangle((360, 250, 408, 450), fill=0)     # deep neckline, longer than 15 % of the height
+        photo = Image.new('RGB', (768, 1024), (200, 30, 30))
+        generated = Image.new('RGB', (384, 512), (30, 30, 200))
+        new_cloth = np.zeros((512, 384), bool)
+        new_cloth[300:400, 100:300] = True                                # the new top runs lower than the old one
+        new_cloth[200:300, 20:30] = True                                  # a sleeve strip warped off the body
+        result = np.asarray(keep_original(photo, parse, generated, new_cloth))
+        for x, y in ((300, 400), (384, 700), (384, 225), (384, 440)):     # old top, new top below it, neck, neckline
+            self.assertEqual(tuple(result[y, x]), (30, 30, 200))
+        for x, y in ((384, 120), (240, 560), (40, 40), (384, 950), (50, 500)):  # face, hand, background, legs, strip
+            self.assertEqual(tuple(result[y, x]), (200, 30, 30))
+        edge = result[803, 384]                                           # seam at the bottom of the new top is blended
+        self.assertTrue(30 < edge[0] < 200 and 30 < edge[2] < 200)
+
+    def test_turning_it_off_changes_the_model_version(self):
+        settings = HrVitonSettings.from_env()
+        with patch.dict(os.environ, {'HRVITON_KEEP_PHOTO': '1'}):
+            kept = settings.model_version()
+        with patch.dict(os.environ, {'HRVITON_KEEP_PHOTO': '0'}):
+            self.assertNotEqual(settings.model_version(), kept)
 
 
 class HrVitonAdapterTests(unittest.TestCase):
