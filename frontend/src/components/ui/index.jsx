@@ -1,7 +1,7 @@
 import React, {useEffect,useRef} from 'react';
-import {X, ArrowUpRight, Shirt, Plus, Sparkles, ShoppingBag, SlidersHorizontal} from 'lucide-react';
-import {categoryNames,money,occasionNames} from '../../../../shared/contracts/index.mjs';
-import {tryUrl} from '../../app/api.js';
+import {X, ArrowUpRight, Flame, Heart, Shirt, Plus, Sparkles, ShoppingBag, SlidersHorizontal, Trash2} from 'lucide-react';
+import {categoryNames,formatSold,money,occasionNames,productSold,productTotalStock} from '../../../../shared/contracts/index.mjs';
+import {trySetUrl,tryUrl} from '../../app/api.js';
 
 export function Link({ to, navigate, onClick, children, ...props }) {
   return <a href={to} {...props} onClick={e=>{onClick?.(e); if (!e.defaultPrevented && e.button===0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {e.preventDefault();navigate(to);}}}>{children}</a>;
@@ -28,20 +28,65 @@ export function Dialog({title,eyebrow,close,children,drawer=false}) {
 export function Empty({icon:Icon=ShoppingBag,title,children}) {
   return <div className="empty"><span className="empty-icon"><Icon size={25}/></span><h3>{title}</h3>{children}</div>;
 }
-export function ProductCard({record,navigate,onCart,onDetail,index}) {
+export function ProductCard({record,navigate,onCart,onDetail,index,isFavorite=false,onToggleFavorite,rank,showSold=false}) {
   const {product:p,match,reasons}=record;
   const [imgDead,setImgDead]=React.useState(false);
   if (imgDead) return null;
-  return <article className="product">
+  const sold=productSold(p);
+  const soldOut=productTotalStock(p)<=0;
+  return <article className={`product${rank?' product-bestseller':''}${soldOut?' is-sold-out':''}`}>
     <div className="product-media">
-      <button className="photo-hit" onClick={()=>onDetail(p)} aria-label={`Xem chi tiết ${p.name}`}><img src={p.image} alt={p.name} loading={index<4?'eager':'lazy'} width="420" height="560" onError={()=>setImgDead(true)}/></button>
-      {p.badge&&<span className="product-tag">{p.badge}</span>}
-      {match&&<span className="match-tag" title={reasons.join(' · ')}><Sparkles size={12}/> Phù hợp {match}</span>}
-      <button className="round-detail" title="Chi tiết sản phẩm" aria-label={`Chi tiết ${p.name}`} onClick={()=>onDetail(p)}><ArrowUpRight size={16}/></button>
+      <button className="photo-hit" onClick={()=>onDetail(p)} aria-label={`Xem chi tiết ${p.name}`}><img src={p.image} alt={p.name} loading={index<5?'eager':'lazy'} width="420" height="560" onError={()=>setImgDead(true)}/></button>
+      {soldOut?<span className="sold-out-tag">Hết hàng</span>:rank?<span className={`rank-tag${rank===1?' is-top':''}`}>#{rank} Bán chạy</span>:p.badge&&<span className="product-tag">{p.badge}</span>}
+      {match&&!rank&&!soldOut&&<span className="match-tag" title={reasons.join(' · ')}><Sparkles size={12}/> Phù hợp {match}</span>}
+      {onToggleFavorite&&<button type="button" className={`fav-btn${isFavorite?' is-fav':''}`} aria-pressed={isFavorite} aria-label={isFavorite?`Bỏ yêu thích ${p.name}`:`Lưu ${p.name} vào yêu thích`} title={isFavorite?'Bỏ yêu thích':'Thêm vào yêu thích'} onClick={()=>onToggleFavorite(p)}><Heart size={15} fill={isFavorite?'currentColor':'none'}/></button>}
+      {!onToggleFavorite&&<button className="round-detail" title="Chi tiết sản phẩm" aria-label={`Chi tiết ${p.name}`} onClick={()=>onDetail(p)}><ArrowUpRight size={15}/></button>}
     </div>
-    <div className="product-data"><p className="product-meta">{categoryNames[p.category]} <span>·</span> {p.color}</p><button className="product-name" onClick={()=>onDetail(p)}>{p.name}</button><strong>{money(p.price)}</strong></div>
-    <div className="product-actions"><Link className="btn btn-outline" to={tryUrl(p.id)} navigate={navigate}><Shirt size={16}/> Thử đồ</Link><IconButton label={`Thêm ${p.name} vào giỏ`} onClick={()=>onCart(p)}><Plus size={20}/></IconButton></div>
+    <div className="product-data">
+      <div className="product-row">
+        <button className="product-name" onClick={()=>onDetail(p)} title={p.name}>{p.name}</button>
+      </div>
+      <p className="product-meta">
+        {match&&!rank&&!soldOut&&<span className="star-seller" aria-hidden="true"><Sparkles size={13}/></span>}
+        <span>{categoryNames[p.category]} · {p.color}</span>
+      </p>
+      <div className="product-foot-row">
+        <strong className="product-price">{money(p.price)}</strong>
+        {(showSold||rank)&&<span className="sold-count" title={`Đã bán ${sold} sản phẩm`}><Flame size={12}/> Đã bán {formatSold(sold)}</span>}
+      </div>
+    </div>
+    <div className="product-actions">
+      <Link className="btn btn-outline" to={tryUrl(p.id)} navigate={navigate}><Shirt size={15}/> Thử đồ</Link>
+      <IconButton label={soldOut?`${p.name} đã hết hàng`:`Thêm ${p.name} vào giỏ`} disabled={soldOut} onClick={()=>onCart(p)}><Plus size={18}/></IconButton>
+    </div>
   </article>;
+}
+export function FavoritesDrawer({items,close,navigate,onCart,onDetail,onRemove}) {
+  return <Dialog title="Danh sách yêu thích" eyebrow={`SAVED · ${items.length} SẢN PHẨM`} close={close} drawer>
+    {!items.length?<Empty icon={Heart} title="Chưa có sản phẩm yêu thích">
+      <p>Nhấn biểu tượng trái tim trên sản phẩm bạn thích để lưu lại, so sánh và thử đồ bất cứ lúc nào.</p>
+      <button className="btn btn-primary" onClick={close}>Khám phá cửa hàng</button>
+    </Empty>:<>
+      <div className="fav-list">
+        {items.map(p=><article className="fav-line" key={p.id}>
+          <button className="fav-thumb" onClick={()=>{close();onDetail(p);}} aria-label={`Xem chi tiết ${p.name}`}><img src={p.image} alt={p.name}/></button>
+          <div className="fav-info">
+            <button className="fav-name" onClick={()=>{close();onDetail(p);}}>{p.name}</button>
+            <small>{categoryNames[p.category]} · {p.color} · Đã bán {formatSold(productSold(p))}</small>
+            <strong>{money(p.price)}</strong>
+            <div className="fav-actions">
+              <Link className="btn btn-outline btn-sm" to={tryUrl(p.id)} navigate={navigate} onClick={close}><Shirt size={14}/> Thử đồ</Link>
+              <button type="button" className="btn btn-primary btn-sm" onClick={()=>{close();onCart(p);}}><ShoppingBag size={14}/> Thêm giỏ</button>
+            </div>
+          </div>
+          <IconButton label={`Bỏ ${p.name} khỏi yêu thích`} className="fav-remove" onClick={()=>onRemove(p)}><Trash2 size={15}/></IconButton>
+        </article>)}
+      </div>
+      {items.length>=2&&<div className="fav-drawer-foot">
+        <Link className="btn btn-primary wide" to={trySetUrl(items.slice(0,4).map(p=>p.id))} navigate={navigate} onClick={close}><Sparkles size={15}/> Phối thử các món đã lưu</Link>
+      </div>}
+    </>}
+  </Dialog>;
 }
 export function FilterBar({filters,change}) {
   return <div className="filters">

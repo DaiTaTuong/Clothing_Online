@@ -34,8 +34,29 @@ const chart = (category, form) => Object.fromEntries(Object.keys(sizeGuide).map(
     hip: 88 + 5*i + ease,
   }];
 }));
+const genderById = {
+  'tailored-trouser': 'female',
+  'olive-dress': 'female',
+  'navy-blazer': 'female',
+  'rose-knit': 'unisex',
+  'black-top': 'male',
+  'sage-tee': 'female',
+  'black-trouser': 'female',
+  'blue-jeans': 'female',
+  'cream-skirt': 'male',
+  'wine-skirt': 'female',
+  'ivory-pants': 'male',
+  'navy-skirt': 'male',
+  'brick-dress': 'female',
+  'cloud-dress': 'female',
+  'plum-dress': 'male',
+  'navy-dress': 'unisex',
+  'sage-dress': 'female',
+};
 export const products = rows.map(([id,name,category,cut,color,hex,price,occasions,tones,form,badge,description], i) => ({
   id, name, category, cut, color, hex, price, occasions: occasions.split(' '), tones: tones.split(' '), form, badge, description,
+  gender: genderById[id] || (category === 'dresses' ? 'female' : 'unisex'),
+  sold: 0,
   image: `/images/products/${id}.webp`, garmentImage: `/images/garments/${id}.png`, imageVersion: '5',
   createdAt: new Date(Date.UTC(2026, 8, 1 + (i < 4 ? 28 - i : i))).toISOString(),
   stock: { XS: 5, S: 8, M: 9, L: 6, XL: i % 7 === 0 ? 0 : 4, '2XL': 4, '3XL': 3 }, sizeChart: chart(category, form),

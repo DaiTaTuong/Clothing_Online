@@ -14,7 +14,7 @@ export const day = 86400000;
 export const uuid = randomUUID;
 export const digest = v => createHash('sha256').update(v).digest('hex');
 export const fail = (status, code, message) => Object.assign(new Error(message), { status, code });
-export const cleanState = () => ({ profile: null, profileVersion: 0, faceId: null, cart: [], messages: [], conversationId: uuid() });
+export const cleanState = () => ({ profile: null, profileVersion: 0, faceId: null, cart: [], addresses: [], messages: [], conversationId: uuid() });
 
 export async function hashPassword(password, salt = randomBytes(16).toString('hex')) {
   return salt + ':' + (await scrypt(password, salt, 64)).toString('hex');
@@ -259,6 +259,21 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     const row = await get('SELECT quantity FROM inventory WHERE product_id=? AND size=?', productId, size);
     return row ? Number(row.quantity) : null;
   };
+  const getSoldMap = async () => {
+    const rows = await all("SELECT items FROM orders WHERE status != 'cancelled'");
+    const map = new Map();
+    for (const r of rows) {
+      try {
+        const list = typeof r.items === 'string' ? JSON.parse(r.items) : r.items;
+        if (!Array.isArray(list)) continue;
+        for (const item of list) {
+          if (!item?.productId) continue;
+          map.set(item.productId, (map.get(item.productId) || 0) + (Number(item.quantity) || 0));
+        }
+      } catch {}
+    }
+    return map;
+  };
   const setStock = (productId, size, quantity) =>
     run(
       'INSERT INTO inventory (product_id, size, quantity, updated) VALUES (?,?,?,?) ON CONFLICT(product_id, size) DO UPDATE SET quantity=excluded.quantity, updated=excluded.updated',
@@ -366,10 +381,34 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     const rows = await all('SELECT * FROM orders WHERE owner=? ORDER BY created DESC LIMIT 50', owner);
     return rows.map(mapOrderRow);
   };
+  const listAllOrders = async (limit = 50) => {
+    const rows = await all('SELECT * FROM orders ORDER BY created DESC LIMIT ?', Math.max(1, Math.min(100, Number(limit) || 50)));
+    return rows.map(mapOrderRow);
+  };
   const getOrder = async (owner, orderId) => {
     const row = await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
     return row ? mapOrderRow(row) : null;
   };
+  const updateOrderStatus = (owner, orderId, nextStatus, { isAdmin = false } = {}) =>
+    txn(async () => {
+      const row = isAdmin
+        ? await get('SELECT * FROM orders WHERE id=?', orderId)
+        : await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
+      if (!row) return null;
+      if (row.status === 'cancelled') {
+        throw fail(409, 'ORDER_CANCELLED', 'Đơn hàng đã hủy không thể cập nhật trạng thái.');
+      }
+      if (!isAdmin && nextStatus !== 'delivered') {
+        throw fail(403, 'FORBIDDEN', 'Chỉ quản trị viên mới có thể chuyển trạng thái vận chuyển này.');
+      }
+      if (!isAdmin && !['confirmed', 'shipped'].includes(row.status)) {
+        throw fail(409, 'INVALID_TRANSITION', 'Chỉ có thể xác nhận đã nhận hàng khi đơn đã được xác nhận hoặc đang giao.');
+      }
+      const currentPay = row.payment_status || 'unpaid';
+      const nextPay = nextStatus === 'delivered' ? 'paid' : currentPay;
+      await run('UPDATE orders SET status=?, payment_status=? WHERE id=?', nextStatus, nextPay, orderId);
+      return mapOrderRow({ ...row, status: nextStatus, payment_status: nextPay });
+    });
   const updatePaymentStatus = (owner, orderId, nextStatus, { isAdmin = false } = {}) =>
     txn(async () => {
       const row = isAdmin
@@ -431,12 +470,15 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     getStockMap,
     getProductStock,
     getAvailableStock,
+    getSoldMap,
     setStock,
     adjustStock,
     createOrder,
     listOrders,
+    listAllOrders,
     getOrder,
     updatePaymentStatus,
+    updateOrderStatus,
     cancelOrder,
     close,
   };
