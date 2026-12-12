@@ -408,6 +408,52 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     const limited = await rateClient('/api/chat', 'POST', { message: 'áo đi làm' });
     assert.equal(limited.status, 429);
     assert.equal(limited.data.code, 'RATE_LIMIT');
+
+    // Gemini narration enriches payload (color/description/comboPricing) & strips Markdown
+    let capturedBody = null;
+    let capturedHeaderKey = null;
+    process.env.GEMINI_API_KEY = 'test-key';
+    globalThis.fetch = async (url, init) => {
+      if (String(url).includes('generativelanguage.googleapis.com')) {
+        capturedHeaderKey = init.headers['X-goog-api-key'];
+        capturedBody = JSON.parse(init.body);
+        return new Response(JSON.stringify({
+          candidates: [{
+            finishReason: 'STOP',
+            content: { parts: [{ text: '**Áo dệt kim Rosé** màu hồng đất kết hợp quần jeans là set đi làm thanh lịch.' }] },
+          }],
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return origFetch(url, init);
+    };
+    try {
+      const geminiRes = await client('/api/chat', 'POST', { message: 'Phối set đi làm dưới 1,2 triệu' });
+      assert.equal(geminiRes.status, 200);
+      assert.equal(capturedHeaderKey, 'test-key');
+      assert.ok(capturedBody.generationConfig.maxOutputTokens >= 500);
+      const sentPayload = JSON.parse(capturedBody.contents[0].parts[0].text);
+      assert.ok(sentPayload.products[0].color);
+      assert.ok(sentPayload.products[0].description);
+      assert.equal(sentPayload.comboPricing.comboApplied, true);
+      assert.equal(geminiRes.data.messages.at(-1).text, 'Áo dệt kim Rosé màu hồng đất kết hợp quần jeans là set đi làm thanh lịch.');
+
+      // Truncated MAX_TOKENS output falls back to rules.mjs
+      globalThis.fetch = async (url, init) => {
+        if (String(url).includes('generativelanguage.googleapis.com')) {
+          return new Response(JSON.stringify({
+            candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ text: 'Câu bị cắt...' }] } }],
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return origFetch(url, init);
+      };
+      const truncRes = await client('/api/chat', 'POST', { message: 'Phối set đi làm dưới 1,2 triệu' });
+      assert.equal(truncRes.status, 200);
+      assert.ok(truncRes.data.messages.at(-1).text.includes('ưu đãi combo 5%'));
+    } finally {
+      globalThis.fetch = origFetch;
+      if (prevGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevGeminiKey;
+    }
   });
 
   await t.test('Dịch vụ 04 & 05 (Thành & Trí): Trạng thái VITON-HD và kiểm tra đầu vào khi không có dịch vụ AI', async () => {
