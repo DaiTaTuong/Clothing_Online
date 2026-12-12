@@ -1,5 +1,6 @@
 """Contract and image-preparation tests. No pretrained weights, GPU or training."""
 import importlib.util
+import os
 import sys
 import tempfile
 import unittest
@@ -13,6 +14,9 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+# These API tests pin the legacy one-top contract (VITON-HD, gen 1). CatVTON is the default engine;
+# its contract is covered by test_catvton_contract_limits_items_and_slots and EngineLifecycleTests.
+os.environ.setdefault('VTON_ENGINE', 'viton-hd')
 import app as vision
 from viton.config import Settings
 from viton.errors import InputError, ModelUnavailable
@@ -237,6 +241,179 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(response.json()['validationVerified'])
         self.assertTrue(prepare.call_args.kwargs['keep_background'])
         self.assertEqual(decode_image(response.json()['image']).getpixel((0, 0)), (0, 0, 255))
+
+
+def raw_uri(data, mime='png'):
+    import base64
+    return f'data:image/{mime};base64,' + base64.b64encode(data).decode('ascii')
+
+
+def image_bytes(image, fmt):
+    import io
+    stream = io.BytesIO()
+    image.save(stream, format=fmt)
+    return stream.getvalue()
+
+
+class EngineLifecycleTests(unittest.TestCase):
+    def load_app(self, engine):
+        environment = {key: value for key, value in os.environ.items() if key != 'VTON_ENGINE'}
+        if engine is not None:
+            environment['VTON_ENGINE'] = engine
+        spec = importlib.util.spec_from_file_location(f'app_lifecycle_{engine}', Path(__file__).with_name('app.py'))
+        module = importlib.util.module_from_spec(spec)
+        with patch.dict(os.environ, environment, clear=True):
+            spec.loader.exec_module(module)
+        return module
+
+    def test_catvton_is_the_default_and_older_engines_stay_selectable(self):
+        for engine, expected in ((None, 'catvton'), ('unknown', 'catvton'), (' CatVTON ', 'catvton'),
+                                 ('hr-viton', 'hr-viton'), ('viton-hd', 'viton-hd')):
+            with self.subTest(engine=engine):
+                self.assertEqual(self.load_app(engine).runtime.engine_name, expected)
+
+
+class InputSecurityTests(unittest.IsolatedAsyncioTestCase):
+    """Hostile or unusable uploads end in a clear 4xx before any model runs; failures never take the service down."""
+
+    async def asyncSetUp(self):
+        self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=vision.app), base_url='http://test')
+        self.person = encode_image(Image.new('RGB', (240, 320), 'red'))
+        rgba = Image.new('RGBA', (100, 100), (0, 0, 0, 0)); rgba.paste((100, 150, 200, 255), (20, 20, 80, 80))
+        self.garment = {'id': 'rose-knit', 'garment_image': encode_image(rgba)}
+
+    async def asyncTearDown(self):
+        await self.client.aclose()
+
+    async def prepare(self, image, **patched):
+        with patch.object(vision.runtime, 'prepare', **patched) as prepare:
+            response = await self.client.post('/api/ai/validate-and-matting', json={'image': image})
+        return response, prepare
+
+    async def try_on(self, person, garments):
+        with patch.object(vision.runtime, 'render', side_effect=AssertionError('model must not run')) as render:
+            response = await self.client.post('/api/ai/try-on', json={'person_image': person, 'garments': garments})
+        self.assertFalse(render.called)
+        return response
+
+    async def test_spoofed_mime_and_non_image_bytes_are_rejected_before_the_model(self):
+        gif = image_bytes(Image.new('RGB', (240, 320), 'red'), 'GIF')
+        payloads = {
+            'gif labelled png': raw_uri(gif, 'png'),
+            'php script labelled jpeg': raw_uri(b'<?php system($_GET["c"]); ?>', 'jpeg'),
+            'html labelled webp': raw_uri(b'<html><script>alert(1)</script></html>', 'webp'),
+            'svg': raw_uri(b'<svg xmlns="http://www.w3.org/2000/svg"/>', 'svg+xml'),
+            'truncated png': raw_uri(image_bytes(Image.new('RGB', (240, 320)), 'PNG')[:60]),
+            'not base64': 'data:image/png;base64,***',
+            'remote url': 'https://example.com/person.png',
+            'local path': 'C:/Windows/win.ini',
+        }
+        for name, image in payloads.items():
+            with self.subTest(name):
+                response, prepare = await self.prepare(image, side_effect=AssertionError('model must not run'))
+                self.assertEqual(response.status_code, 422)
+                self.assertFalse(prepare.called)
+                self.assertNotIn('image', response.json())
+                self.assertEqual(response.status_code, (await self.try_on(image, [self.garment])).status_code)
+        self.assertEqual((await self.try_on(self.person, [{**self.garment, 'garment_image': payloads['gif labelled png']}])).status_code, 422)
+
+    async def test_the_real_format_decides_not_the_declared_mime(self):
+        # A JPEG sent as image/png is still a supported image; the bytes, not the label, are checked.
+        jpeg = raw_uri(image_bytes(Image.new('RGB', (240, 320), 'blue'), 'JPEG'), 'png')
+        self.assertEqual(decode_image(jpeg).size, (240, 320))
+
+    async def test_oversized_uploads_and_pixel_bombs_are_rejected(self):
+        bomb = image_bytes(Image.new('1', (6000, 5000)), 'PNG')  # 30 MP, yet only a few KB on the wire
+        self.assertLess(len(bomb), 200_000)
+        too_long = 'data:image/png;base64,' + 'A' * 14_000_000
+        for name, image in (('pixel bomb', raw_uri(bomb)), ('payload over 10 MB', too_long)):
+            with self.subTest(name):
+                response, prepare = await self.prepare(image, side_effect=AssertionError('model must not run'))
+                self.assertEqual(response.status_code, 422)
+                self.assertFalse(prepare.called)
+        self.assertIn('25 triệu', (await self.prepare(raw_uri(bomb)))[0].json()['detail'])
+        with self.assertRaises(InputError): normalize_person(Image.new('RGB', (199, 400)))
+        with self.assertRaises(InputError): normalize_person(Image.new('RGB', (1900, 1000)))
+
+    async def test_request_shape_is_strict(self):
+        cases = {
+            'unknown field': {'image': self.person, 'callback_url': 'http://attacker.test'},
+            'missing image': {},
+            'wrong type': {'image': 123},
+            'bad framing': {'image': self.person, 'preferred_framing': 'portrait_close'},
+        }
+        for name, body in cases.items():
+            with self.subTest(name):
+                with patch.object(vision.runtime, 'prepare', side_effect=AssertionError('model must not run')):
+                    self.assertEqual((await self.client.post('/api/ai/validate-and-matting', json=body)).status_code, 422)
+        too_many = [{**self.garment, 'id': f'item-{index}'} for index in range(5)]
+        for garments in (too_many, [{**self.garment, 'id': ''}], [{**self.garment, 'id': 'x' * 101}]):
+            self.assertEqual((await self.try_on(self.person, garments)).status_code, 422)
+        response = await self.client.post('/api/ai/try-on', content=b'{not json', headers={'Content-Type': 'application/json'})
+        self.assertEqual(response.status_code, 422)
+
+    async def test_several_people_or_no_visible_face_get_a_reason_and_no_image(self):
+        person = {'pose_keypoints_2d': points().ravel().tolist()}
+        no_face = points(); no_face[[0, 15, 16]] = 0
+        close_up = points(); close_up[[9, 12]] = 0
+        cases = {
+            'two people': ([person, person], 'đúng một người'),
+            'nobody': ([], 'đúng một người'),
+            'face hidden': ([{'pose_keypoints_2d': no_face.ravel().tolist()}], 'khuôn mặt'),
+            'close-up without hips': ([{'pose_keypoints_2d': close_up.ravel().tolist()}], 'hai bên hông'),
+        }
+        for name, (people, reason) in cases.items():
+            with self.subTest(name):
+                response, _ = await self.prepare(self.person, side_effect=lambda *args, people=people, **kwargs: check_pose(people, 768, 1024))
+                self.assertEqual(response.status_code, 422)
+                self.assertIn(reason, response.json()['detail'])
+                self.assertNotIn('image', response.json())
+
+    async def test_catvton_contract_limits_items_and_slots(self):
+        from unittest.mock import Mock
+        output = Image.new('RGB', (768, 1024), '#204060')
+        prepared = PreparedPerson(Image.new('RGB', (768, 1024), 'white'), Image.new('L', (768, 1024)), Image.new('RGB', (768, 1024)), points(), 'full_body')
+        catvton = SimpleNamespace(engine_name='catvton', label='CatVTON', render_items=Mock(return_value=(output, 'full_body')),
+                                  prepare=Mock(return_value=prepared),
+                                  settings=SimpleNamespace(model_version=lambda: 'catvton-test', preprocessing_version='seg-test'))
+        item = lambda **fields: {**self.garment, **fields}
+        with patch.object(vision, 'runtime', catvton):
+            response = await self.client.post('/api/ai/validate-and-matting', json={'image': self.person})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()['engine'], 'segformer-b2-clothes')
+            self.assertEqual((response.json()['maxGarments'], response.json()['supportedSlots']), (3, ['top', 'outer', 'bottom', 'dress']))
+            for garments in ([item(id=f'item-{index}') for index in range(4)], [item(slot='hat')]):
+                response = await self.client.post('/api/ai/try-on', json={'person_image': self.person, 'garments': garments})
+                self.assertEqual(response.status_code, 422)
+            self.assertFalse(catvton.render_items.called)
+            garments = [item(id='tee', slot=''), item(id='skirt', slot='', category='bottoms'),
+                        item(id='blazer', slot='', cut='blazer')]
+            response = await self.client.post('/api/ai/try-on', json={'person_image': self.person, 'garments': garments})
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual((response.json()['engine'], response.json()['modelVersion']), ('catvton', 'catvton-test'))
+            self.assertEqual([entry['slot'] for entry in catvton.render_items.call_args.args[1]], ['top', 'bottom', 'outer'])
+            dress = [item(id='dress', slot='', category='dresses')]
+            await self.client.post('/api/ai/try-on', json={'person_image': self.person, 'garments': dress})
+            self.assertEqual(catvton.render_items.call_args.args[1][0]['slot'], 'dress')
+            catvton.prepare.side_effect = ModelUnavailable('Thiếu trọng số SegFormer.')
+            response = await self.client.post('/api/ai/validate-and-matting', json={'image': self.person})
+            self.assertEqual((response.status_code, response.json()['detail']), (503, 'Thiếu trọng số SegFormer.'))
+
+    async def test_unexpected_failures_return_503_without_internals_and_the_service_keeps_serving(self):
+        secret = RuntimeError(r'CUDA out of memory at C:\Users\someone\models\gen.pth')
+        with self.assertLogs('app', 'ERROR'):
+            response, _ = await self.prepare(self.person, side_effect=secret)
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn('gen.pth', response.text)
+        self.assertNotIn('Traceback', response.text)
+        with patch.object(vision.runtime, 'render', side_effect=MemoryError()), self.assertLogs('app', 'ERROR'):
+            response = await self.client.post('/api/ai/try-on', json={'person_image': self.person, 'garments': [self.garment]})
+        self.assertEqual(response.status_code, 503)
+        self.assertNotIn('image', response.json())
+        self.assertEqual((await self.client.get('/health')).status_code, 200)
+        prepared = PreparedPerson(Image.new('RGB', (768, 1024), 'white'), Image.new('L', (768, 1024)), Image.new('RGB', (768, 1024)), points(), 'half_body')
+        response, _ = await self.prepare(self.person, return_value=prepared)
+        self.assertEqual(response.status_code, 200)
 
 
 if __name__ == '__main__':

@@ -18,7 +18,7 @@ export async function waitForTryOn(initial, signal, onUpdate) {
     await pause(signal);
     job = await api('/jobs/' + encodeURIComponent(job.jobId), 'GET', undefined, signal);
   }
-  if (job.status !== 'completed' || !job.imageUrl) throw new Error(job.error || 'VITON-HD chưa tạo được ảnh. Vui lòng thử lại.');
+  if (job.status !== 'completed' || !job.imageUrl) throw new Error(job.error || 'Model thử đồ chưa tạo được ảnh. Vui lòng thử lại.');
   onUpdate(job);
   return job;
 }
