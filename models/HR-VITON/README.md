@@ -1,5 +1,7 @@
 # HR-VITON trong FORME
 
+> **Vòng đời model:** HR-VITON là **thế hệ 2, trạng thái legacy**. Engine hiện hành của FORME là CatVTON (thế hệ 3, `VTON_ENGINE=catvton`, mặc định). HR-VITON được giữ lại làm engine dự phòng (chạy được trên CPU) và để so sánh; bật bằng `VTON_ENGINE=hr-viton`. Xem `docs/tuan-15/Lifecycle_Plan.md` §3.
+
 Mã mạng lấy từ [sangyun884/HR-VITON](https://github.com/sangyun884/HR-VITON) (commit `2715bdd`), bài báo *High-Resolution Virtual Try-On with Misalignment and Occlusion-Handled Conditions* (Lee và cộng sự, ECCV 2022). Bản quyền gốc: **CC BY-NC 4.0**, chỉ dùng phi thương mại; dự án môn học FORME dùng đúng điều kiện này.
 
 ```

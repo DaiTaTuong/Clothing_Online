@@ -52,7 +52,8 @@ Mở trình duyệt tại:
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# Chạy AI Microservice (đọc VTON_ENGINE=catvton, viton-hd hoặc hr-viton từ .env)
+# Chạy AI Microservice. Mặc định VTON_ENGINE=catvton (thế hệ 3, hiện hành);
+# hr-viton (thế hệ 2) và viton-hd (thế hệ 1) là bản cũ, chọn lại được để rollback/so sánh.
 .venv\Scripts\python.exe ai-service/app.py
 ```
 Kiểm tra trạng thái AI service tại `http://127.0.0.1:5001/health`. Trọng số model nằm trong `.runtime/vton-models/` (CatVTON) hoặc `models/VITON-HD/checkpoints/` (VITON-HD), `models/HR-VITON/checkpoints/` (HR-VITON) và không lưu trên Git.
@@ -71,7 +72,7 @@ npm.cmd test
 # Kiểm tra build production frontend
 npm.cmd run build
 
-# Chạy unit tests cho AI Python Microservice (42 test cases; coverage: xem docs/tuan-15/evidence/tests/AI_Python_Tests_Tri.md)
+# Chạy unit tests cho AI Python Microservice (43 test cases; coverage: xem docs/tuan-15/evidence/tests/AI_Python_Tests_Tri.md)
 $env:VTON_ENGINE='viton-hd'; .venv\Scripts\python.exe -m unittest discover -s ai-service -p "test_*.py" -q
 
 # Unit tests cho pipeline HR-VITON trên Kaggle và train trên máy (scripts/hrviton, 18 test cases)
