@@ -1,9 +1,25 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, KeyRound, LogOut, MailCheck, Minus, Plus, Ruler, Shield, ShoppingBag, Trash2, UserRound} from 'lucide-react';
-import {categoryNames,fitSize,measurements,money,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
+import {ArrowLeft, ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, KeyRound, LogOut, MailCheck, MapPin, Minus, PackageCheck, Pencil, Plus, Ruler, Shield, ShoppingBag, Trash2, Truck, UserRound} from 'lucide-react';
+import {categoryNames,fitSize,genders,measurements,money,productTotalStock,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl} from '../../app/api.js';
 import {Dialog,Empty,IconButton,Link} from '../../components/ui/index.jsx';
 
+const ORDER_STEPS = [
+  { key: 'placed', label: 'Đã đặt' },
+  { key: 'confirmed', label: 'Đã xác nhận' },
+  { key: 'shipped', label: 'Đang giao' },
+  { key: 'delivered', label: 'Đã giao' },
+];
+const orderStepIndex = status => ({ pending_payment: 0, confirmed: 1, shipped: 2, delivered: 3 }[status] ?? 0);
+function OrderStepper({ status }) {
+  const idx = orderStepIndex(status);
+  return <ol className="order-stepper" aria-label="Tiến trình đơn hàng">
+    {ORDER_STEPS.map((st, i) => <li key={st.key} className={`order-step${i < idx ? ' is-done' : i === idx ? ' is-current' : ''}`}>
+      <span className="order-dot">{i <= idx ? <Check size={11}/> : i + 1}</span>
+      <span>{st.label}</span>
+    </li>)}
+  </ol>;
+}
 const ORDER_STATUS_TEXT = {
   pending_payment: 'Chờ thanh toán',
   confirmed: 'Đã xác nhận',
@@ -43,18 +59,25 @@ const cancelBtnStyle = cancelled => ({
 export function TonePicker({value,onChange}) {
   return <div className="tone-field"><span>Tông da <small>{tones[value].name}</small></span><div className="swatches">{tones.map((t,i)=><button key={t.name} type="button" style={{'--tone':t.color}} aria-label={t.name} title={t.name} aria-pressed={i===value} onClick={()=>onChange(i)}>{i===value&&<Check size={15}/>}</button>)}</div></div>;
 }
-export function Measurements({profile,change,sliders=false}) {
-  return <div className={sliders?'measurements sliders':'measurements numeric'}>{Object.entries(measurements).map(([key,[label,min,max,unit]])=><label key={key}>
+export function Measurements({profile,change,sliders=false,keys=['height','weight']}) {
+  const entries = keys ? Object.entries(measurements).filter(([k]) => keys.includes(k)) : Object.entries(measurements);
+  return <div className={sliders?'measurements sliders':'measurements numeric'}>{entries.map(([key,[label,min,max,unit]])=><label key={key}>
     <span>{label}{sliders&&<output>{profile[key]} {unit}</output>}</span>
     <input aria-label={label} type={sliders?'range':'number'} min={min} max={max} required value={profile[key]} onChange={e=>change(key,e.target.value===''?'':Number(e.target.value))}/>
     {!sliders&&<small>{unit}</small>}
   </label>)}</div>;
 }
 export function ProfileDialog({session,close,navigate,save}) {
-  const [profile,setProfile]=useState(session.profile||sampleProfile),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [profile,setProfile]=useState({...sampleProfile,...(session.profile||{})}),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const change=(key,v)=>setProfile(p=>({...p,[key]:v}));
   return <Dialog title="Hồ sơ vóc dáng" eyebrow="FORME° PROFILE" close={close}><form className="form-stack" onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{await save(profile);close();}catch(ex){setError(ex.message);}finally{setBusy(false);}}}>
-    <Measurements profile={profile} change={change}/>
+    <div className="tone-field">
+      <span>Giới tính ưu tiên <small>{profile.gender?genders[profile.gender]:'Tất cả'}</small></span>
+      <div className="segmented" role="group" aria-label="Giới tính ưu tiên">
+        {Object.entries(genders).map(([key,label])=><button key={key} type="button" style={{flex:1}} className={profile.gender===key?'current':''} aria-pressed={profile.gender===key} onClick={()=>change('gender',profile.gender===key?'':key)}>{label}</button>)}
+      </div>
+    </div>
+    <Measurements profile={profile} change={change} keys={['height','weight']}/>
     <TonePicker value={profile.tone} onChange={v=>change('tone',v)}/>
     <label>Phong cách yêu thích<select value={profile.style} onChange={e=>change('style',e.target.value)}><option value="">Chưa chọn</option>{Object.entries(styles).map(([key,v])=><option key={key} value={key}>{v}</option>)}</select></label>
     <label>Dáng mặt <small>(tùy chọn)</small><select value={profile.faceShape} onChange={e=>change('faceShape',e.target.value)}><option value="">Chưa chọn</option>{Object.entries(faceShapes).map(([key,v])=><option key={key} value={key}>{v}</option>)}</select></label>
@@ -63,28 +86,129 @@ export function ProfileDialog({session,close,navigate,save}) {
     <Link className="text-button center" to={tryUrl()} navigate={navigate} onClick={close}>Mở phòng thử đồ</Link>
   </form></Dialog>;
 }
-export function SizeDialog({product:p,profile,close,navigate,add,showTry=true}) {
+export function SizeDialog({product:initialProduct,profile,close,navigate,add,showTry=true}) {
+  const [p,setProduct]=useState(initialProduct);
   const recommended=fitSize(p,profile), [size,setSize]=useState(recommended||''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  useEffect(()=>{
+    let active=true;
+    api('/products/'+initialProduct.id).then(r=>{
+      if(!active||!r?.product)return;
+      setProduct(r.product);
+      setSize(cur=>{
+        if(cur&&(r.product.stock?.[cur]??0)>0)return cur;
+        const rec=fitSize(r.product,profile);
+        if(rec&&(r.product.stock?.[rec]??0)>0)return rec;
+        return Object.keys(sizeGuide).find(s=>(r.product.stock?.[s]??0)>0)||'';
+      });
+    }).catch(()=>{});
+    return()=>{active=false;};
+  },[initialProduct.id]);
+  const totalStock=productTotalStock(p), soldOut=totalStock<=0, selectedQty=size?(p.stock?.[size]??0):0;
   return <Dialog title={p.name} close={close} eyebrow={categoryNames[p.category]}><div className="size-product"><img src={p.image} alt={p.name}/><div><strong>{money(p.price)}</strong><p>{p.color} · {p.description}</p>{showTry&&<Link className="text-button" to={tryUrl(p.id)} navigate={navigate} onClick={close}>Thử đồ <ChevronRight size={14}/></Link>}</div></div>
-    <div className="size-pick"><strong>Chọn size</strong></div>
-    <div className="size-options">{Object.keys(sizeGuide).map(s=>{const n=p.stock?.[s]??0;return <button key={s} type="button" className={s===size?'current':''} disabled={!n} aria-pressed={s===size} onClick={()=>setSize(s)}>{s}</button>;})}</div>
+    <div className="size-pick">
+      <strong>Chọn size</strong>
+      <small className={`size-stock-status${soldOut?' is-out':''}`}>{soldOut?'Sản phẩm đã hết hàng':size?`Size ${size}: còn ${selectedQty} sản phẩm`:`Tổng còn ${totalStock} sản phẩm`}</small>
+    </div>
+    <div className="size-options">{Object.keys(sizeGuide).map(s=>{const n=p.stock?.[s]??0;return <button key={s} type="button" className={`size-option${s===size?' current':''}${!n?' is-empty':''}`} disabled={!n} aria-pressed={s===size} onClick={()=>setSize(s)}><b>{s}</b><small>{n>0?`Còn ${n}`:'Hết'}</small></button>;})}</div>
     <details className="size-chart"><summary>Bảng size gợi ý</summary><table><thead><tr><th>Size</th><th>Chiều cao</th><th>Cân nặng</th></tr></thead><tbody>{Object.entries(sizeGuide).map(([s,g])=><tr key={s}><th>{s}</th><td>{p.sizeChart?.[s]?.height||g.height}</td><td>{p.sizeChart?.[s]?.weight||g.weight}</td></tr>)}</tbody></table><small>Gợi ý chọn size theo chiều cao và cân nặng; nếu phân vân giữa 2 size, hãy ưu tiên size lớn hơn.</small></details>
     {error&&<p role="alert" className="error">{error}</p>}
-    <button className="btn btn-primary wide" disabled={!size||busy} onClick={async()=>{setBusy(true);setError('');try{await add(p,size);close();}catch(e){setError(e.message);}finally{setBusy(false);}}}><ShoppingBag size={17}/> Thêm vào giỏ</button>
+    <button className="btn btn-primary wide" disabled={soldOut||!size||busy} onClick={async()=>{setBusy(true);setError('');try{await add(p,size);close();}catch(e){setError(e.message);}finally{setBusy(false);}}}><ShoppingBag size={17}/> {soldOut?'Hết hàng':'Thêm vào giỏ'}</button>
   </Dialog>;
 }
-export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId,navigate}) {
+export function AddressBookDialog({addresses=[],defaultName='',close,onSave}) {
+  const [editing,setEditing]=useState(null); // null | { id?, fullName, phone, address, label, isDefault }
+  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  const startNew=()=>setEditing({id:'',fullName:defaultName||'',phone:'',address:'',label:'Nhà riêng',isDefault:!addresses.length});
+  async function persist(nextList) {
+    setBusy(true);setError('');
+    try { await onSave(nextList); setEditing(null); }
+    catch(ex){ setError(ex.message); }
+    finally{ setBusy(false); }
+  }
+  async function saveForm(e) {
+    e.preventDefault();
+    const item={
+      id: editing.id || `addr_${Date.now()}`,
+      fullName: editing.fullName.trim(),
+      phone: editing.phone.trim(),
+      address: editing.address.trim(),
+      label: editing.label || 'Nhà riêng',
+      isDefault: Boolean(editing.isDefault || !addresses.length),
+    };
+    const base=addresses.map(a=>item.isDefault?{...a,isDefault:false}:a);
+    const exists=base.some(a=>a.id===item.id);
+    const next=exists?base.map(a=>a.id===item.id?item:a):[item,...base];
+    await persist(next);
+  }
+  return <Dialog title={editing?(editing.id?'Cập nhật địa chỉ':'Thêm địa chỉ mới'):'Sổ địa chỉ nhận hàng'} eyebrow="ĐỊA CHỈ GIAO HÀNG" close={close}>
+    {editing?<form className="form-stack" onSubmit={saveForm}>
+      <label>Họ và tên người nhận<input required minLength={2} maxLength={80} placeholder="Nguyễn Văn A" value={editing.fullName} onChange={e=>setEditing(x=>({...x,fullName:e.target.value}))}/></label>
+      <label>Số điện thoại<input required type="tel" minLength={8} maxLength={20} placeholder="0901234567" value={editing.phone} onChange={e=>setEditing(x=>({...x,phone:e.target.value}))}/></label>
+      <label>Địa chỉ giao hàng<input required minLength={5} maxLength={240} placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành" value={editing.address} onChange={e=>setEditing(x=>({...x,address:e.target.value}))}/></label>
+      <div className="tone-field">
+        <span>Loại địa chỉ</span>
+        <div className="segmented">
+          {['Nhà riêng','Văn phòng'].map(lb=><button key={lb} type="button" style={{flex:1}} className={editing.label===lb?'current':''} onClick={()=>setEditing(x=>({...x,label:lb}))}>{lb}</button>)}
+        </div>
+      </div>
+      <label className="check-label"><input type="checkbox" checked={editing.isDefault} onChange={e=>setEditing(x=>({...x,isDefault:e.target.checked}))}/> Đặt làm địa chỉ mặc định</label>
+      {error&&<p role="alert" className="error">{error}</p>}
+      <div className="addr-form-actions">
+        <button type="button" className="btn btn-outline" disabled={busy} onClick={()=>{setEditing(null);setError('');}}>Hủy</button>
+        <button className="btn btn-primary" disabled={busy}>{busy?'Đang lưu...':'Lưu địa chỉ'}</button>
+      </div>
+    </form>:<>
+      {!addresses.length?<Empty icon={MapPin} title="Chưa có địa chỉ nào">
+        <p>Lưu sẵn số điện thoại và địa chỉ để thanh toán nhanh trong 1 chạm.</p>
+        <button className="btn btn-primary" onClick={startNew}><Plus size={16}/> Thêm địa chỉ mới</button>
+      </Empty>:<div className="form-stack">
+        <div className="addr-list">
+          {addresses.map(a=><article className={`addr-card${a.isDefault?' is-default':''}`} key={a.id}>
+            <div className="addr-card-head">
+              <strong>{a.fullName}</strong>
+              <span className="addr-phone">{a.phone}</span>
+              <span className="addr-tag">{a.label}</span>
+              {a.isDefault&&<span className="addr-tag is-primary">Mặc định</span>}
+            </div>
+            <p className="addr-text">{a.address}</p>
+            <div className="addr-card-actions">
+              <button type="button" className="text-button" disabled={busy} onClick={()=>setEditing({...a})}><Pencil size={13}/> Sửa</button>
+              {!a.isDefault&&<button type="button" className="text-button" disabled={busy} onClick={()=>persist(addresses.map(x=>({...x,isDefault:x.id===a.id})))}>Đặt mặc định</button>}
+              <button type="button" className="text-button addr-del" disabled={busy} onClick={()=>persist(addresses.filter(x=>x.id!==a.id))}>Xóa</button>
+            </div>
+          </article>)}
+        </div>
+        {error&&<p role="alert" className="error">{error}</p>}
+        <button type="button" className="btn btn-outline wide" disabled={busy||addresses.length>=10} onClick={startNew}><Plus size={16}/> Thêm địa chỉ mới</button>
+      </div>}
+    </>}
+  </Dialog>;
+}
+export function Cart({cart,session,close,update,onOrderCreated,onSaveAddresses,notify,tryOnJobId,navigate}) {
+  const savedAddresses=session?.addresses||[];
+  const defaultAddr=savedAddresses.find(a=>a.isDefault)||savedAddresses[0]||null;
   const [busy,setBusy]=useState(''),[error,setError]=useState('');
   const submitting=useRef(false);
   const [step,setStep]=useState('cart'); // 'cart' | 'checkout' | 'done'
   const [order,setOrder]=useState(null);
+  const [selectedAddrId,setSelectedAddrId]=useState(defaultAddr?.id||'');
+  const [showPicker,setShowPicker]=useState(false);
+  const [editingAddr,setEditingAddr]=useState(!defaultAddr);
+  const [saveForLater,setSaveForLater]=useState(true);
   const [shipping,setShipping]=useState({
-    fullName: session?.user?.name || '',
-    phone: '',
-    address: '',
+    fullName: defaultAddr?.fullName || session?.user?.name || '',
+    phone: defaultAddr?.phone || '',
+    address: defaultAddr?.address || '',
+    label: defaultAddr?.label || 'Nhà riêng',
     note: '',
     paymentMethod: 'cod',
   });
+  const pickAddress=a=>{
+    setSelectedAddrId(a.id);
+    setShipping(s=>({...s,fullName:a.fullName,phone:a.phone,address:a.address,label:a.label||'Nhà riêng'}));
+    setEditingAddr(false);
+    setShowPicker(false);
+  };
   const categories = new Set(cart.items.map(i => i.product?.category).filter(Boolean));
   const discount = categories.size >= 2 ? Math.round(cart.total * 0.05) : 0;
   const finalTotal = Math.max(0, cart.total - discount);
@@ -94,6 +218,24 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
     try{await update(item,quantity);}catch(e){setError(e.message);}finally{setBusy('');}
   };
 
+  async function saveCurrentAddress() {
+    if (!onSaveAddresses) return;
+    const fullName=shipping.fullName.trim(), phone=shipping.phone.trim(), address=shipping.address.trim();
+    if (fullName.length<2 || phone.length<8 || address.length<5) return;
+    const item={
+      id: selectedAddrId || `addr_${Date.now()}`,
+      fullName, phone, address,
+      label: shipping.label || 'Nhà riêng',
+      isDefault: true,
+    };
+    const base=savedAddresses.map(a=>({...a,isDefault:false}));
+    const exists=base.some(a=>a.id===item.id);
+    const next=exists?base.map(a=>a.id===item.id?item:a):[item,...base];
+    await onSaveAddresses(next, false);
+    setSelectedAddrId(item.id);
+    setEditingAddr(false);
+  }
+
   async function submitCheckout(e) {
     e.preventDefault();
     if (submitting.current) return;
@@ -101,6 +243,9 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
     setBusy('checkout');
     setError('');
     try {
+      if (saveForLater && editingAddr && onSaveAddresses) {
+        try { await saveCurrentAddress(); } catch {}
+      }
       const res = await api('/orders', 'POST', {
         shippingInfo: {
           fullName: shipping.fullName,
@@ -164,13 +309,44 @@ export function Cart({cart,session,close,update,onOrderCreated,notify,tryOnJobId
           notify?.(`Đã hủy đơn ${order.orderId.slice(0, 8).toUpperCase()} và hoàn tồn kho.`);
         } catch (ex) { setError(ex.message); } finally { setBusy(''); }
       }}>{order.status==='cancelled'?'Đã hủy đơn':busy==='cancel'?'Đang hủy đơn...':'Hủy đơn'}</button>}
-      <button className="btn btn-primary wide" onClick={close}>Tiếp tục mua sắm <ArrowRight size={16}/></button>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'8px'}}>
+        <Link className="btn btn-outline" to="/account" navigate={navigate} onClick={close}>Theo dõi đơn hàng</Link>
+        <button className="btn btn-primary" onClick={close}>Tiếp tục mua sắm <ArrowRight size={16}/></button>
+      </div>
     </div>
     : !cart.items.length ? <Empty title="Giỏ hàng đang trống"><button className="btn btn-primary" onClick={close}>Tiếp tục khám phá</button></Empty>
     : step==='checkout' ? <form className="form-stack" onSubmit={submitCheckout}>
-      <label>Họ và tên người nhận<input required minLength={2} maxLength={80} placeholder="Nguyễn Xuân Tường" value={shipping.fullName} onChange={e=>setShipping(s=>({...s,fullName:e.target.value}))}/></label>
-      <label>Số điện thoại<input required placeholder="0901234567" value={shipping.phone} onChange={e=>setShipping(s=>({...s,phone:e.target.value}))}/></label>
-      <label>Địa chỉ giao hàng<input required minLength={5} maxLength={240} placeholder="Số nhà, đường, quận/huyện, tỉnh/thành" value={shipping.address} onChange={e=>setShipping(s=>({...s,address:e.target.value}))}/></label>
+      <div className="addr-checkout-box">
+        <div className="addr-box-head">
+          <span><MapPin size={15}/> Địa chỉ nhận hàng</span>
+          <div className="addr-box-tools">
+            {savedAddresses.length>0&&<button type="button" className="text-button" onClick={()=>setShowPicker(v=>!v)}>{showPicker?'Đóng danh sách':'Thay đổi'}</button>}
+            {!editingAddr&&<button type="button" className="text-button" onClick={()=>setEditingAddr(true)}>Sửa</button>}
+          </div>
+        </div>
+        {showPicker&&savedAddresses.length>0&&<div className="addr-picker">
+          {savedAddresses.map(a=><button key={a.id} type="button" className={`addr-pick-item${a.id===selectedAddrId?' is-selected':''}`} onClick={()=>pickAddress(a)}>
+            <div>
+              <strong>{a.fullName} · {a.phone}</strong>
+              {a.isDefault&&<span className="addr-tag is-primary">Mặc định</span>}
+            </div>
+            <small>{a.address}</small>
+          </button>)}
+          <button type="button" className="btn btn-outline btn-sm wide" onClick={()=>{setSelectedAddrId('');setShipping(s=>({...s,fullName:session?.user?.name||'',phone:'',address:''}));setEditingAddr(true);setShowPicker(false);}}><Plus size={14}/> Thêm địa chỉ mới</button>
+        </div>}
+        {!editingAddr&&shipping.phone&&shipping.address?<div className="addr-summary">
+          <strong>{shipping.fullName} · {shipping.phone}</strong>
+          <p>{shipping.address}</p>
+        </div>:<div className="form-stack" style={{marginTop:'10px'}}>
+          <label>Họ và tên người nhận<input required minLength={2} maxLength={80} placeholder="Nguyễn Văn A" value={shipping.fullName} onChange={e=>setShipping(s=>({...s,fullName:e.target.value}))}/></label>
+          <label>Số điện thoại<input required type="tel" minLength={8} maxLength={20} placeholder="0901234567" value={shipping.phone} onChange={e=>setShipping(s=>({...s,phone:e.target.value}))}/></label>
+          <label>Địa chỉ giao hàng<input required minLength={5} maxLength={240} placeholder="Số nhà, đường, quận/huyện, tỉnh/thành" value={shipping.address} onChange={e=>setShipping(s=>({...s,address:e.target.value}))}/></label>
+          <div className="addr-inline-foot">
+            <label className="check-label" style={{margin:0}}><input type="checkbox" checked={saveForLater} onChange={e=>setSaveForLater(e.target.checked)}/> Lưu làm địa chỉ mặc định</label>
+            {onSaveAddresses&&<button type="button" className="text-button" disabled={busy==='saveAddr'} onClick={async()=>{setBusy('saveAddr');setError('');try{await saveCurrentAddress();notify?.('Đã lưu địa chỉ mặc định.');}catch(ex){setError(ex.message);}finally{setBusy('');}}}>Lưu ngay</button>}
+          </div>
+        </div>}
+      </div>
       <label>Phương thức thanh toán<select value={shipping.paymentMethod} onChange={e=>setShipping(s=>({...s,paymentMethod:e.target.value}))}>
         <option value="cod">Thanh toán khi nhận hàng (COD)</option>
         <option value="bank_transfer">Chuyển khoản ngân hàng</option>
@@ -234,19 +410,21 @@ function ChangePasswordDialog({close,notify}) {
     </form>
   </Dialog>;
 }
-export function Account({session,products,navigate,onSession,onContinueGuest,editProfile,notify}) {
+export function Account({session,products,navigate,onSession,onContinueGuest,editProfile,notify,onCatalogChange,onSaveAddresses}) {
   const [mode,setMode]=useState('login'),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
-  const [pendingEmail,setPendingEmail]=useState(''),[pwDialog,setPwDialog]=useState(false);
-  const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[overview,setOverview]=useState(null);
-  const [cancellingId,setCancellingId]=useState(''),[payingOrderId,setPayingOrderId]=useState(''),[confirmingPayId,setConfirmingPayId]=useState('');
+  const [pendingEmail,setPendingEmail]=useState(''),[pwDialog,setPwDialog]=useState(false),[addrDialog,setAddrDialog]=useState(false);
+  const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[adminOrders,setAdminOrders]=useState(null),[overview,setOverview]=useState(null);
+  const [cancellingId,setCancellingId]=useState(''),[payingOrderId,setPayingOrderId]=useState(''),[confirmingPayId,setConfirmingPayId]=useState(''),[updatingStatusId,setUpdatingStatusId]=useState('');
   const cognitoOn = Boolean(session?.settings?.cognitoEnabled);
-  useEffect(()=>{let active=true;setHistory(null);setOrders(null);setOverview(null);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items);}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'&&session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}return()=>{active=false;};},[session?.user?.id]);
+  useEffect(()=>{let active=true;setHistory(null);setOrders(null);setAdminOrders(null);setOverview(null);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'){api('/admin/orders').then(r=>{if(active)setAdminOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(()=>{});if(session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}}return()=>{active=false;};},[session?.user?.id]);
   async function cancelOrder(orderId) {
     setCancellingId(orderId);setError('');
     try {
-      const res = await api(`/orders/${orderId}/cancel`, 'PATCH');
-      setOrders(list => list.map(o => o.orderId === orderId ? res.order : o));
+      await api(`/orders/${orderId}/cancel`, 'PATCH');
+      setOrders(list => list.filter(o => o.orderId !== orderId));
+      setAdminOrders(list => list ? list.filter(o => o.orderId !== orderId) : list);
       if (payingOrderId === orderId) setPayingOrderId('');
+      onCatalogChange?.();
       notify?.(`Đã hủy đơn #${orderId.slice(0, 8).toUpperCase()} và hoàn tồn kho.`);
     } catch (e) { setError(e.message); } finally { setCancellingId(''); }
   }
@@ -254,10 +432,21 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
     setConfirmingPayId(orderId);setError('');
     try {
       const res = await api(`/orders/${orderId}/confirm-payment`, 'POST', {});
-      setOrders(list => list.map(o => o.orderId === orderId ? res.order : o));
+      setOrders(list => list ? list.map(o => o.orderId === orderId ? res.order : o) : list);
+      setAdminOrders(list => list ? list.map(o => o.orderId === orderId ? res.order : o) : list);
       setPayingOrderId('');
       notify?.(`Đã xác nhận thanh toán đơn #${orderId.slice(0, 8).toUpperCase()}.`);
     } catch (e) { setError(e.message); } finally { setConfirmingPayId(''); }
+  }
+  async function updateOrderStatus(orderId, nextStatus) {
+    setUpdatingStatusId(orderId);setError('');
+    try {
+      const res = await api(`/orders/${orderId}/status`, 'PATCH', { status: nextStatus });
+      setOrders(list => list ? list.map(o => o.orderId === orderId ? res.order : o) : list);
+      setAdminOrders(list => list ? list.map(o => o.orderId === orderId ? res.order : o) : list);
+      const msg = nextStatus === 'shipped' ? 'Đã chuyển sang Đang giao hàng.' : nextStatus === 'delivered' ? 'Đã hoàn tất giao hàng & thanh toán.' : 'Đã cập nhật trạng thái đơn.';
+      notify?.(`Đơn #${orderId.slice(0, 8).toUpperCase()}: ${msg}`);
+    } catch (e) { setError(e.message); } finally { setUpdatingStatusId(''); }
   }
   function switchMode(next,emailValue='') {setMode(next);setError('');setNotice('');if(emailValue)setPendingEmail(emailValue);}
   async function submit(data,type) {
@@ -343,68 +532,190 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
   if (session.user) return <main className="shell account-page">
     <div className="page-head"><span className="eyebrow"><span/> FORME° ACCOUNT</span><h1>Chào {session.user.name}.</h1><p>{session.user.email}</p></div>
     <div className="account-layout">
-      <div className="account-tools"><button className="account-row" onClick={editProfile}><Ruler size={19}/><span>Hồ sơ vóc dáng</span><ChevronRight size={17}/></button><button className="account-row" onClick={()=>setPwDialog(true)}><KeyRound size={19}/><span>Đổi mật khẩu</span><ChevronRight size={17}/></button><button className="account-row" disabled={busy} onClick={()=>submit(undefined,'logout')}><LogOut size={19}/><span>Đăng xuất</span><ChevronRight size={17}/></button>
+      <div className="account-tools">
+        <button className="account-row" onClick={editProfile}><Ruler size={19}/><span>Hồ sơ vóc dáng</span><ChevronRight size={17}/></button>
+        <button className="account-row" onClick={()=>setAddrDialog(true)}><MapPin size={19}/><span>Địa chỉ nhận hàng ({(session.addresses||[]).length})</span><ChevronRight size={17}/></button>
+        <button className="account-row" onClick={()=>setPwDialog(true)}><KeyRound size={19}/><span>Đổi mật khẩu</span><ChevronRight size={17}/></button>
+        <button className="account-row" disabled={busy} onClick={()=>submit(undefined,'logout')}><LogOut size={19}/><span>Đăng xuất</span><ChevronRight size={17}/></button>
         {overview&&<section className="admin-overview"><h2><Shield size={18}/> Quản trị demo</h2><dl><div><dt>Sản phẩm</dt><dd>{overview.products}</dd></div><div><dt>Tài khoản</dt><dd>{overview.accounts}</dd></div><div><dt>Lượt xử lý còn lưu</dt><dd>{overview.jobs}</dd></div></dl></section>}
       </div><section className="account-history"><h2>Lượt thử đã lưu</h2>{history===null?<p className="muted">Đang tải…</p>:!history.length?<Empty icon={Bookmark} title="Chưa lưu lượt thử nào"><Link className="btn btn-outline" to={tryUrl()} navigate={navigate}>Vào phòng thử đồ</Link></Empty>:<div className="history-grid">{history.map(j=>{const ids=(j.productIds?.length?j.productIds:[j.productId]).filter(Boolean);const title=ids.map(id=>products[id]?.name||id).join(' + ')||'Lượt thử';const link=ids.length>1?`/fitting-room?items=${encodeURIComponent(ids.join(','))}&look=${encodeURIComponent(j.jobId)}`:`${tryUrl(j.productId)}${j.productId?'&':'?'}look=${encodeURIComponent(j.jobId)}`;return <Link key={j.jobId} to={link} navigate={navigate} className="history-item"><img src={j.imageUrl} alt="Ảnh thử trang phục đã lưu"/><strong>{title}</strong><small>{j.mode==='ai'?'AI':'Minh họa 2D'}</small></Link>;})}</div>}
         <h2 style={{marginTop:'28px'}}>Đơn hàng gần đây</h2>
-        {orders===null?<p className="muted">Đang tải…</p>:!orders.length?<p className="muted">Chưa có đơn hàng nào.</p>:<div className="cart-lines">{orders.map(o=><div key={o.orderId}>
-          <article className="cart-line">
-            <div><strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong><small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small><small>{o.shippingInfo.fullName} · {o.paymentMethod.toUpperCase()} · {ORDER_STATUS_TEXT[o.status]||o.status} · {PAYMENT_STATUS_TEXT[o.paymentStatus||'unpaid']||o.paymentStatus}</small><small>Ngày giao dự kiến: {formatDeliveryDate(o.estimatedDelivery)}{o.tryOnJobId?' · Đã thử đồ AI':''}</small></div>
+        {orders===null?<p className="muted">Đang tải…</p>:!orders.length?<p className="muted">Chưa có đơn hàng nào.</p>:<div className="order-cards">{orders.map(o=><article className="order-card" key={o.orderId}>
+          <div className="order-card-top">
+            <div>
+              <div className="order-title-row">
+                <strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong>
+                <span className={`pay-pill${o.paymentStatus==='paid'?' is-paid':''}`}>{PAYMENT_STATUS_TEXT[o.paymentStatus||'unpaid']||o.paymentStatus}</span>
+              </div>
+              <small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small>
+              <small>{o.shippingInfo.fullName} · {o.shippingInfo.phone} · {o.paymentMethod.toUpperCase()}</small>
+              <small>Ngày giao dự kiến: {formatDeliveryDate(o.estimatedDelivery)}{o.tryOnJobId?' · Đã thử đồ AI':''}</small>
+            </div>
             <div className="cart-line-end">
               <strong>{money(o.total)}</strong>
-              {o.discount>0&&<small style={{color:'#1e5631'}}>-{money(o.discount)}</small>}
-              <div style={{display:'flex',gap:'6px',marginTop:'6px',flexWrap:'wrap',justifyContent:'flex-end'}}>
-                {o.status==='pending_payment'&&o.paymentStatus!=='paid'&&['bank_transfer','momo'].includes(o.paymentMethod)&&<button type="button" style={{padding:'6px 10px',borderRadius:'4px',fontWeight:600,fontSize:'0.82rem',border:'1px solid #1e5631',background:'#1e5631',color:'#fff',cursor:'pointer'}} onClick={()=>setPayingOrderId(id=>id===o.orderId?'':o.orderId)}>{payingOrderId===o.orderId?'Ẩn QR':'Thanh toán QR'}</button>}
-                {(o.status==='cancelled'||(['confirmed','pending_payment'].includes(o.status)&&o.paymentStatus!=='paid'))&&<button type="button" style={{...cancelBtnStyle(o.status==='cancelled'),padding:'6px 12px',fontSize:'0.82rem'}} disabled={o.status==='cancelled'||cancellingId===o.orderId} onClick={()=>cancelOrder(o.orderId)}>{o.status==='cancelled'?'Đã hủy đơn':cancellingId===o.orderId?'Đang hủy...':'Hủy đơn'}</button>}
-              </div>
+              {o.discount>0&&<small style={{color:'var(--accent-deep)'}}>-{money(o.discount)}</small>}
             </div>
-          </article>
-          {payingOrderId===o.orderId&&o.status==='pending_payment'&&<div style={{background:'#fffbeb',border:'1px solid #fde68a',borderRadius:'6px',padding:'12px',marginTop:'6px',textAlign:'center'}}>
+          </div>
+          <OrderStepper status={o.status}/>
+          <div className="order-card-actions">
+            {o.status==='pending_payment'&&o.paymentStatus!=='paid'&&['bank_transfer','momo'].includes(o.paymentMethod)&&<button type="button" className="btn btn-primary btn-sm" onClick={()=>setPayingOrderId(id=>id===o.orderId?'':o.orderId)}>{payingOrderId===o.orderId?'Ẩn QR':'Thanh toán QR'}</button>}
+            {(o.status==='confirmed'||o.status==='shipped')&&<button type="button" className="btn btn-primary btn-sm" disabled={updatingStatusId===o.orderId} onClick={()=>updateOrderStatus(o.orderId,'delivered')}><PackageCheck size={14}/> {updatingStatusId===o.orderId?'Đang cập nhật...':'Đã nhận được hàng'}</button>}
+            {['confirmed','pending_payment'].includes(o.status)&&o.paymentStatus!=='paid'&&<button type="button" className="btn btn-outline btn-sm order-cancel-btn" disabled={cancellingId===o.orderId} onClick={()=>cancelOrder(o.orderId)}>{cancellingId===o.orderId?'Đang hủy...':'Hủy đơn'}</button>}
+          </div>
+          {payingOrderId===o.orderId&&o.status==='pending_payment'&&<div style={{background:'#fffbeb',border:'1px solid #fde68a',borderRadius:'8px',padding:'12px',marginTop:'10px',textAlign:'center'}}>
             <strong style={{display:'block',marginBottom:'6px',color:'#92400e'}}>Quét mã QR để hoàn tất thanh toán đơn #{o.orderId.slice(0,8).toUpperCase()}</strong>
-            <img src={buildPaymentQrUrl(o)} alt="Mã QR thanh toán" style={{width:'200px',maxWidth:'100%',borderRadius:'6px'}}/>
+            <img src={buildPaymentQrUrl(o)} alt="Mã QR thanh toán" style={{width:'200px',maxWidth:'100%',borderRadius:'6px',margin:'0 auto'}}/>
             <p className="muted" style={{margin:'6px 0 8px',fontSize:'0.82rem'}}>Nội dung CK: <strong>FORME {o.orderId.slice(0,8).toUpperCase()}</strong></p>
-            <button type="button" style={{padding:'8px 16px',borderRadius:'4px',fontWeight:600,border:'1px solid #1e5631',background:'#1e5631',color:'#fff',cursor:'pointer'}} disabled={confirmingPayId===o.orderId} onClick={()=>confirmOrderPayment(o.orderId)}>{confirmingPayId===o.orderId?'Đang xác nhận...':'Tôi đã chuyển khoản (Xác nhận)'}</button>
+            <button type="button" className="btn btn-primary btn-sm" disabled={confirmingPayId===o.orderId} onClick={()=>confirmOrderPayment(o.orderId)}>{confirmingPayId===o.orderId?'Đang xác nhận...':'Tôi đã chuyển khoản (Xác nhận)'}</button>
           </div>}
-        </div>)}</div>}
+        </article>)}</div>}
+
+        {session.user.role==='admin'&&adminOrders&&<section className="admin-orders-section">
+          <h2 style={{marginTop:'32px',display:'flex',alignItems:'center',gap:'8px'}}><Shield size={19}/> Quản lý vận đơn (Admin)</h2>
+          <p className="muted" style={{margin:'4px 0 12px'}}>Cập nhật trạng thái vận chuyển và thanh toán cho tất cả đơn hàng của khách.</p>
+          {!adminOrders.length?<p className="muted">Chưa có đơn hàng nào cần xử lý.</p>:<div className="order-cards">{adminOrders.map(o=><article className="order-card" key={'adm-'+o.orderId}>
+            <div className="order-card-top">
+              <div>
+                <div className="order-title-row">
+                  <strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong>
+                  <span className={`pay-pill${o.paymentStatus==='paid'?' is-paid':''}`}>{ORDER_STATUS_TEXT[o.status]||o.status} · {PAYMENT_STATUS_TEXT[o.paymentStatus||'unpaid']||o.paymentStatus}</span>
+                </div>
+                <small>{o.shippingInfo.fullName} · {o.shippingInfo.phone} · {o.shippingInfo.address}</small>
+                <small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small>
+              </div>
+              <div className="cart-line-end"><strong>{money(o.total)}</strong><small>{o.paymentMethod.toUpperCase()}</small></div>
+            </div>
+            <div className="order-card-actions">
+              {o.status==='pending_payment'&&<button type="button" className="btn btn-primary btn-sm" disabled={confirmingPayId===o.orderId} onClick={()=>confirmOrderPayment(o.orderId)}><Check size={14}/> Xác nhận đã thanh toán</button>}
+              {o.status==='confirmed'&&<button type="button" className="btn btn-primary btn-sm" disabled={updatingStatusId===o.orderId} onClick={()=>updateOrderStatus(o.orderId,'shipped')}><Truck size={14}/> Giao cho vận chuyển</button>}
+              {o.status==='shipped'&&<button type="button" className="btn btn-primary btn-sm" disabled={updatingStatusId===o.orderId} onClick={()=>updateOrderStatus(o.orderId,'delivered')}><PackageCheck size={14}/> Hoàn tất giao &amp; thanh toán</button>}
+              {o.status==='delivered'&&<span className="pay-pill is-paid"><Check size={12}/> Đã giao &amp; Đã thanh toán</span>}
+            </div>
+          </article>)}</div>}
+        </section>}
       </section>
     </div>{error&&<p className="error" role="alert">{error}</p>}
     {pwDialog&&<ChangePasswordDialog close={()=>setPwDialog(false)} notify={notify}/>}
+    {addrDialog&&<AddressBookDialog addresses={session.addresses||[]} defaultName={session.user.name} close={()=>setAddrDialog(false)} onSave={onSaveAddresses}/>}
   </main>;
-  const headings = { login: 'Chào bạn.', register: 'Tạo tài khoản.', verify: 'Xác thực email.', forgot: 'Quên mật khẩu.', reset: 'Đặt lại mật khẩu.' };
-  return <main className="shell auth-page"><div className="auth-photo"><img src="/images/studio.jpg" alt="Ảnh bộ sưu tập Forme Studio"/><span className="eyebrow">FORME° STUDIO / COLLECTION 01</span></div><section className="auth-content">
-    <div className="eyebrow"><span/> FORME° ACCOUNT</div><h1>{headings[mode]}</h1>
-    {(mode==='login'||mode==='register')&&<div className="segmented auth-tabs">{[['login','Đăng nhập'],['register','Đăng ký']].map(([v,label])=><button key={v} type="button" aria-pressed={mode===v} className={mode===v?'current':''} onClick={()=>switchMode(v)}>{label}</button>)}</div>}
-    {notice&&<p role="status" style={{background:'#f0f7f2',border:'1px solid #c5e1cd',color:'#1e5631',borderRadius:'8px',padding:'10px 12px',fontSize:'0.92rem'}}>{notice}</p>}
-    {(mode==='login'||mode==='register')&&<form className="form-stack" onSubmit={e=>{e.preventDefault();submit(Object.fromEntries(new FormData(e.currentTarget)),mode);}}>
-      {mode==='register'&&<label>Tên của bạn<input name="name" autoComplete="name" required minLength={2} maxLength={60} placeholder="Họ và tên"/></label>}
-      <label>Email<input name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/></label>
-      <label>Mật khẩu<span className="password-wrap"><input name="password" type={visible?'text':'password'} autoComplete={mode==='login'?'current-password':'new-password'} minLength={8} maxLength={128} required placeholder={mode==='register'&&cognitoOn?'Tối thiểu 8 ký tự (hoa, thường, số, ký tự đặc biệt)':'Tối thiểu 8 ký tự'}/><IconButton label={visible?'Ẩn mật khẩu':'Hiện mật khẩu'} onClick={()=>setVisible(v=>!v)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</IconButton></span></label>
-      {error&&<p role="alert" className="error">{error}</p>}
-      <button className="btn btn-primary" disabled={busy}><UserRound size={17}/> {mode==='login'?'Đăng nhập':'Đăng ký'} <ArrowRight size={17}/></button>
-      {mode==='login'&&cognitoOn&&<div style={{display:'flex',justifyContent:'space-between',gap:'12px',flexWrap:'wrap'}}><button type="button" className="text-button" onClick={()=>switchMode('forgot')}>Quên mật khẩu?</button><button type="button" className="text-button" onClick={()=>switchMode('verify')}>Nhập mã xác thực email</button></div>}
-    </form>}
-    {mode==='verify'&&<form className="form-stack" onSubmit={submitVerify}>
-      <label>Email đã đăng ký<input name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/></label>
-      <label>Mã xác thực (6 chữ số)<input name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" required placeholder="123456"/></label>
-      {error&&<p role="alert" className="error">{error}</p>}
-      <button className="btn btn-primary" disabled={busy}><MailCheck size={17}/> Xác thực email <ArrowRight size={17}/></button>
-      <div style={{display:'flex',justifyContent:'space-between',gap:'12px',flexWrap:'wrap'}}><button type="button" className="text-button" disabled={busy} onClick={resendCode}>Gửi lại mã OTP</button><button type="button" className="text-button" onClick={()=>switchMode('login')}>Quay lại đăng nhập</button></div>
-    </form>}
-    {mode==='forgot'&&<form className="form-stack" onSubmit={submitForgot}>
-      <label>Email tài khoản<input name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/></label>
-      {error&&<p role="alert" className="error">{error}</p>}
-      <button className="btn btn-primary" disabled={busy}>Gửi mã đặt lại mật khẩu <ArrowRight size={17}/></button>
-      <button type="button" className="text-button" onClick={()=>switchMode('login')}>Quay lại đăng nhập</button>
-    </form>}
-    {mode==='reset'&&<form className="form-stack" onSubmit={submitReset}>
-      <label>Email tài khoản<input name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/></label>
-      <label>Mã xác thực (6 chữ số)<input name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" required placeholder="123456"/></label>
-      <label>Mật khẩu mới<span className="password-wrap"><input name="newPassword" type={visible?'text':'password'} autoComplete="new-password" minLength={8} maxLength={128} required placeholder="Tối thiểu 8 ký tự (hoa, thường, số, ký tự đặc biệt)"/><IconButton label={visible?'Ẩn mật khẩu':'Hiện mật khẩu'} onClick={()=>setVisible(v=>!v)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</IconButton></span></label>
-      {error&&<p role="alert" className="error">{error}</p>}
-      <button className="btn btn-primary" disabled={busy}>Cập nhật mật khẩu mới <ArrowRight size={17}/></button>
-      <button type="button" className="text-button" onClick={()=>switchMode('login')}>Quay lại đăng nhập</button>
-    </form>}
-    {session.settings.demoAdmin&&<button className="btn btn-outline wide demo-login" disabled={busy} onClick={()=>submit({email:'studio@forme.demo',password:'FormeStudio2026!'},'login')}><Shield size={17}/> Vào bằng tài khoản quản trị demo</button>}
-    <button type="button" className="text-button" onClick={()=>onContinueGuest?onContinueGuest():navigate('/')}>Tiếp tục với tư cách khách <ChevronRight size={15}/></button>
-  </section></main>;
+  const headings = {
+    login: 'Đăng nhập hoặc tạo tài khoản',
+    register: 'Tạo tài khoản mới',
+    verify: 'Xác thực email',
+    forgot: 'Quên mật khẩu',
+    reset: 'Đặt lại mật khẩu',
+  };
+  const goToShop = () => (onContinueGuest ? onContinueGuest() : navigate('/'));
+  return <main className="auth-layout">
+    <section className="brandside" aria-label="Giới thiệu FORME Studio">
+      <img className="brandside__photo" src="/images/studio.jpg" alt="Người mẫu trong bộ sưu tập FORME Studio"/>
+      <div className="brandside__scrim" aria-hidden="true"/>
+
+      <button className="auth-backbtn" type="button" aria-label="Quay lại cửa hàng" onClick={goToShop}>
+        <ArrowLeft size={20}/>
+      </button>
+
+      <div className="brandside__copy">
+        <h2 className="brandside__title">Phong cách vừa vặn theo dáng bạn.</h2>
+        <p className="brandside__body">Hơn cả mua sắm — lưu số đo vóc dáng, thử đồ AI trực tiếp và nhận gợi ý phối đồ cá nhân hóa cùng FORME Studio.</p>
+        <button type="button" className="brandside__link" onClick={goToShop}>
+          Khám phá cửa hàng
+          <span className="arrow" aria-hidden="true"><ArrowRight size={17}/></span>
+        </button>
+      </div>
+    </section>
+
+    <section className="formside">
+      <div className="form-col">
+        <div className="auth-wordmark" aria-label="FORME Studio">
+          <strong>FORME<span>°</span></strong>
+        </div>
+
+        <h1 className="auth-form-title">{headings[mode]}</h1>
+        <hr className="auth-rule"/>
+
+        {(mode==='login'||mode==='register')&&<div className="auth-mode-tabs" role="tablist" aria-label="Chế độ tài khoản">
+          {[['login','Đăng nhập'],['register','Đăng ký']].map(([v,label])=><button key={v} type="button" role="tab" aria-selected={mode===v} aria-pressed={mode===v} className={mode===v?'is-current':''} onClick={()=>switchMode(v)}>{label}</button>)}
+        </div>}
+
+        {notice&&<p role="status" className="auth-notice">{notice}</p>}
+
+        {(mode==='login'||mode==='register')&&<form className="auth-form" onSubmit={e=>{e.preventDefault();submit(Object.fromEntries(new FormData(e.currentTarget)),mode);}}>
+          {mode==='register'&&<div className="auth-field">
+            <label className="auth-label" htmlFor="auth-name">Tên của bạn</label>
+            <input className="auth-input" id="auth-name" name="name" autoComplete="name" required minLength={2} maxLength={60} placeholder="Họ và tên"/>
+          </div>}
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="auth-email">Địa chỉ email</label>
+            <input className="auth-input" id="auth-email" name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/>
+          </div>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="auth-password">Mật khẩu</label>
+            <span className="password-wrap">
+              <input className="auth-input" id="auth-password" name="password" type={visible?'text':'password'} autoComplete={mode==='login'?'current-password':'new-password'} minLength={8} maxLength={128} required placeholder={mode==='register'&&cognitoOn?'Tối thiểu 8 ký tự (hoa, thường, số, ký tự đặc biệt)':'Tối thiểu 8 ký tự'}/>
+              <IconButton label={visible?'Ẩn mật khẩu':'Hiện mật khẩu'} onClick={()=>setVisible(v=>!v)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</IconButton>
+            </span>
+          </div>
+          {error&&<p role="alert" className="error">{error}</p>}
+          <button className="auth-btn auth-btn--primary" type="submit" disabled={busy}>
+            {mode==='login'?'Tiếp tục đăng nhập':'Tạo tài khoản'}
+          </button>
+          {mode==='login'&&cognitoOn&&<div className="auth-sublinks">
+            <button type="button" className="text-button" onClick={()=>switchMode('forgot')}>Quên mật khẩu?</button>
+            <button type="button" className="text-button" onClick={()=>switchMode('verify')}>Nhập mã xác thực email</button>
+          </div>}
+        </form>}
+
+        {mode==='verify'&&<form className="auth-form" onSubmit={submitVerify}>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="verify-email">Email đã đăng ký</label>
+            <input className="auth-input" id="verify-email" name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/>
+          </div>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="verify-code">Mã xác thực (6 chữ số)</label>
+            <input className="auth-input" id="verify-code" name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" required placeholder="123456"/>
+          </div>
+          {error&&<p role="alert" className="error">{error}</p>}
+          <button className="auth-btn auth-btn--primary" type="submit" disabled={busy}><MailCheck size={17}/> Xác thực email</button>
+          <div className="auth-sublinks">
+            <button type="button" className="text-button" disabled={busy} onClick={resendCode}>Gửi lại mã OTP</button>
+            <button type="button" className="text-button" onClick={()=>switchMode('login')}>Quay lại đăng nhập</button>
+          </div>
+        </form>}
+
+        {mode==='forgot'&&<form className="auth-form" onSubmit={submitForgot}>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="forgot-email">Email tài khoản</label>
+            <input className="auth-input" id="forgot-email" name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/>
+          </div>
+          {error&&<p role="alert" className="error">{error}</p>}
+          <button className="auth-btn auth-btn--primary" type="submit" disabled={busy}>Gửi mã đặt lại mật khẩu</button>
+          <div className="auth-sublinks"><button type="button" className="text-button" onClick={()=>switchMode('login')}>Quay lại đăng nhập</button></div>
+        </form>}
+
+        {mode==='reset'&&<form className="auth-form" onSubmit={submitReset}>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="reset-email">Email tài khoản</label>
+            <input className="auth-input" id="reset-email" name="email" type="email" autoComplete="email" required value={pendingEmail} onChange={e=>setPendingEmail(e.target.value)} placeholder="ban@example.com"/>
+          </div>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="reset-code">Mã xác thực (6 chữ số)</label>
+            <input className="auth-input" id="reset-code" name="code" inputMode="numeric" pattern="\d{6}" maxLength={6} autoComplete="one-time-code" required placeholder="123456"/>
+          </div>
+          <div className="auth-field">
+            <label className="auth-label" htmlFor="reset-password">Mật khẩu mới</label>
+            <span className="password-wrap">
+              <input className="auth-input" id="reset-password" name="newPassword" type={visible?'text':'password'} autoComplete="new-password" minLength={8} maxLength={128} required placeholder="Tối thiểu 8 ký tự (hoa, thường, số, ký tự đặc biệt)"/>
+              <IconButton label={visible?'Ẩn mật khẩu':'Hiện mật khẩu'} onClick={()=>setVisible(v=>!v)}>{visible?<EyeOff size={18}/>:<Eye size={18}/>}</IconButton>
+            </span>
+          </div>
+          {error&&<p role="alert" className="error">{error}</p>}
+          <button className="auth-btn auth-btn--primary" type="submit" disabled={busy}>Cập nhật mật khẩu mới</button>
+          <div className="auth-sublinks"><button type="button" className="text-button" onClick={()=>switchMode('login')}>Quay lại đăng nhập</button></div>
+        </form>}
+
+        <p className="auth-legal">Bằng việc đăng nhập hoặc tạo tài khoản thành viên FORME Studio, bạn đồng ý với Điều khoản sử dụng và Chính sách bảo mật của hệ thống.</p>
+      </div>
+    </section>
+  </main>;
 }

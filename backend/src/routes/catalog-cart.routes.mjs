@@ -20,11 +20,12 @@ const PAYMENT_STATUS_LABELS = {
   failed: 'Lỗi giao dịch',
 };
 
-const withLiveProduct = (product, stockMap, imagesMap) => {
+const withLiveProduct = (product, stockMap, imagesMap, soldMap) => {
   const liveStock = stockMap?.get(product.id);
   const liveImages = imagesMap?.get(product.id);
   return {
     ...product,
+    sold: soldMap ? (soldMap.get(product.id) || 0) : (Number(product.sold) || 0),
     ...(liveImages?.image ? { image: liveImages.image } : {}),
     ...(liveImages?.garmentImage ? { garmentImage: liveImages.garmentImage } : {}),
     ...(liveStock ? { stock: { ...product.stock, ...liveStock } } : {}),
@@ -70,17 +71,18 @@ export async function handleCatalogCartRoutes(ctx) {
   const { req, res, m, p, params, s, store, state, body, json, cartInfo } = ctx;
 
   if (p === '/api/products' && m === 'GET') {
-    const [{ results }, stockMap, imagesMap] = await Promise.all([
+    const [{ results }, stockMap, imagesMap, soldMap] = await Promise.all([
       Promise.resolve(ranked(params, (await state()).profile)),
       store.getStockMap(),
       store.getProductImagesMap(),
+      store.getSoldMap(),
     ]);
     const limit = Math.max(1, Math.min(24, Number(params.limit) || 24));
     const page = Math.max(1, Math.floor(Number(params.page) || 1));
     const total = results.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     json(res, {
-      items: results.slice((page - 1) * limit, page * limit).map(r => withLiveProduct(r.product, stockMap, imagesMap)),
+      items: results.slice((page - 1) * limit, page * limit).map(r => withLiveProduct(r.product, stockMap, imagesMap, soldMap)),
       total,
       page,
       limit,
@@ -92,13 +94,15 @@ export async function handleCatalogCartRoutes(ctx) {
   if (p.startsWith('/api/products/') && m === 'GET') {
     const product = byId.get(p.split('/').at(-1));
     if (!product) throw fail(404, 'NOT_FOUND', 'Sản phẩm không tồn tại.');
-    const [liveStock, liveImages] = await Promise.all([
+    const [liveStock, liveImages, soldMap] = await Promise.all([
       store.getProductStock(product.id),
       store.getProductImages(product.id),
+      store.getSoldMap(),
     ]);
     json(res, {
       product: {
         ...product,
+        sold: soldMap.get(product.id) || 0,
         ...(liveImages?.image ? { image: liveImages.image } : {}),
         ...(liveImages?.garmentImage ? { garmentImage: liveImages.garmentImage } : {}),
         ...(liveStock ? { stock: { ...product.stock, ...liveStock } } : {}),
@@ -109,14 +113,15 @@ export async function handleCatalogCartRoutes(ctx) {
 
   if ((p === '/api/recommendations' && m === 'GET') || (p === '/api/search' && m === 'POST')) {
     const filters = m === 'POST' ? await body(req) : params;
-    const [out, stockMap, imagesMap] = await Promise.all([
+    const [out, stockMap, imagesMap, soldMap] = await Promise.all([
       Promise.resolve(ranked(filters, (await state()).profile)),
       store.getStockMap(),
       store.getProductImagesMap(),
+      store.getSoldMap(),
     ]);
     json(res, {
       ...out,
-      results: out.results.map(r => ({ ...r, product: withLiveProduct(r.product, stockMap, imagesMap) })),
+      results: out.results.map(r => ({ ...r, product: withLiveProduct(r.product, stockMap, imagesMap, soldMap) })),
     });
     return true;
   }
@@ -163,6 +168,30 @@ export async function handleCatalogCartRoutes(ctx) {
     const items = await store.listOrders(s.owner);
     setV1DeprecationHeaders(res, '/api/v2/orders');
     json(res, { items, total: items.length });
+    return true;
+  }
+
+  if (p === '/api/admin/orders' && m === 'GET') {
+    if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
+    const items = await store.listAllOrders(50);
+    json(res, { items, total: items.length });
+    return true;
+  }
+
+  const statusMatch = p.match(/^\/api\/(?:v[12]\/)?orders\/([^/]+)\/(?:status|deliver)$/);
+  if (statusMatch && ['PATCH', 'POST'].includes(m)) {
+    const orderId = statusMatch[1];
+    const isDeliverShortcut = p.endsWith('/deliver');
+    const raw = req.headers['content-length'] === '0' ? {} : await body(req);
+    const nextStatus = String(raw.status || (isDeliverShortcut ? 'delivered' : '')).trim().toLowerCase();
+    if (!['confirmed', 'shipped', 'delivered'].includes(nextStatus)) {
+      throw fail(422, 'INVALID_ORDER_STATUS', 'Trạng thái đơn không hợp lệ (chấp nhận: confirmed, shipped, delivered).');
+    }
+    const updated = await store.updateOrderStatus(s.owner, orderId, nextStatus, {
+      isAdmin: s.user?.role === 'admin',
+    });
+    if (!updated) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
+    json(res, { order: updated });
     return true;
   }
 

@@ -60,8 +60,10 @@ export function ranked(filters = {}, profile = null, chat = false) {
   const applyColor = color && !/\b(mau nao|mau gi|ton da)\b/.test(intent.q) && !intent.outfit;
   const skin = tone || skinGroup(profile), shape = bodyShape(profile);
 
+  const prefGender = filters.gender || profile?.gender || '';
   const results = products.flatMap(p => {
-    if (!Object.values(p.stock).some(n => n > 0)) return [];
+    if (chat && !Object.values(p.stock).some(n => n > 0)) return [];
+    if ((prefGender === 'male' || prefGender === 'female') && p.gender !== prefGender && p.gender !== 'unisex') return [];
     if (base && p.category !== base) return [];
     if (event && !p.occasions.includes(event)) return [];
     if (tone && !p.tones.includes(tone)) return [];
@@ -92,6 +94,10 @@ export function ranked(filters = {}, profile = null, chat = false) {
 
     const reasons = [];
     let affinity = 0;
+    if (prefGender === 'male' || prefGender === 'female') {
+      if (p.gender === prefGender) { affinity += 10; reasons.push(prefGender === 'male' ? 'Ưu tiên đồ nam' : 'Ưu tiên đồ nữ'); }
+      else if (p.gender === 'unisex') { affinity += 5; reasons.push('Phom unisex dễ mặc'); }
+    }
     if (skin && p.tones.includes(skin)) { affinity += 3; reasons.push('Hợp tông da đã chọn'); }
     if (event) { affinity += 3; reasons.push(occasionNames[event]); }
     const recommendedSize = fitSize(p,profile);
@@ -104,7 +110,7 @@ export function ranked(filters = {}, profile = null, chat = false) {
       productId: p.id,
       product: p,
       recommendedSize,
-      match: reasons.length ? (affinity >= 5 ? 'cao' : 'vừa') : '',
+      match: affinity > 0 && reasons.length ? (affinity >= 5 ? 'cao' : 'vừa') : '',
       reasons,
       score: affinity + hits * 5 + (name.includes(intent.q) && intent.q ? 12 : 0)
     }];

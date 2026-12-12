@@ -1,11 +1,11 @@
-import React,{useEffect,useRef,useState} from 'react';
-import {ArrowDown,ArrowDownRight,ArrowUpRight,SearchX,Shirt,Sparkles} from 'lucide-react';
-import {bodyShape,tones} from '../../../../shared/contracts/index.mjs';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import {ArrowDown,ArrowDownRight,ArrowUpRight,Flame,Heart,SearchX,Shirt,Sparkles} from 'lucide-react';
+import {bodyShape,productSold,tones} from '../../../../shared/contracts/index.mjs';
 import {api} from '../../app/api.js';
 import {Empty,FilterBar,Link,ProductCard} from '../../components/ui/index.jsx';
 
 const defaults={category:'',tone:'',occasion:'',sort:''};
-export function Shop({navigate,session,query,onCart,onDetail,openChat}) {
+export function Shop({navigate,session,query,onCart,onDetail,openChat,products={},favoriteIds=[],onToggleFavorite,openFavorites,catalogVersion=0}) {
   const [filters,setFilters]=useState(defaults), [results,setResults]=useState(null), [error,setError]=useState(''), [limit,setLimit]=useState(8), [refresh,setRefresh]=useState(0);
   const catalog=useRef(null);
   useEffect(()=>{
@@ -16,8 +16,16 @@ export function Shop({navigate,session,query,onCart,onDetail,openChat}) {
     api('/search','POST',{...rest,category:category==='outfit'?'':category,outfit:category==='outfit',q:query},abort.signal)
       .then(r=>setResults(r.results)).catch(e=>{if(e.name!=='AbortError')setError(e.message);});
     return ()=>abort.abort();
-  },[filters,session?.conversationId,session?.profileVersion,session?.profile,query,refresh]);
+  },[filters,session?.conversationId,session?.profileVersion,session?.profile,query,refresh,catalogVersion]);
   useEffect(()=>{if(query) catalog.current?.scrollIntoView({behavior:'smooth'});},[query]);
+  const prefGender=session?.profile?.gender||'';
+  const bestsellers=useMemo(()=>Object.values(products)
+    .filter(p=>!(prefGender==='male'||prefGender==='female')||p.gender===prefGender||p.gender==='unisex')
+    .sort((a,b)=>productSold(b)-productSold(a))
+    .slice(0,5)
+    .map(product=>({productId:product.id,product,match:null,reasons:[]})),[products,prefGender]);
+  const favSet=useMemo(()=>new Set(favoriteIds),[favoriteIds]);
+  const favoriteRecords=useMemo(()=>favoriteIds.map(id=>products[id]).filter(Boolean).map(product=>({productId:product.id,product,match:null,reasons:[]})),[favoriteIds,products]);
   const p=session?.profile;
   return <main className="shell shop">
     <section className="hero" aria-label="Bộ sưu tập Forme Studio">
@@ -30,14 +38,55 @@ export function Shop({navigate,session,query,onCart,onDetail,openChat}) {
       </div>
       <div className="hero-index"><span>01 / 01</span><ArrowDownRight size={14}/></div>
     </section>
+
+    {!query&&bestsellers.length>0&&<section className="bestsellers" aria-label="Sản phẩm bán chạy">
+      <div className="section-head">
+        <div>
+          <h2>Sản phẩm bán chạy</h2>
+          <p className="section-sub">5 thiết kế tiêu biểu được đặt mua nhiều nhất tại FORME Studio.</p>
+        </div>
+        <div className="section-head-end">
+          <span className="bestseller-pill"><Flame size={14}/> Top 5 tiêu biểu</span>
+        </div>
+      </div>
+      <div className="bestseller-grid">
+        {bestsellers.map((r,i)=><ProductCard key={r.productId} record={r} index={i} rank={i+1} showSold isFavorite={favSet.has(r.productId)} onToggleFavorite={onToggleFavorite} {...{navigate,onCart,onDetail}}/>)}
+      </div>
+    </section>}
+
+    {!query&&favoriteRecords.length>0&&<section className="favorites-band" aria-label="Danh sách yêu thích">
+      <div className="section-head">
+        <div>
+          <h2>Danh sách yêu thích</h2>
+          <p className="section-sub">Những món đồ bạn đã lưu lại để so sánh hoặc thử đồ nhanh.</p>
+        </div>
+        <div className="section-head-end">
+          <span className="result-count">{favoriteRecords.length} sản phẩm đã lưu</span>
+          <button type="button" className="link-cta" onClick={openFavorites}><Heart size={15}/> Mở danh sách <ArrowUpRight size={15}/></button>
+        </div>
+      </div>
+      <div className="product-grid">
+        {favoriteRecords.slice(0,4).map((r,i)=><ProductCard key={r.productId} record={r} index={i} showSold isFavorite onToggleFavorite={onToggleFavorite} {...{navigate,onCart,onDetail}}/>)}
+      </div>
+    </section>}
+
     <section className="catalog" ref={catalog} aria-label="Danh mục sản phẩm">
-      <div className="section-head"><div><p className="eyebrow"><span/> THE EVERYDAY EDIT</p><h2>{query?'Kết quả tìm kiếm':'Khám phá bộ sưu tập'}</h2></div><span className="result-count">{results?.length??'…'} sản phẩm</span></div>
+      <div className="section-head">
+        <div>
+          <h2>{query?'Kết quả tìm kiếm':'Khám phá bộ sưu tập'}</h2>
+          <p className="section-sub">{p?`Gợi ý chọn lọc theo ${bodyShape(p)} và tông ${tones[p.tone].name.toLowerCase()}.`:'Khám phá các thiết kế nổi bật và thử trực tiếp trên vóc dáng của bạn.'}</p>
+        </div>
+        <div className="section-head-end">
+          <span className="result-count">{results?.length??'…'} sản phẩm</span>
+          <Link className="link-cta" to="/fitting-room" navigate={navigate}>Mở phòng thử đồ <ArrowUpRight size={16}/></Link>
+        </div>
+      </div>
       {query&&<div className="query-row">Tìm “{query}” <button className="text-button" onClick={()=>navigate('/')}>Xóa tìm kiếm</button></div>}
       <FilterBar filters={filters} change={(key,value)=>{setLimit(8);setFilters({...filters,[key]:value});}}/>
       {error?<Empty icon={SearchX} title="Chưa tải được sản phẩm"><p>{error}</p><button className="btn btn-outline" onClick={()=>setRefresh(x=>x+1)}>Tải lại</button></Empty>:
         results===null?<div className="product-grid" aria-label="Đang tải sản phẩm">{[0,1,2,3].map(i=><div className="skeleton" key={i}/>)}</div>:
         !results.length?<Empty icon={SearchX} title="Không có sản phẩm phù hợp"><p>Thử từ khóa khác hoặc bỏ bớt bộ lọc.</p><button className="btn btn-outline" onClick={()=>{setFilters(defaults);navigate('/');}}>Xóa bộ lọc</button></Empty>:
-        <><div className="product-grid">{results.slice(0,limit).map((r,i)=><ProductCard key={r.productId} record={r} index={i} {...{navigate,onCart,onDetail}}/>)}</div>
+        <><div className="product-grid">{results.slice(0,limit).map((r,i)=><ProductCard key={r.productId} record={r} index={i} showSold isFavorite={favSet.has(r.productId)} onToggleFavorite={onToggleFavorite} {...{navigate,onCart,onDetail}}/>)}</div>
           {limit<results.length&&<div className="load-more"><button className="btn btn-outline" onClick={()=>setLimit(n=>n+8)}>Xem thêm sản phẩm <ArrowDown size={16}/></button></div>}</>}
     </section>
   </main>;

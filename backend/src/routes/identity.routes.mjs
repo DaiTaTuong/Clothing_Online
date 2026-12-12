@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { byId } from '../../../data/catalog.mjs';
-import { measurements, styles, faceShapes } from '../../../shared/contracts/index.mjs';
+import { measurements, styles, faceShapes, genders } from '../../../shared/contracts/index.mjs';
 import { hashPassword, checkPassword, digest, fail, now, uuid } from '../platform/store.mjs';
 import {
   isCognitoEnabled,
@@ -300,11 +300,53 @@ export async function handleIdentityRoutes(ctx) {
     }
     Object.assign(profile, {
       tone: d.tone,
+      gender: Object.hasOwn(genders, d.gender) ? d.gender : '',
       style: Object.hasOwn(styles, d.style) ? d.style : '',
       faceShape: Object.hasOwn(faceShapes, d.faceShape) ? d.faceShape : '',
     });
-    const changed = [...Object.keys(measurements), 'tone'].some(k => profile[k] !== old.profile?.[k]);
+    const changed = [...Object.keys(measurements), 'tone', 'gender', 'style', 'faceShape'].some(k => profile[k] !== old.profile?.[k]);
     await store.put(s.owner, { ...old, profile, profileVersion: old.profileVersion + Number(changed) });
+    json(res, await payload(s));
+    return true;
+  }
+
+  if (p === '/api/addresses' && m === 'GET') {
+    const current = await state();
+    json(res, { addresses: Array.isArray(current.addresses) ? current.addresses : [] });
+    return true;
+  }
+
+  if (p === '/api/addresses' && m === 'PUT') {
+    const d = await body(req);
+    if (!Array.isArray(d.addresses) || d.addresses.length > 10) {
+      throw fail(422, 'INVALID_ADDRESS', 'Danh sách địa chỉ tối đa 10 mục.');
+    }
+    const cleaned = d.addresses.map((item, idx) => {
+      const fullName = String(item?.fullName || '').trim().slice(0, 80);
+      const phone = String(item?.phone || '').trim().slice(0, 20);
+      const address = String(item?.address || '').trim().slice(0, 240);
+      if (fullName.length < 2 || phone.length < 8 || address.length < 5) {
+        throw fail(422, 'INVALID_ADDRESS', 'Vui lòng nhập đầy đủ họ tên, số điện thoại (tối thiểu 8 số) và địa chỉ.');
+      }
+      return {
+        id: String(item?.id || `addr_${Date.now()}_${idx}`).slice(0, 48),
+        fullName,
+        phone,
+        address,
+        label: item?.label === 'Văn phòng' ? 'Văn phòng' : 'Nhà riêng',
+        isDefault: Boolean(item?.isDefault),
+      };
+    });
+    if (cleaned.length && !cleaned.some(a => a.isDefault)) cleaned[0].isDefault = true;
+    let seenDefault = false;
+    for (const a of cleaned) {
+      if (a.isDefault) {
+        if (seenDefault) a.isDefault = false;
+        seenDefault = true;
+      }
+    }
+    const old = await state();
+    await store.put(s.owner, { ...old, addresses: cleaned });
     json(res, await payload(s));
     return true;
   }

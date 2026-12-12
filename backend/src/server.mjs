@@ -158,6 +158,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
       faceId: state.faceId && (await jobs.readMedia(s.owner, state.faceId)) ? state.faceId : null,
       conversationId,
       cart: cartInfo(state.cart),
+      addresses: Array.isArray(state.addresses) ? state.addresses : [],
       settings: { ...providerSettings(), demoAdmin: demo, cognitoEnabled: isCognitoEnabled() },
     };
   }
@@ -175,6 +176,9 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
       if (!account.profile && guest.profile) {
         account.profile = guest.profile;
         account.profileVersion++;
+      }
+      if ((!account.addresses || !account.addresses.length) && Array.isArray(guest.addresses) && guest.addresses.length) {
+        account.addresses = guest.addresses;
       }
       if (guest.messages.length) {
         account.messages = [...account.messages, ...guest.messages]
