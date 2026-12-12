@@ -4,8 +4,21 @@ from collections import OrderedDict
 from threading import RLock
 
 from viton.errors import ModelUnavailable
+
 from .masking import PreparedCatVtonPerson, SegFormerClothesParser
 from .pipeline import CatVtonEngine
+
+
+def accelerator():
+    """Name the GPU stack: torch.cuda serves both NVIDIA CUDA and AMD ROCm builds."""
+    try:
+        import torch
+        if not torch.cuda.is_available():
+            return 'cpu'
+        stack = f'rocm {torch.version.hip}' if torch.version.hip else f'cuda {torch.version.cuda}'
+        return f'{torch.cuda.get_device_name(0)} ({stack})'
+    except Exception:
+        return 'unknown'
 
 
 class CatVtonRuntime:
@@ -27,6 +40,7 @@ class CatVtonRuntime:
             'preprocessingReady': not prep_missing, 'modelLoaded': self.engine.loaded,
             'modelVersion': self.version, 'preprocessingVersion': self.settings.preprocessing_version,
             'missing': missing, 'device': str(self.engine.device or self.settings.device),
+            'accelerator': accelerator(), 'offload': self.engine.offload if self.engine.loaded else self.settings.offload,
             'poseBackend': 'segformer-b2-clothes',
             'capabilities': {'supportedSlots': ['top', 'outer', 'bottom', 'dress'], 'maxGarments': 3, 'faceSwap': False,
                              'supportedFramings': ['full_body', 'half_body'], 'training': False},

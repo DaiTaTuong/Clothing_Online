@@ -9,24 +9,28 @@ from pathlib import Path
 import subprocess
 import sys
 
-# A plain `python app.py` may use the system Python rather than the CUDA
-# environment installed for this project. Select it before importing dependencies.
-if __name__ == '__main__':
-    project_root = Path(__file__).resolve().parents[1]
-    project_python = project_root / ('.venv/Scripts/python.exe' if os.name == 'nt' else '.venv/bin/python')
-    if project_python.is_file() and Path(sys.executable).resolve() != project_python.resolve():
-        print('Using project Python (.venv).', flush=True)
-        raise SystemExit(subprocess.call([str(project_python), '-X', 'utf8', '-u', str(Path(__file__).resolve()),
-                                         *sys.argv[1:]], cwd=project_root))
-
-from fastapi import FastAPI, HTTPException
-
 env_file = Path(__file__).resolve().parents[1] / '.env'
 if env_file.exists():
     for raw in env_file.read_text(encoding='utf-8-sig').splitlines():
         key, separator, value = raw.strip().partition('=')
         if separator and key and not key.startswith('#'):
             os.environ.setdefault(key.strip(), value.strip().strip('\"').strip("'"))
+
+# A plain `python app.py` may use the system Python rather than the GPU environment
+# installed for this project. Select it before importing dependencies: AI_PYTHON names
+# another interpreter (for example an AMD ROCm venv), otherwise the project's .venv.
+if __name__ == '__main__':
+    project_root = Path(__file__).resolve().parents[1]
+    chosen = os.environ.get('AI_PYTHON', '').strip()
+    project_python = Path(chosen) if chosen else project_root / ('.venv/Scripts/python.exe' if os.name == 'nt' else '.venv/bin/python')
+    if chosen and not project_python.is_file():
+        raise SystemExit(f'AI_PYTHON không trỏ tới trình Python: {chosen}')
+    if project_python.is_file() and Path(sys.executable).resolve() != project_python.resolve():
+        print(f'Using {"AI_PYTHON" if chosen else "project Python (.venv)"}: {project_python}', flush=True)
+        raise SystemExit(subprocess.call([str(project_python), '-X', 'utf8', '-u', str(Path(__file__).resolve()),
+                                         *sys.argv[1:]], cwd=project_root))
+
+from fastapi import FastAPI, HTTPException
 
 from catvton.config import CatVtonSettings
 from catvton.runtime import CatVtonRuntime
