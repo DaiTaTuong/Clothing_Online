@@ -1,4 +1,9 @@
-"""Local CatVTON inference engine optimized for 6GB GPUs with sequential offloading."""
+"""Local CatVTON inference engine.
+
+On small GPUs (6 GB) the VAE and UNet take turns on the device (sequential offloading); on larger
+GPUs both stay resident. Runs on NVIDIA CUDA and on AMD ROCm builds of PyTorch, which expose
+the same torch.cuda API.
+"""
 from collections import OrderedDict
 import gc
 import hashlib
@@ -17,6 +22,41 @@ class SkipAttnProcessor(torch.nn.Module):
 
     def __call__(self, attn, hidden_states, encoder_hidden_states=None, attention_mask=None, temb=None, *args, **kwargs):
         return hidden_states
+
+
+# Query rows per attention chunk; 0 = one fused SDPA call. Set by CatVtonEngine._load when the
+# PyTorch build has no memory-efficient kernel (AMD ROCm on Windows): SDPA's plain kernel would
+# otherwise materialise the full 24k x 24k attention matrix (about 36 GiB at 768x1024).
+ATTENTION_CHUNK = 0
+
+
+def chunked_attention(query, key, value, chunk, attn_mask=None):
+    if chunk <= 0:
+        return F.scaled_dot_product_attention(query, key, value, attn_mask=attn_mask, dropout_p=0.0, is_causal=False)
+    # Plain matmul + softmax per chunk. On an RX 9060 XT this is about 4x faster than SDPA's
+    # math fallback at the same chunk size (1.6 s vs 6.8 s of attention per UNet step).
+    scale = query.shape[-1] ** -0.5
+    key_t = key.transpose(-1, -2)
+    parts = []
+    for start in range(0, query.shape[-2], chunk):
+        scores = torch.matmul(query[..., start:start + chunk, :] * scale, key_t)
+        if attn_mask is not None:
+            mask = attn_mask[..., start:start + chunk, :] if attn_mask.shape[-2] > 1 else attn_mask
+            scores = scores.masked_fill(~mask, float('-inf')) if mask.dtype == torch.bool else scores + mask
+        parts.append(torch.matmul(scores.softmax(dim=-1), value))
+    return torch.cat(parts, dim=-2)
+
+
+def fused_attention_available(device, dtype):
+    """True when SDPA has a flash or memory-efficient kernel for this device and dtype."""
+    from torch.nn.attention import SDPBackend, sdpa_kernel
+    probe = torch.zeros(1, 1, 64, 40, device=device, dtype=dtype)
+    try:
+        with sdpa_kernel([SDPBackend.FLASH_ATTENTION, SDPBackend.EFFICIENT_ATTENTION]):
+            F.scaled_dot_product_attention(probe, probe, probe)
+        return True
+    except RuntimeError:
+        return False
 
 
 class AttnProcessor2_0(torch.nn.Module):
@@ -49,7 +89,7 @@ class AttnProcessor2_0(torch.nn.Module):
         query = query.view(batch_size, -1, attn.heads, head_dim).transpose(1, 2)
         key = key.view(batch_size, -1, attn.heads, head_dim).transpose(1, 2)
         value = value.view(batch_size, -1, attn.heads, head_dim).transpose(1, 2)
-        hidden_states = F.scaled_dot_product_attention(query, key, value, attn_mask=attention_mask, dropout_p=0.0, is_causal=False)
+        hidden_states = chunked_attention(query, key, value, ATTENTION_CHUNK, attn_mask=attention_mask)
         hidden_states = hidden_states.transpose(1, 2).reshape(batch_size, -1, attn.heads * head_dim).to(query.dtype)
         hidden_states = attn.to_out[0](hidden_states)
         hidden_states = attn.to_out[1](hidden_states)
@@ -111,6 +151,7 @@ class CatVtonEngine:
         self.unet = None
         self.device = None
         self.dtype = None
+        self.offload = True
         self._garment_latent_cache = OrderedDict()
 
     @property
@@ -165,6 +206,33 @@ class CatVtonEngine:
         else:
             self.unet.to(dtype=self.dtype)
         self.unet.eval().requires_grad_(False)
+        global ATTENTION_CHUNK
+        ATTENTION_CHUNK = self._attention_chunk()
+        self.offload = self._wants_offload()
+        if not self.offload:
+            self.vae.to(self.device)
+            self.unet.to(self.device)
+
+    def _attention_chunk(self):
+        choice = self.settings.attention_chunk
+        if choice != 'auto':
+            return max(0, int(choice))
+        if self.device.type != 'cuda' or fused_attention_available(self.device, self.dtype):
+            return 0
+        return 1024
+
+    def _wants_offload(self):
+        if self.device.type != 'cuda':
+            return False
+        choice = self.settings.offload
+        if choice in ('0', '1'):
+            return choice == '1'
+        total = torch.cuda.get_device_properties(self.device).total_memory
+        return total < 10 * 2**30
+
+    def _park(self, module):
+        if module is not None and self.offload:
+            module.to('cpu')
 
     def _clear_cuda(self):
         if self.device is not None and self.device.type == 'cuda':
@@ -187,12 +255,11 @@ class CatVtonEngine:
         except torch.OutOfMemoryError as exc:
             raise ModelUnavailable('Không đủ bộ nhớ GPU cho CatVTON. Hãy đóng ứng dụng tốn VRAM hoặc giảm độ phân giải.') from exc
         finally:
-            if self.unet is not None:
-                self.unet.to('cpu')
-            if self.vae is not None:
-                self.vae.to('cpu')
-            gc.collect()
-            self._clear_cuda()
+            self._park(self.unet)
+            self._park(self.vae)
+            if self.offload:
+                gc.collect()
+                self._clear_cuda()
 
     def _render(self, prepared, garment, garment_mask=None, slot='top'):
         from diffusers.utils.torch_utils import randn_tensor
@@ -229,7 +296,7 @@ class CatVtonEngine:
                 self._garment_latent_cache[cloth_key] = condition_latent.detach().cpu()
                 while len(self._garment_latent_cache) > 24:
                     self._garment_latent_cache.popitem(last=False)
-            self.vae.to('cpu')
+            self._park(self.vae)
             self._clear_cuda()
 
             mask_latent = F.interpolate(self._to_device(mask_t), size=masked_latent.shape[-2:], mode='nearest')
@@ -263,15 +330,14 @@ class CatVtonEngine:
                     latents = self.scheduler.step(noise_pred, t, latents, eta=self.settings.eta, generator=generator).prev_sample
                 else:
                     latents = self.scheduler.step(noise_pred, t, latents).prev_sample
-            self.unet.to('cpu')
+            self._park(self.unet)
             self._clear_cuda()
 
             # Stage 3: VAE decode on GPU
             self.vae.to(self.device)
             person_latents = latents.split(latents.shape[concat_dim] // 2, dim=concat_dim)[0]
             decoded = self.vae.decode(person_latents / self.vae.config.scaling_factor).sample
-            self.vae.to('cpu')
-            self._clear_cuda()
+            self._park(self.vae)
 
         pixels = ((decoded[0].float().cpu() / 2.0 + 0.5).clamp(0, 1).permute(1, 2, 0).numpy() * 255.0).round().astype(np.uint8)
         generated = Image.fromarray(pixels, mode='RGB')

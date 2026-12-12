@@ -58,6 +58,14 @@ python -m venv .venv
 ```
 Kiểm tra trạng thái AI service tại `http://127.0.0.1:5001/health`. Trọng số model nằm trong `.runtime/vton-models/` (CatVTON) hoặc `models/VITON-HD/checkpoints/` (VITON-HD), `models/HR-VITON/checkpoints/` (HR-VITON) và không lưu trên Git.
 
+**Chạy trên GPU AMD (ROCm, ví dụ RX 9060 XT 16 GB).** PyTorch bản ROCm dùng chung API `torch.cuda`, nên code không đổi; chỉ cần một venv riêng cài torch ROCm và trỏ `AI_PYTHON` tới nó (đặt trong `.env` hoặc biến môi trường):
+```powershell
+$env:AI_PYTHON = "F:\hrviton-amd\venv\Scripts\python.exe"   # venv có torch ROCm + requirements.txt
+$env:CATVTON_MODEL_DIR = "F:\vton-models"                  # trọng số CatVTON ở ổ còn trống
+.venv\Scripts\python.exe ai-service/app.py                 # tự chạy lại bằng AI_PYTHON
+```
+`/health` báo `accelerator` (tên GPU + phiên bản ROCm/CUDA). Hai tùy chọn tự chọn theo phần cứng: `CATVTON_OFFLOAD=auto` giữ VAE/UNet trên GPU khi VRAM ≥ 10 GB (card 6 GB vẫn chuyển qua lại CPU); `CATVTON_ATTENTION_CHUNK=auto` chia attention thành khúc 1024 query (matmul + softmax) khi PyTorch không có kernel attention tiết kiệm bộ nhớ (trường hợp ROCm trên Windows), tránh lỗi đòi cấp phát ~36 GiB. Đo trên RX 9060 XT (20 bước DPM++, 768×1024): một món ~43 giây, bộ 2 món ~88 giây khi model đã nạp; lần đầu thêm ~50 giây do MIOpen dò thuật toán; VRAM đỉnh 3,7 GB.
+
 ---
 
 ## 2. Lệnh kiểm thử & Xuất tài liệu API
@@ -72,7 +80,7 @@ npm.cmd test
 # Kiểm tra build production frontend
 npm.cmd run build
 
-# Chạy unit tests cho AI Python Microservice (43 test cases; coverage: xem docs/tuan-15/evidence/tests/AI_Python_Tests_Tri.md)
+# Chạy unit tests cho AI Python Microservice (46 test cases; coverage: xem docs/tuan-15/evidence/tests/AI_Python_Tests_Tri.md)
 $env:VTON_ENGINE='viton-hd'; .venv\Scripts\python.exe -m unittest discover -s ai-service -p "test_*.py" -q
 
 # Unit tests cho pipeline HR-VITON trên Kaggle và train trên máy (scripts/hrviton, 18 test cases)
