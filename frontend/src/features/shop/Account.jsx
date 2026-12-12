@@ -415,6 +415,7 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
   const [pendingEmail,setPendingEmail]=useState(''),[pwDialog,setPwDialog]=useState(false),[addrDialog,setAddrDialog]=useState(false);
   const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[adminOrders,setAdminOrders]=useState(null),[overview,setOverview]=useState(null);
   const [cancellingId,setCancellingId]=useState(''),[payingOrderId,setPayingOrderId]=useState(''),[confirmingPayId,setConfirmingPayId]=useState(''),[updatingStatusId,setUpdatingStatusId]=useState('');
+  const [invSearch,setInvSearch]=useState(''),[invDrafts,setInvDrafts]=useState({}),[savingInvKey,setSavingInvKey]=useState('');
   const cognitoOn = Boolean(session?.settings?.cognitoEnabled);
   useEffect(()=>{let active=true;setHistory(null);setOrders(null);setAdminOrders(null);setOverview(null);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'){api('/admin/orders').then(r=>{if(active)setAdminOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(()=>{});if(session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}}return()=>{active=false;};},[session?.user?.id]);
   async function cancelOrder(orderId) {
@@ -448,6 +449,24 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
       notify?.(`Đơn #${orderId.slice(0, 8).toUpperCase()}: ${msg}`);
     } catch (e) { setError(e.message); } finally { setUpdatingStatusId(''); }
   }
+  async function updateInventory(productId, size, payload, label) {
+    const key = `${productId}:${size}`;
+    setSavingInvKey(key);setError('');
+    try {
+      const res = await api('/admin/inventory', 'PATCH', { productId, size, ...payload });
+      setInvDrafts(prev => { const next = { ...prev }; delete next[key]; return next; });
+      onCatalogChange?.();
+      if (session?.settings?.demoAdmin) {
+        api('/admin/overview').then(r => setOverview(r)).catch(() => {});
+      }
+      notify?.(`Đã cập nhật tồn kho ${label} (size ${size}): ${res.previous} → ${res.quantity}.`);
+    } catch (e) { setError(e.message); } finally { setSavingInvKey(''); }
+  }
+  const productList = Object.values(products || {});
+  const invQuery = invSearch.trim().toLowerCase();
+  const filteredInventory = invQuery
+    ? productList.filter(p => p.name.toLowerCase().includes(invQuery) || p.id.toLowerCase().includes(invQuery))
+    : productList;
   function switchMode(next,emailValue='') {setMode(next);setError('');setNotice('');if(emailValue)setPendingEmail(emailValue);}
   async function submit(data,type) {
     setBusy(true);setError('');setNotice('');
@@ -537,7 +556,7 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
         <button className="account-row" onClick={()=>setAddrDialog(true)}><MapPin size={19}/><span>Địa chỉ nhận hàng ({(session.addresses||[]).length})</span><ChevronRight size={17}/></button>
         <button className="account-row" onClick={()=>setPwDialog(true)}><KeyRound size={19}/><span>Đổi mật khẩu</span><ChevronRight size={17}/></button>
         <button className="account-row" disabled={busy} onClick={()=>submit(undefined,'logout')}><LogOut size={19}/><span>Đăng xuất</span><ChevronRight size={17}/></button>
-        {overview&&<section className="admin-overview"><h2><Shield size={18}/> Quản trị demo</h2><dl><div><dt>Sản phẩm</dt><dd>{overview.products}</dd></div><div><dt>Tài khoản</dt><dd>{overview.accounts}</dd></div><div><dt>Lượt xử lý còn lưu</dt><dd>{overview.jobs}</dd></div></dl></section>}
+        {overview&&<section className="admin-overview"><h2><Shield size={18}/> Quản trị demo</h2><dl><div><dt>Sản phẩm</dt><dd>{overview.products}</dd></div><div><dt>Tổng tồn kho</dt><dd>{overview.inventoryUnits ?? '—'}</dd></div><div><dt>Tổng đơn hàng</dt><dd>{overview.orders ?? '—'}</dd></div><div><dt>Tài khoản</dt><dd>{overview.accounts}</dd></div><div><dt>Lượt xử lý còn lưu</dt><dd>{overview.jobs}</dd></div></dl></section>}
       </div><section className="account-history"><h2>Lượt thử đã lưu</h2>{history===null?<p className="muted">Đang tải…</p>:!history.length?<Empty icon={Bookmark} title="Chưa lưu lượt thử nào"><Link className="btn btn-outline" to={tryUrl()} navigate={navigate}>Vào phòng thử đồ</Link></Empty>:<div className="history-grid">{history.map(j=>{const ids=(j.productIds?.length?j.productIds:[j.productId]).filter(Boolean);const title=ids.map(id=>products[id]?.name||id).join(' + ')||'Lượt thử';const link=ids.length>1?`/fitting-room?items=${encodeURIComponent(ids.join(','))}&look=${encodeURIComponent(j.jobId)}`:`${tryUrl(j.productId)}${j.productId?'&':'?'}look=${encodeURIComponent(j.jobId)}`;return <Link key={j.jobId} to={link} navigate={navigate} className="history-item"><img src={j.imageUrl} alt="Ảnh thử trang phục đã lưu"/><strong>{title}</strong><small>{j.mode==='ai'?'AI':'Minh họa 2D'}</small></Link>;})}</div>}
         <h2 style={{marginTop:'28px'}}>Đơn hàng gần đây</h2>
         {orders===null?<p className="muted">Đang tải…</p>:!orders.length?<p className="muted">Chưa có đơn hàng nào.</p>:<div className="order-cards">{orders.map(o=><article className="order-card" key={o.orderId}>
@@ -591,6 +610,40 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
               {o.status==='shipped'&&<button type="button" className="btn btn-primary btn-sm" disabled={updatingStatusId===o.orderId} onClick={()=>updateOrderStatus(o.orderId,'delivered')}><PackageCheck size={14}/> Hoàn tất giao &amp; thanh toán</button>}
               {o.status==='delivered'&&<span className="pay-pill is-paid"><Check size={12}/> Đã giao &amp; Đã thanh toán</span>}
             </div>
+          </article>)}</div>}
+        </section>}
+
+        {session.user.role==='admin'&&session.settings?.demoAdmin&&<section className="admin-inventory-section">
+          <div className="admin-inventory-head">
+            <div>
+              <h2 style={{display:'flex',alignItems:'center',gap:'8px'}}><ShoppingBag size={19}/> Cập nhật tồn kho (Admin)</h2>
+              <p className="muted" style={{margin:'4px 0 0'}}>Chỉnh số lượng từng size hoặc nhập thêm nhanh (+10) cho hàng hóa hiện có.</p>
+            </div>
+            <input type="search" className="admin-inventory-search" value={invSearch} onChange={e=>setInvSearch(e.target.value)} placeholder="Tìm tên hoặc mã sản phẩm..." aria-label="Tìm sản phẩm trong kho"/>
+          </div>
+          {!filteredInventory.length?<p className="muted">Không tìm thấy sản phẩm phù hợp.</p>:<div className="admin-inv-list">{filteredInventory.map(p=><article className="admin-inv-card" key={p.id}>
+            <div className="admin-inv-top">
+              <img src={p.image} alt={p.name}/>
+              <div>
+                <strong>{p.name}</strong>
+                <small>{p.id} · {categoryNames[p.category]||p.category} · Tổng kho: <b>{productTotalStock(p)}</b></small>
+              </div>
+            </div>
+            <div className="admin-inv-sizes">{Object.entries(p.stock||{}).map(([size,qty])=>{
+              const key=`${p.id}:${size}`;
+              const rawDraft=invDrafts[key];
+              const value=rawDraft!==undefined?rawDraft:String(qty);
+              const parsed=Number(value);
+              const valid=value!==''&&Number.isInteger(parsed)&&parsed>=0&&parsed<=10000;
+              const dirty=rawDraft!==undefined&&parsed!==qty;
+              const busyCell=savingInvKey===key;
+              return <div className="admin-inv-size" key={key}>
+                <span className="admin-inv-size-label">Size {size}</span>
+                <input type="number" min="0" max="10000" step="1" className="admin-inv-input" value={value} aria-label={`Tồn kho ${p.name} size ${size}`} onChange={e=>setInvDrafts(prev=>({...prev,[key]:e.target.value}))}/>
+                <button type="button" className="btn btn-primary btn-sm" disabled={busyCell||!valid||!dirty} onClick={()=>updateInventory(p.id,size,{quantity:parsed},p.name)}>{busyCell?'...':'Lưu'}</button>
+                <button type="button" className="btn btn-outline btn-sm" disabled={busyCell} title="Nhập thêm 10" onClick={()=>updateInventory(p.id,size,{delta:10},p.name)}><Plus size={12}/>10</button>
+              </div>;
+            })}</div>
           </article>)}</div>}
         </section>}
       </section>
