@@ -46,16 +46,27 @@ test('Gateway AI: timeout, mất kết nối và lỗi từ AI service trả mã
   });
 
   await t.test('Không kết nối được AI service hoặc chưa cấu hình: 503, trạng thái chuyển sang chưa sẵn sàng', async () => {
-    const url = process.env.AI_SERVICE_URL;
-    process.env.AI_SERVICE_URL = 'http://127.0.0.1:9';
-    await assert.rejects(serviceRequest('/api/ai/try-on', {}), error => error.status === 503 && error.code === 'AI_UNAVAILABLE');
-    const status = await modelStatus();
-    assert.equal(status.ready, false); assert.equal(status.configured, true);
-    assert.deepEqual(status.capabilities, { supportedSlots: ['top'], maxGarments: 1, faceSwap: false });
-    delete process.env.AI_SERVICE_URL;
-    await assert.rejects(serviceRequest('/health'), error => error.status === 503 && error.code === 'AI_UNAVAILABLE');
-    assert.equal((await modelStatus()).configured, false);
-    process.env.AI_SERVICE_URL = url;
+    const url = process.env.AI_SERVICE_URL, engine = process.env.VTON_ENGINE;
+    try {
+      process.env.AI_SERVICE_URL = 'http://127.0.0.1:9';
+      await assert.rejects(serviceRequest('/api/ai/try-on', {}), error => error.status === 503 && error.code === 'AI_UNAVAILABLE');
+      delete process.env.VTON_ENGINE;
+      const status = await modelStatus();
+      assert.equal(status.ready, false); assert.equal(status.configured, true);
+      // Offline, the gateway still reports the configured engine: CatVTON unless VTON_ENGINE picks an older one.
+      assert.equal(status.engine, 'catvton'); assert.equal(status.lifecycle.stage, 'current');
+      assert.deepEqual(status.capabilities, { supportedSlots: ['top', 'outer', 'bottom', 'dress'], maxGarments: 3, faceSwap: false });
+      process.env.VTON_ENGINE = 'hr-viton';
+      const legacy = await modelStatus();
+      assert.equal(legacy.lifecycle.stage, 'legacy');
+      assert.deepEqual(legacy.capabilities, { supportedSlots: ['top'], maxGarments: 1, faceSwap: false });
+      delete process.env.AI_SERVICE_URL;
+      await assert.rejects(serviceRequest('/health'), error => error.status === 503 && error.code === 'AI_UNAVAILABLE');
+      assert.equal((await modelStatus()).configured, false);
+    } finally {
+      process.env.AI_SERVICE_URL = url;
+      if (engine === undefined) delete process.env.VTON_ENGINE; else process.env.VTON_ENGINE = engine;
+    }
   });
 
   await t.test('Ảnh nhiều người/thiếu mặt (AI trả 400 hoặc 422) thành 422 AI_VALIDATION_ERROR giữ nguyên lý do', async () => {
