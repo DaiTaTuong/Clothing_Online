@@ -1,14 +1,14 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "05 - VITON-HD Photo Try-On API",
-    "version": "3.0.0",
-    "description": "VITON-HD pretrained: một áo thân trên, OpenPose BODY_25 + LIP20. POST try-on trả 202 và polling /api/jobs/{id}; cache thành công trả 200. Owner isolation, TTL 24h, cache theo nội dung ảnh và phiên bản model. Không chạy train hoặc fallback Gemini/LoRA/2D."
+    "title": "05 - AI Photo Try-On API (CatVTON)",
+    "version": "3.1.0",
+    "description": "Thử đồ AI từ ảnh người thật. Engine hiện hành CatVTON (thế hệ 3, mặc định): 1–3 món top/outer/bottom/dress. Bản cũ chọn lại được bằng VTON_ENGINE cùng hợp đồng: HR-VITON (thế hệ 2, legacy, một áo thân trên) và VITON-HD (thế hệ 1, deprecated, một áo thân trên). POST try-on trả 202 và polling /api/jobs/{id}; cache thành công trả 200. Owner isolation, TTL 24h, cache theo nội dung ảnh, engine và phiên bản model. Không chạy train hoặc fallback Gemini/LoRA/2D. Vòng đời model: docs/tuan-15/Lifecycle_Plan.md §3."
   },
   "tags": [
     {
       "name": "AI Vision Pipeline",
-      "description": "Chuẩn bị ảnh và tạo tác vụ thử một áo thân trên."
+      "description": "Chuẩn bị ảnh và tạo tác vụ thử đồ AI (CatVTON hiện hành; HR-VITON, VITON-HD là bản cũ)."
     }
   ],
   "paths": {
@@ -17,7 +17,7 @@
         "tags": [
           "AI Vision Pipeline"
         ],
-        "summary": "Trạng thái VITON-HD; luôn trả 200, kể cả ready=false",
+        "summary": "Trạng thái engine thử đồ và vòng đời model; luôn trả 200, kể cả ready=false",
         "responses": {
           "200": {
             "description": "Ready kiểm tra tài nguyên; modelLoaded xác nhận đã nạp mạng.",
@@ -41,8 +41,11 @@
                     "engine": {
                       "type": "string",
                       "enum": [
+                        "catvton",
+                        "hr-viton",
                         "viton-hd"
-                      ]
+                      ],
+                      "description": "Engine AI service đang chạy; khi AI service không phản hồi là engine cấu hình trong VTON_ENGINE (mặc định catvton)."
                     },
                     "modelVersion": {
                       "type": "string"
@@ -60,7 +63,73 @@
                       "type": "string"
                     },
                     "capabilities": {
-                      "type": "object"
+                      "type": "object",
+                      "properties": {
+                        "supportedSlots": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "top",
+                              "outer",
+                              "bottom",
+                              "dress"
+                            ]
+                          }
+                        },
+                        "maxGarments": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3
+                        },
+                        "faceSwap": {
+                          "type": "boolean",
+                          "enum": [
+                            false
+                          ]
+                        }
+                      }
+                    },
+                    "lifecycle": {
+                      "type": "object",
+                      "description": "Vị trí của engine trong vòng đời model (trường mới, không bắt buộc).",
+                      "properties": {
+                        "engine": {
+                          "type": "string",
+                          "enum": [
+                            "catvton",
+                            "hr-viton",
+                            "viton-hd"
+                          ]
+                        },
+                        "label": {
+                          "type": "string",
+                          "example": "CatVTON"
+                        },
+                        "generation": {
+                          "type": "integer",
+                          "enum": [
+                            1,
+                            2,
+                            3
+                          ]
+                        },
+                        "stage": {
+                          "type": "string",
+                          "enum": [
+                            "current",
+                            "legacy",
+                            "deprecated"
+                          ]
+                        },
+                        "current": {
+                          "type": "string",
+                          "enum": [
+                            "catvton"
+                          ],
+                          "description": "Engine hiện hành của hệ thống."
+                        }
+                      }
                     }
                   }
                 }
@@ -150,21 +219,30 @@
                       "items": {
                         "type": "string",
                         "enum": [
-                          "top"
+                          "top",
+                          "outer",
+                          "bottom",
+                          "dress"
                         ]
                       }
                     },
                     "maxGarments": {
                       "type": "integer",
-                      "enum": [
-                        1
-                      ]
+                      "minimum": 1,
+                      "maximum": 3,
+                      "description": "3 với CatVTON; 1 với HR-VITON và VITON-HD."
                     },
                     "keepBackground": {
                       "type": "boolean"
                     },
                     "engine": {
-                      "type": "string"
+                      "type": "string",
+                      "enum": [
+                        "segformer-b2-clothes",
+                        "dwpose-body25+lip20",
+                        "openpose-body25+lip20"
+                      ],
+                      "description": "Bộ tiền xử lý: segformer-b2-clothes cho CatVTON; DWPose/OpenPose + LIP20 cho HR-VITON và VITON-HD."
                     },
                     "preprocessingVersion": {
                       "type": "string"
@@ -231,7 +309,7 @@
         "tags": [
           "AI Vision Pipeline"
         ],
-        "summary": "Bước 2: tạo job VITON-HD cho đúng một áo thân trên",
+        "summary": "Bước 2: tạo job thử đồ (CatVTON 1–3 món; HR-VITON/VITON-HD đúng một áo thân trên)",
         "requestBody": {
           "required": true,
           "content": {
@@ -257,7 +335,7 @@
                   "items": {
                     "type": "array",
                     "minItems": 1,
-                    "maxItems": 1,
+                    "maxItems": 3,
                     "items": {
                       "type": "object",
                       "required": [
@@ -266,14 +344,15 @@
                       "properties": {
                         "id": {
                           "type": "string",
-                          "description": "ID áo thân trên trong catalog; category/slot do server kiểm tra."
+                          "description": "ID sản phẩm trong catalog; slot (top/outer/bottom/dress) do server suy ra từ category/cut, không tin client."
                         },
                         "garmentImage": {
                           "type": "string",
                           "description": "Tùy chọn: Data URI ảnh tự tải lên, hoặc đúng đường dẫn ảnh /images/garments/ của chính sản phẩm này; ảnh của sản phẩm khác trả 400 INVALID_TRYON."
                         }
                       }
-                    }
+                    },
+                    "description": "Tối đa 3 món với CatVTON; HR-VITON và VITON-HD nhận đúng 1 áo thân trên, vượt giới hạn trả 422 UNSUPPORTED_OUTFIT."
                   },
                   "forceRefresh": {
                     "type": "boolean",
@@ -456,7 +535,8 @@
           },
           "engine": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Engine đã tạo kết quả: catvton, hr-viton hoặc viton-hd."
           },
           "modelVersion": {
             "type": "string",

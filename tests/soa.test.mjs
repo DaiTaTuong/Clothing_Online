@@ -456,11 +456,12 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     }
   });
 
-  await t.test('Dịch vụ 04 & 05 (Thành & Trí): Trạng thái VITON-HD và kiểm tra đầu vào khi không có dịch vụ AI', async () => {
+  await t.test('Dịch vụ 04 & 05 (Thành & Trí): Trạng thái engine CatVTON mặc định và kiểm tra đầu vào khi không có dịch vụ AI', async () => {
     const client = createClient();
     const status = await client('/api/ai/status');
     assert.equal(status.status, 200);
-    assert.equal(status.data.engine, 'viton-hd');
+    assert.equal(status.data.engine, process.env.VTON_ENGINE || 'catvton');
+    assert.equal(status.data.lifecycle.current, 'catvton');
     assert.equal(status.data.ready, false);
     const invalid = await client('/api/ai/validate-and-matting', 'POST', { image: 'broken' });
     assert.equal(invalid.status, 400);
@@ -468,7 +469,8 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     const image = 'data:image/png;base64,' + png.toString('base64');
     const missing = await client('/api/ai/validate-and-matting', 'POST', { image });
     assert.equal(missing.status, 503);
-    const unsupported = await client('/api/ai/try-on', 'POST', { personImage: image, items: [{ id: 'blue-jeans' }] });
+    const tooMany = ['rose-knit', 'blue-jeans', 'navy-blazer', 'sage-tee'].map(id => ({ id }));
+    const unsupported = await client('/api/ai/try-on', 'POST', { personImage: image, items: tooMany });
     assert.equal(unsupported.status, 422);
     const unavailable = await client('/api/ai/try-on', 'POST', { personImage: image, items: [{ id: 'rose-knit' }] });
     assert.equal(unavailable.status, 503);

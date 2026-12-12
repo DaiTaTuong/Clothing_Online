@@ -4,6 +4,7 @@ import { byId } from '../../../../data/catalog.mjs';
 import { mannequin } from '../../../../shared/contracts/mannequin.mjs';
 import { sampleProfile } from '../../../../shared/contracts/index.mjs';
 import { day, digest, fail, now, uuid } from '../../platform/store.mjs';
+import { configuredEngine } from './engines.mjs';
 
 export async function createJobs(store) {
   const { get, all, run } = store;
@@ -86,7 +87,7 @@ export async function createJobs(store) {
     const product = type === 'try-on' ? byId.get(body.productId) : null;
     if (type === 'try-on' && !product) throw fail(404, 'NOT_FOUND', 'Sản phẩm không tồn tại.');
     const mode = type === 'avatar' ? (body.useFace === true ? 'face' : '2d') : (body.mode === 'ai' ? 'ai' : '2d');
-    if (mode !== '2d') throw fail(422, 'PHOTO_REQUIRED', 'Hãy tải ảnh người thật trong phòng thử đồ để dùng VITON-HD.');
+    if (mode !== '2d') throw fail(422, 'PHOTO_REQUIRED', 'Hãy tải ảnh người thật trong phòng thử đồ để dùng thử đồ AI.');
     let source;
     if (type === 'try-on' && body.avatarId) {
       const avatar = await job(owner, body.avatarId);
@@ -180,7 +181,7 @@ export async function createJobs(store) {
           }
           const media = await insert(owner, 'try-on-source', source);
           const p = { stage: 'queued', profileVersion: state.profileVersion, productId: product.id,
-            productIds: options.productIds || [product.id], mode: 'ai', engine: options.engine || 'viton-hd', modelVersion,
+            productIds: options.productIds || [product.id], mode: 'ai', engine: options.engine || configuredEngine(), modelVersion,
             sourceImageId: media.id, framing: options.framing, warnings: [], saved: false };
           await run('INSERT INTO jobs VALUES (?,?,?,?,?,?,?,?)', id, owner, 'try-on', cacheKey, 'queued', JSON.stringify(p), now(), now() + day);
         });
@@ -207,7 +208,7 @@ export async function createJobs(store) {
               modelVersion: result.modelVersion, framing: result.framing || p.framing, warnings: result.warnings || [] });
           });
         } catch (error) {
-          await update('failed', { stage: 'failed', error: error.message || 'VITON-HD chưa tạo được kết quả.', errorCode: error.code || 'VTON_FAILED' });
+          await update('failed', { stage: 'failed', error: error.message || 'Model thử đồ chưa tạo được kết quả.', errorCode: error.code || 'VTON_FAILED' });
         }
       }).catch(error => console.error('VITON job storage error:', error.message)).finally(() => { pendingCount--; });
       return { ...initial, cached: false, reused: false };
