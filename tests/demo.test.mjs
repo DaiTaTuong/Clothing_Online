@@ -27,6 +27,9 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
     ['áo thun tím mận',p=>p.cut==='tee'&&p.color==='Tím mận'],
     ['đầm đen công sở',p=>p.category==='dresses'&&p.color==='Đen'&&p.occasions.includes('office')],
     ['quần hack chiều cao',p=>p.category==='bottoms'],
+    ['Tìm quần hack chiều cao',p=>p.category==='bottoms'],
+    ['Tư vấn đồ đi làm',p=>p.occasions.includes('office')],
+    ['áo cổ bẻ',p=>p.category==='tops'],
   ];
   for (const [q,accept] of cases) {
     const { results } = ranked({q},sampleProfile);
@@ -38,6 +41,10 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
   const set=ranked({q:'phối set đi làm dưới 1,2 triệu'},sampleProfile).results;
   assert.equal(set.length,2);
   assert.ok(set.reduce((n,r)=>n+r.product.price,0)<=1200000);
+  const shirtSet=ranked({q:'phối set có áo sơ mi đi làm'},sampleProfile).results;
+  assert.equal(shirtSet.length,2);
+  assert.equal(shirtSet[0].product.cut,'shirt');
+  assert.equal(shirtSet[1].product.category,'bottoms');
   const sampleBottom = products.find(p => p.category === 'bottoms');
   assert.match(answer('Tôi mặc size gì?',null,sampleBottom).text,/số đo/);
   assert.match(answer('Tôi mặc size gì?',{...sampleProfile,bust:89},sampleBottom).text,/size S/);

@@ -1,5 +1,5 @@
 import { products } from '../../../../data/catalog.mjs';
-import { bodyShape, categoryNames, fitSize, money, occasionNames, skinGroup, tones } from '../../../../shared/contracts/index.mjs';
+import { bodyShape, calculateComboPricing, categoryNames, fitSize, money, occasionNames, skinGroup, tones } from '../../../../shared/contracts/index.mjs';
 
 export const normalize = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g,'d').replace(/[^a-z0-9.,]+/g,' ').trim();
 const find = (q, pattern) => pattern.test(q);
@@ -37,7 +37,8 @@ export function parseIntent(text) {
   else if (find(q, /\b(wrap|vat cheo|dam quan|vay quan)\b/)) cut = 'wrap';
   else if (find(q, /\b(dam midi|vay midi|dam suong|vay suong)\b/)) cut = 'dress';
 
-  return { q, category, occasion, tone, budget, cut, requestedSize, outfit: /\b(phoi|set|nguyen bo)\b/.test(q) && !category, tall: /\b(hack chieu cao|chan dai|thap|nho nguoi)\b/.test(q) };
+  const outfit = /\b(phoi|set|nguyen bo)\b/.test(q) && (!category || /\b(phoi do|phoi set|ca set|nguyen bo)\b/.test(q));
+  return { q, category, occasion, tone, budget, cut, requestedSize, outfit, tall: /\b(hack chieu cao|chan dai|thap|nho nguoi)\b/.test(q) };
 }
 
 const stop = new Set('tim toi minh cho ban mot chiec cai dep nao can muon cac nhung loai the nao hay voi hop theo do gia mau ton kien tu van'.split(' '));
@@ -52,22 +53,27 @@ export function ranked(filters = {}, profile = null, chat = false) {
   
   // Danh mục màu sắc phong phú
   const colors = [
-    'trang nga','xanh navy','xanh reu','xanh sage','xanh phan','hong dat','nau dat','do ruou','tim man','cam dat',
+    'trang nga','trang den','da sac','xanh navy','xanh ngoc','xanh reu','xanh sage','xanh phan','hong dat','nau dat','do ruou','tim man','cam dat',
     'den','trang','kem','be','nau','xanh','hong','do','cam','tim','xam'
   ];
-  const queryNoSkin = intent.q.replace(/da (nau|ngam|toi|sang|trung tinh)/g,'');
+  const rawLower = String(filters.q ?? '').toLowerCase()
+    .replace(/(^|[\s,.!?])(?:tìm|đồ|đó|độ|đến|bẻ|bé)(?=$|[\s,.!?])/g, '$1');
+  const queryNoSkin = normalize(rawLower)
+    .replace(/da (nau|ngam|toi|sang|trung tinh)/g, '')
+    .replace(/^(?:tim|can tim|muon tim)\b/g, '');
   const color = colors.find(c => new RegExp('(?:^| )'+c+'(?: |$)').test(queryNoSkin));
   const applyColor = color && !/\b(mau nao|mau gi|ton da)\b/.test(intent.q) && !intent.outfit;
   const skin = tone || skinGroup(profile), shape = bodyShape(profile);
 
   const results = products.flatMap(p => {
     if (!Object.values(p.stock).some(n => n > 0)) return [];
-    if (base && p.category !== base) return [];
+    if (base && !intent.outfit && p.category !== base) return [];
     if (event && !p.occasions.includes(event)) return [];
     if (tone && !p.tones.includes(tone)) return [];
     if (max !== null && p.price > max) return [];
     if (size && !p.stock[size]) return [];
-    if (intent.cut === 'jeans' ? p.id !== 'blue-jeans' : (intent.cut && p.cut !== intent.cut)) return [];
+    const applyCut = intent.cut && (!intent.outfit || !base || p.category === base);
+    if (applyCut && (intent.cut === 'jeans' ? p.id !== 'blue-jeans' : p.cut !== intent.cut)) return [];
 
     // So khớp màu sắc linh hoạt
     if (applyColor) {
@@ -141,7 +147,11 @@ export function answer(message, profile, current, history = []) {
   if (wantSize && !profile) return { text:'Bạn thêm số đo ngực, eo và hông trong Hồ sơ vóc dáng nhé. Mình sẽ đối chiếu bảng size của từng món. Bạn vẫn có thể tự chọn size khi thêm vào giỏ.', cards };
   if (!cards.length) return { text:'Mình chưa tìm được món đáp ứng các tiêu chí này. Bạn muốn đổi ngân sách, loại trang phục hay dịp mặc?', cards };
   if (wantSize) return { text:cards.map(r=>r.recommendedSize ? `${r.product.name}: tham khảo size ${r.recommendedSize} theo số đo đã lưu.` : `${r.product.name}: chưa có size phù hợp còn hàng theo bảng mẫu.`).join(' '), cards };
-  const setup = intent.outfit && cards.length > 1 ? `Phối ${cards[0].product.name} với ${cards[1].product.name}. Tổng hai món là ${money(cards.reduce((n,r)=>n+r.product.price,0))}.` :
+  const setPricing = intent.outfit && cards.length > 1 ? calculateComboPricing(cards.map(r => r.product)) : null;
+  const setup = setPricing
+    ? (setPricing.comboApplied
+      ? `Phối ${cards[0].product.name} với ${cards[1].product.name}. Tổng niêm yết ${money(setPricing.subtotal)}, ưu đãi combo 5% còn ${money(setPricing.total)}.`
+      : `Phối ${cards[0].product.name} với ${cards[1].product.name}. Tổng hai món là ${money(setPricing.total)}.`) :
     intent.outfit ? `Bạn có thể chọn ${cards[0].product.name} làm trang phục một món cho dịp này.` :
     `Mình chọn ${cards.map(r=>r.product.name).join(', ')}${intent.occasion ? ` cho dịp ${occasionNames[intent.occasion].toLowerCase()}` : ''}.`;
   const advice = /\b(mau nao|mau gi|ton da)\b/.test(q) && profile ? ` Với tông ${tones[profile.tone].name.toLowerCase()}, thử ${cards[0].product.color.toLowerCase()} để tạo điểm nhấn.` :
