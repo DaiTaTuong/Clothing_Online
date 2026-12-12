@@ -51,6 +51,9 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
   const followup=answer('còn dưới 500k',sampleProfile,null,[{role:'user',text:'quần đi làm'}]);
   assert.deepEqual(followup.cards.map(r=>r.productId),['cream-skirt']);
   assert.match(answer('nên mặc cổ gì cho khuôn mặt tròn',{...sampleProfile,faceShape:'round'},null).text,/cổ chữ V/);
+  const measureReply=answer('quần áo này có phải xét thêm chiều cao lẫn cân nặng ko',sampleProfile,null);
+  assert.equal(measureReply.cards.length,0);
+  assert.match(measureReply.text,/chiều cao và cân nặng/);
   assert.equal(products.length, 17);
 });
 
