@@ -5,9 +5,17 @@ import { byId } from '../../../data/catalog.mjs';
 import { digest, fail } from '../platform/store.mjs';
 import { imageBytes, inferTryOn, modelStatus, requireModel, serviceRequest } from '../modules/tryon/client.mjs';
 
-async function garmentBytes(root, source) {
+async function garmentBytes(root, source, fallbackLocal = null) {
   if (typeof source !== 'string') throw fail(400, 'INVALID_TRYON', 'Thiếu ảnh áo.');
   if (source.startsWith('data:image/')) return (await imageBytes(source)).bytes;
+  if (source.startsWith('http://') || source.startsWith('https://')) {
+    try {
+      const res = await fetch(source);
+      if (res.ok) return Buffer.from(await res.arrayBuffer());
+    } catch { /* fallback to local backup below */ }
+    if (!fallbackLocal) throw fail(400, 'INVALID_TRYON', 'Không tải được ảnh áo từ Supabase Storage.');
+    source = fallbackLocal;
+  }
   const publicRoot = resolve(root, 'frontend', 'public');
   const path = resolve(publicRoot, '.' + source);
   if (!source.startsWith('/images/garments/') || !path.startsWith(publicRoot + sep)) {
@@ -18,7 +26,7 @@ async function garmentBytes(root, source) {
 }
 
 export async function handleAiVisionRoutes(ctx) {
-  const { req, res, m, p, s, root, jobs, body, json, rate } = ctx;
+  const { req, res, m, p, s, root, store, jobs, body, json, rate } = ctx;
   if (p === '/api/ai/status' && m === 'GET') {
     json(res, await modelStatus());
     return true;
@@ -67,9 +75,14 @@ export async function handleAiVisionRoutes(ctx) {
       const product = byId.get(raw.id);
       // Slot lấy từ catalog, không tin client (tránh khai đầm thành áo).
       const slot = product.category === 'dresses' ? 'dress' : product.category === 'bottoms' ? 'bottom' : product.cut === 'blazer' ? 'outer' : 'top';
-      // Chỉ nhận đúng ảnh của sản phẩm hoặc ảnh tự tải lên (data URL); không mượn ảnh sản phẩm khác.
-      const clientImage = raw.garmentImage || raw.garment_image || null;
-      if (typeof clientImage === 'string' && !clientImage.startsWith('data:image/') && clientImage !== product.garmentImage) {
+      // Chỉ nhận đúng ảnh của sản phẩm (local hoặc URL đã lưu trong DB) hoặc ảnh tự tải lên (data URL).
+      const dbImages = await store.getProductImages(product.id);
+      const clientImage = raw.garmentImage ?? raw.garment_image ?? null;
+      if (clientImage !== null && typeof clientImage !== 'string') {
+        throw fail(400, 'INVALID_TRYON', 'Đường dẫn ảnh áo không hợp lệ.');
+      }
+      const isAllowedUrl = clientImage === product.garmentImage || (dbImages?.garmentImage && clientImage === dbImages.garmentImage);
+      if (typeof clientImage === 'string' && !clientImage.startsWith('data:image/') && !isAllowedUrl) {
         throw fail(400, 'INVALID_TRYON', `Ảnh áo không khớp sản phẩm ${product.name}.`);
       }
       if (!isCatvton) {
@@ -79,7 +92,10 @@ export async function handleAiVisionRoutes(ctx) {
       } else if (!['top', 'outer', 'bottom', 'dress'].includes(slot)) {
         throw fail(422, 'UNSUPPORTED_OUTFIT', `Không hỗ trợ loại trang phục: ${slot}.`);
       }
-      const bytes = await garmentBytes(root, clientImage || product.garmentImage);
+      const garmentSource = typeof clientImage === 'string' && clientImage.startsWith('data:image/')
+        ? clientImage
+        : (dbImages?.garmentImage || product.garmentImage);
+      const bytes = await garmentBytes(root, garmentSource, product.garmentImage);
       let garment;
       try { garment = await sharp(bytes, { limitInputPixels: 25_000_000 }).rotate().png().toBuffer(); }
       catch { throw fail(400, 'INVALID_TRYON', 'Ảnh áo bị hỏng hoặc quá lớn.'); }

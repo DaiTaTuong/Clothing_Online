@@ -615,6 +615,142 @@
           }
         }
       ]
+    },
+    {
+      "name": "04. Orders & API Lifecycle (v1 -> v2)",
+      "item": [
+        {
+          "name": "O1. Create Order (POST /api/orders -> 201 + Location)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Has Location header', () => pm.expect(pm.response.headers.get('Location')).to.include('/api/orders/'));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set('orderId', pm.response.json().order.orderId);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shippingInfo\": {\n    \"fullName\": \"Nguyễn Xuân Tường\",\n    \"phone\": \"0901234567\",\n    \"address\": \"123 Cầu Giấy, Hà Nội\",\n    \"note\": \"Giao giờ hành chính\"\n  },\n  \"paymentMethod\": \"cod\"\n}"
+            },
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "O2. List Orders v1 (Deprecated + Sunset Headers)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Deprecation header present', () => pm.expect(pm.response.headers.get('Deprecation')).to.eql('true'));",
+                  "pm.test('Sunset header present', () => pm.expect(pm.response.headers.get('Sunset')).to.be.a('string'));",
+                  "pm.test('Successor Link present', () => pm.expect(pm.response.headers.get('Link')).to.include('/api/v2/orders'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/orders"
+          }
+        },
+        {
+          "name": "O3. Get Order Detail v1 (Follow Location Header)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Matches orderId', () => pm.expect(pm.response.json().order.orderId).to.eql(pm.collectionVariables.get('orderId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "O4. List Orders v2 (Paginated Envelope + Pricing Currency)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('X-API-Version 2.0', () => pm.expect(pm.response.headers.get('X-API-Version')).to.eql('2.0'));",
+                  "pm.test('Has data/meta/links envelope', () => {",
+                  "  const j = pm.response.json();",
+                  "  pm.expect(j.data).to.be.an('array');",
+                  "  pm.expect(j.meta.version).to.eql('2.0');",
+                  "  pm.expect(j.links.self).to.include('/api/v2/orders');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v2/orders?page=1&limit=10"
+          }
+        },
+        {
+          "name": "O5. Get Order Detail v2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Normalized pricing VND', () => pm.expect(pm.response.json().data.pricing.currency).to.eql('VND'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v2/orders/{{orderId}}"
+          }
+        },
+        {
+          "name": "O6. Admin Adjust Inventory (PATCH /api/admin/inventory)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"rose-knit\",\n  \"size\": \"M\",\n  \"delta\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/admin/inventory"
+          }
+        }
+      ]
     }
   ]
 }

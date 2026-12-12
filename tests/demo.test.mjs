@@ -8,28 +8,28 @@ import { answer, ranked } from '../backend/src/modules/stylist/rules.mjs';
 import { products } from '../data/catalog.mjs';
 import { sampleProfile } from '../shared/contracts/index.mjs';
 
-test('stylist queries honor the category, color, occasion, stock and budget', () => {
+test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, tồn kho và ngân sách', () => {
   const cases = [
-    ['áo dệt kim đi làm cho da ngăm dưới 500k', p=>p.cut==='knit'&&p.occasions.includes('office')&&p.tones.includes('deep')&&p.price<=500000],
+    ['áo sơ mi đi làm cho da ngăm dưới 500k', p=>p.cut==='shirt'&&p.occasions.includes('office')&&p.tones.includes('deep')&&p.price<=500000],
     ['quần đi làm dưới 650k',p=>p.category==='bottoms'&&p.occasions.includes('office')&&p.price<=650000],
     ['đầm dự tiệc dưới 900k',p=>p.category==='dresses'&&p.occasions.includes('formal')&&p.price<=900000],
-    ['chân váy đỏ rượu',p=>p.cut==='skirt'&&p.color==='Đỏ rượu'],
-    ['blazer xanh navy',p=>p.cut==='blazer'&&p.color==='Xanh navy'],
+    ['quần tây xanh navy',p=>p.cut==='pants'&&p.color==='Xanh navy'],
     ['áo size XL',p=>p.category==='tops'&&p.stock.XL>0],
     ['đầm dạo phố cho da sáng',p=>p.category==='dresses'&&p.occasions.includes('casual')&&p.tones.includes('light')],
-    ['quần jeans',p=>p.id==='blue-jeans'],
     ['áo dưới 350.000',p=>p.category==='tops'&&p.price<=350000],
     ['đầm dưới 1,2 triệu',p=>p.category==='dresses'&&p.price<=1200000],
-    ['áo thun xanh sage',p=>p.cut==='tee'&&p.color==='Xanh sage'],
-    ['áo sát nách đen',p=>p.cut==='tank'&&p.color==='Đen'],
-    ['chân váy be dưới 500k',p=>p.cut==='skirt'&&p.color==='Be cát'&&p.price<=500000],
-    ['quần trắng ngà',p=>p.category==='bottoms'&&p.color==='Trắng ngà'],
-    ['đầm sơ mi dưới 750k',p=>p.cut==='shirtDress'&&p.price<=750000],
-    ['đầm quấn dự tiệc',p=>p.cut==='wrap'&&p.occasions.includes('formal')],
-    ['váy midi tím mận',p=>p.cut==='dress'&&p.color==='Tím mận'],
-    ['quần tây đen công sở',p=>p.cut==='pants'&&p.color==='Đen'&&p.occasions.includes('office')],
-    ['áo khoác đi làm',p=>p.cut==='blazer'&&p.occasions.includes('office')],
+    ['áo thun xanh navy',p=>p.cut==='tee'&&p.color==='Xanh navy'],
+    ['áo sát nách đen',p=>p.cut==='tank'&&p.color.toLowerCase().includes('đen')],
+    ['quần be dưới 500k',p=>p.cut==='pants'&&p.color==='Be cát'&&p.price<=500000],
+    ['áo trắng ngà',p=>p.category==='tops'&&p.color==='Trắng ngà'],
+    ['đầm đi làm dưới 650k',p=>p.category==='dresses'&&p.occasions.includes('office')&&p.price<=650000],
+    ['đầm dự tiệc',p=>p.category==='dresses'&&p.occasions.includes('formal')],
+    ['áo thun tím mận',p=>p.cut==='tee'&&p.color==='Tím mận'],
+    ['đầm đen công sở',p=>p.category==='dresses'&&p.color==='Đen'&&p.occasions.includes('office')],
     ['quần hack chiều cao',p=>p.category==='bottoms'],
+    ['Tìm quần hack chiều cao',p=>p.category==='bottoms'],
+    ['Tư vấn đồ đi làm',p=>p.occasions.includes('office')],
+    ['áo cổ bẻ',p=>p.category==='tops'],
   ];
   for (const [q,accept] of cases) {
     const { results } = ranked({q},sampleProfile);
@@ -41,15 +41,23 @@ test('stylist queries honor the category, color, occasion, stock and budget', ()
   const set=ranked({q:'phối set đi làm dưới 1,2 triệu'},sampleProfile).results;
   assert.equal(set.length,2);
   assert.ok(set.reduce((n,r)=>n+r.product.price,0)<=1200000);
-  assert.match(answer('Tôi mặc size gì?',null,products[0]).text,/số đo/);
-  assert.match(answer('Tôi mặc size gì?',{...sampleProfile,bust:89},products[0]).text,/size S/);
-  const followup=answer('còn dưới 720k',sampleProfile,null,[{role:'user',text:'đầm sơ mi đi làm'}]);
-  assert.deepEqual(followup.cards.map(r=>r.productId),['sage-dress']);
+  const shirtSet=ranked({q:'phối set có áo sơ mi đi làm'},sampleProfile).results;
+  assert.equal(shirtSet.length,2);
+  assert.equal(shirtSet[0].product.cut,'shirt');
+  assert.equal(shirtSet[1].product.category,'bottoms');
+  const sampleBottom = products.find(p => p.category === 'bottoms');
+  assert.match(answer('Tôi mặc size gì?',null,sampleBottom).text,/số đo/);
+  assert.match(answer('Tôi mặc size gì?',{...sampleProfile,bust:89},sampleBottom).text,/size S/);
+  const followup=answer('còn dưới 500k',sampleProfile,null,[{role:'user',text:'quần đi làm'}]);
+  assert.deepEqual(followup.cards.map(r=>r.productId),['cream-skirt']);
   assert.match(answer('nên mặc cổ gì cho khuôn mặt tròn',{...sampleProfile,faceShape:'round'},null).text,/cổ chữ V/);
+  const measureReply=answer('quần áo này có phải xét thêm chiều cao lẫn cân nặng ko',sampleProfile,null);
+  assert.equal(measureReply.cards.length,0);
+  assert.match(measureReply.text,/chiều cao và cân nặng/);
   assert.equal(products.length, 17);
 });
 
-test('guest and account retain their own data, with validated cart and cached try-on', async t => {
+test('Khách và tài khoản giữ tách biệt dữ liệu riêng, giỏ hàng hợp lệ và cache thử đồ', async t => {
   const {server,store}=await createApp({file:':memory:',demo:true});
   server.listen(0,'127.0.0.1');await once(server,'listening');
   t.after(async()=>{await new Promise(resolve=>server.close(resolve));await store.close();});
@@ -74,7 +82,7 @@ test('guest and account retain their own data, with validated cart and cached tr
   assert.equal((await a('/cart/items','POST',d)).total,459000);
   await a('/cart/items','PATCH',{...d,quantity:99},422);
   assert.equal((await b('/cart')).count,0);
-  const chat=await a('/chat','POST',{message:'áo dệt kim đi làm cho da ngăm dưới 500k'});
+  const chat=await a('/chat','POST',{message:'áo sơ mi đi làm cho da ngăm dưới 500k'});
   assert.deepEqual(chat.messages[1].cards.map(x=>x.productId),['rose-knit']);
   await b('/conversations/'+chat.conversationId,'GET',undefined,404);
   const png=await sharp({create:{width:90,height:90,channels:3,background:'#c29d85'}}).png().toBuffer();

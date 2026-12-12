@@ -225,7 +225,7 @@
         "tags": [
           "Identity & Session"
         ],
-        "summary": "Đăng xuất và khởi tạo phiên khách mới",
+        "summary": "Đăng xuất (thu hồi phiên Cognito nếu có) và khởi tạo phiên khách mới",
         "responses": {
           "200": {
             "description": "Đăng xuất thành công",
@@ -233,6 +233,368 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/confirm-email": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Xác thực email đăng ký bằng mã OTP 6 chữ số (Amazon Cognito)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "code"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "example": "123456"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Xác thực email thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "confirmed": {
+                      "type": "boolean"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Mã OTP sai hoặc đã hết hạn (INVALID_CODE / CODE_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Email hoặc mã OTP không đúng định dạng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/resend-code": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Gửi lại mã xác thực email OTP (Amazon Cognito)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã gửi lại mã xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sent": {
+                      "type": "boolean"
+                    },
+                    "destination": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn gửi email (RATE_LIMIT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/forgot-password": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Yêu cầu gửi mã OTP đặt lại mật khẩu qua email (Amazon Cognito)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã gửi mã đặt lại mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sent": {
+                      "type": "boolean"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "destination": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn gửi email (RATE_LIMIT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/reset-password": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Đặt lại mật khẩu mới bằng mã OTP đã nhận qua email (Amazon Cognito)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "code",
+                  "newPassword"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "example": "123456"
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128,
+                    "example": "NewPassword2026!"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đặt lại mật khẩu thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reset": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Mã OTP sai hoặc hết hạn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Mật khẩu mới chưa đạt yêu cầu hoặc dữ liệu sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/change-password": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Đổi mật khẩu cho người dùng đang đăng nhập (hỗ trợ cả Cognito và Local Auth)",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ],
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đổi mật khẩu thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "changed": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc sai mật khẩu hiện tại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Mật khẩu mới trùng mật khẩu cũ hoặc chưa đủ mạnh",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -335,6 +697,12 @@
                     "jobs": {
                       "type": "integer"
                     },
+                    "orders": {
+                      "type": "integer"
+                    },
+                    "inventoryUnits": {
+                      "type": "integer"
+                    },
                     "settings": {
                       "type": "object"
                     }
@@ -345,6 +713,141 @@
           },
           "403": {
             "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/inventory": {
+      "patch": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Tăng, giảm hoặc đặt lại số lượng tồn kho sản phẩm theo size (chỉ dành cho admin)",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "productId",
+                  "size"
+                ],
+                "properties": {
+                  "productId": {
+                    "type": "string",
+                    "example": "rose-knit"
+                  },
+                  "size": {
+                    "type": "string",
+                    "example": "M"
+                  },
+                  "delta": {
+                    "type": "integer",
+                    "description": "Số lượng tăng (+N) hoặc giảm (-N)",
+                    "example": 5
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Đặt số lượng tồn kho cố định (không dùng cùng lúc với delta)"
+                  }
+                }
+              },
+              "examples": {
+                "restock": {
+                  "summary": "Nhập thêm 5 sản phẩm vào kho",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "delta": 5
+                  }
+                },
+                "deduct": {
+                  "summary": "Giảm 2 sản phẩm trong kho",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "delta": -2
+                  }
+                },
+                "setExact": {
+                  "summary": "Đặt cố định tồn kho bằng 20",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "quantity": 20
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật tồn kho thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "productId": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "string"
+                    },
+                    "previous": {
+                      "type": "integer"
+                    },
+                    "quantity": {
+                      "type": "integer"
+                    },
+                    "stock": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sản phẩm hoặc size không tồn tại (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ hoặc giảm quá tồn kho hiện có (INVALID_INVENTORY)",
             "content": {
               "application/json": {
                 "schema": {
@@ -981,6 +1484,401 @@
         }
       }
     },
+    "/api/orders/{id}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "deprecated": true,
+        "summary": "Chi tiết một đơn hàng theo ID (v1 - có header Deprecation/Sunset)",
+        "description": "Trả chi tiết đơn hàng thuộc phiên hiện tại (khớp với header Location từ POST /api/orders). Chặn truy cập chéo (IDOR) bằng cách chỉ tìm đơn thuộc owner hiện tại. Kèm header Deprecation, Sunset và Link sang /api/v2/orders/{id}.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chi tiết đơn hàng (v1)",
+            "headers": {
+              "X-API-Version": {
+                "schema": {
+                  "type": "string",
+                  "example": "1.0"
+                }
+              },
+              "Deprecation": {
+                "schema": {
+                  "type": "string",
+                  "example": "true"
+                }
+              },
+              "Sunset": {
+                "schema": {
+                  "type": "string",
+                  "example": "Wed, 30 Jun 2027 23:59:59 GMT"
+                }
+              },
+              "Link": {
+                "schema": {
+                  "type": "string",
+                  "example": "</api/v2/orders/ord-demo-001>; rel=\"successor-version\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/Order"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy đơn hàng hoặc đơn thuộc người dùng khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/payment": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Xác nhận hoặc cập nhật trạng thái thanh toán đơn hàng",
+        "description": "Cập nhật trạng thái thanh toán (unpaid: chưa thanh toán, processing: đang trong giao dịch, paid: đã thanh toán, failed: lỗi giao dịch). Hỗ trợ cả alias POST /api/orders/{id}/confirm-payment (mặc định status=paid). Trả 409 ALREADY_PAID nếu đơn đã thanh toán trước đó.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "unpaid",
+                      "processing",
+                      "paid",
+                      "failed"
+                    ],
+                    "example": "paid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật trạng thái thanh toán thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/Order"
+                    },
+                    "paymentStatus": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "paid"
+                        },
+                        "label": {
+                          "type": "string",
+                          "example": "Đã thanh toán"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Đơn hàng không tồn tại hoặc không thuộc quyền sở hữu"
+          },
+          "409": {
+            "description": "Đơn hàng đã thanh toán (ALREADY_PAID), không thể chuyển về trạng thái khác"
+          },
+          "422": {
+            "description": "Trạng thái thanh toán không hợp lệ (INVALID_PAYMENT_STATUS)"
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/cancel": {
+      "patch": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Hủy đơn hàng mới đặt và hoàn tồn kho nguyên tử",
+        "description": "Cho phép chủ đơn (hoặc Admin) hủy đơn khi mới đặt (status=confirmed và chưa thanh toán). Tự động hoàn lại số lượng tồn kho vào bảng inventory trong cùng transaction.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hủy đơn thành công và đã hoàn tồn kho",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/Order"
+                    },
+                    "restocked": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Đơn hàng không tồn tại hoặc không thuộc quyền sở hữu"
+          },
+          "409": {
+            "description": "Đơn đã hủy trước đó (ALREADY_CANCELLED) hoặc đã thanh toán (CANNOT_CANCEL_PAID)"
+          }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "deprecated": true,
+        "summary": "Danh sách đơn hàng v1 (Alias chuẩn versioning, thay thế bởi /api/v2/orders)",
+        "responses": {
+          "200": {
+            "description": "Danh sách đơn hàng định dạng phẳng v1 kèm header Deprecation/Sunset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Order"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Danh sách đơn hàng v2 (Envelope chuẩn, phân trang & chuẩn hóa tiền tệ VND)",
+        "description": "Phiên bản v2 của API đơn hàng: bổ sung phân trang (page, limit), bọc envelope { data, meta, links }, đổi orderId -> id, gom tiền tệ vào pricing { currency, subtotal, discount, total } và chuẩn hóa status { code, label }.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách đơn hàng định dạng v2",
+            "headers": {
+              "X-API-Version": {
+                "schema": {
+                  "type": "string",
+                  "example": "2.0"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrderV2"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "string",
+                          "example": "2.0"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "page": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "example": 10
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "self": {
+                          "type": "string",
+                          "example": "/api/v2/orders?page=1&limit=10"
+                        },
+                        "v1": {
+                          "type": "string",
+                          "example": "/api/v1/orders"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/orders/{id}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Chi tiết đơn hàng v2 theo ID (owner-scoped)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chi tiết đơn hàng định dạng v2",
+            "headers": {
+              "X-API-Version": {
+                "schema": {
+                  "type": "string",
+                  "example": "2.0"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OrderV2"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "string",
+                          "example": "2.0"
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy đơn hàng hoặc đơn thuộc người dùng khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/conversations/{id}": {
       "get": {
         "tags": [
@@ -1266,7 +2164,7 @@
                 "properties": {
                   "image": {
                     "type": "string",
-                    "description": "Data URI base64 (tối đa 5MB ảnh gốc)"
+                    "description": "Data URI base64 JPEG/PNG/WebP; tối đa 6.991.000 ký tự base64; JSON tối đa 7.000.000 bytes. Vượt JSON trả 413; ảnh sai hoặc base64 quá giới hạn trả 422."
                   }
                 }
               }
@@ -1301,6 +2199,36 @@
               }
             }
           },
+          "400": {
+            "description": "INVALID_JSON: JSON không hợp lệ hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt 7.000.000 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: yêu cầu Content-Type application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Định dạng hoặc kích thước ảnh không hợp lệ (INVALID_IMAGE)",
             "content": {
@@ -1310,8 +2238,19 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "RATE_LIMIT: upload quá 12 lần/phút/owner; request sai cũng tiêu thụ quota.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "12 request/phút/owner. Ảnh phải khớp MIME thật, tối thiểu 64×64 px, tối đa 25 triệu pixels. Sharp tự xoay, resize vừa 900×900 và lưu PNG. Upload mới thay faceId cũ và tăng profileVersion; dùng giá trị trả về cho job tiếp theo. Request sai cũng tiêu thụ quota."
       }
     },
     "/api/media/{id}": {
@@ -1436,6 +2375,16 @@
               }
             }
           },
+          "400": {
+            "description": "INVALID_JSON: JSON không hợp lệ hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "409": {
             "description": "Hồ sơ đã thay đổi (STALE_PROFILE)",
             "content": {
@@ -1446,8 +2395,38 @@
               }
             }
           },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt 32.768 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: yêu cầu Content-Type application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "PHOTO_REQUIRED: VITON-HD chỉ nhận ảnh người thật qua /api/ai/try-on."
+          },
+          "429": {
+            "description": "RATE_LIMIT: avatar + try-on tổng cộng quá 35 lần/phút/owner, kể cả cache.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -1528,6 +2507,16 @@
               }
             }
           },
+          "400": {
+            "description": "INVALID_JSON: JSON không hợp lệ hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Sản phẩm không tồn tại (NOT_FOUND)",
             "content": {
@@ -1548,10 +2537,41 @@
               }
             }
           },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt 32.768 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: yêu cầu Content-Type application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "PHOTO_REQUIRED: chuyển các chế độ AI/face cũ sang luồng upload ảnh VITON-HD."
+          },
+          "429": {
+            "description": "RATE_LIMIT: avatar + try-on tổng cộng quá 35 lần/phút/owner, kể cả cache.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
-        }
+        },
+        "description": "Minh họa 2D, không gọi GPU. Trả 202 cả khi tái sử dụng job; poll GET /api/jobs/{jobId}. Không dùng status 202 để suy ra ảnh đã tạo thành công. AI ảnh người thật dùng /api/ai/try-on: 202 cho job mới/đang chạy, 200 khi cache đã hoàn tất."
       }
     },
     "/api/try-ons/{id}": {
@@ -1591,7 +2611,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Chỉ owner của job try-on completed được lưu/gia hạn. Job của người khác, hết hạn, chưa hoàn tất hoặc sai type trả 404; không tiết lộ tài nguyên tồn tại."
       }
     },
     "/api/jobs/{id}": {
@@ -1631,7 +2652,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Chỉ owner được đọc job chưa hết hạn. 200 là đọc trạng thái thành công; client vẫn phải kiểm tra queued/processing/completed/failed và errorCode. Poll có backoff, dừng khi terminal; GET hiện không có rate-limit riêng."
       }
     },
     "/api/ai/status": {
@@ -2210,6 +3232,13 @@
               "member",
               "admin"
             ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "cognito",
+              "local"
+            ]
           }
         }
       },
@@ -2438,6 +3467,75 @@
           "status": {
             "type": "string",
             "example": "confirmed"
+          },
+          "tryOnJobId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrderV2": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ord-demo-001"
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "confirmed"
+              },
+              "label": {
+                "type": "string",
+                "example": "Đã xác nhận"
+              }
+            }
+          },
+          "pricing": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "example": "VND"
+              },
+              "subtotal": {
+                "type": "integer",
+                "example": 1148000
+              },
+              "discount": {
+                "type": "integer",
+                "example": 57400
+              },
+              "total": {
+                "type": "integer",
+                "example": 1090600
+              }
+            }
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "cod",
+              "bank_transfer",
+              "momo",
+              "card"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "shippingInfo": {
+            "$ref": "#/components/schemas/ShippingInfo"
           },
           "tryOnJobId": {
             "type": "string",

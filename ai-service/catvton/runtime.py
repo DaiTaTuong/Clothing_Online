@@ -4,7 +4,7 @@ from collections import OrderedDict
 from threading import RLock
 
 from viton.errors import ModelUnavailable
-from .masking import SegFormerClothesParser
+from .masking import PreparedCatVtonPerson, SegFormerClothesParser
 from .pipeline import CatVtonEngine
 
 
@@ -73,11 +73,14 @@ class CatVtonRuntime:
             missing = self.settings.missing()
             if missing:
                 raise ModelUnavailable('Thiếu tài nguyên CatVTON: ' + ', '.join(missing))
-            current = person
-            framing = None
+            base = self.prepare(person, keep_background=True)
+            current = base.person
             for item in ordered:
-                prepared = self.prepare(current, keep_background=True)
-                if framing is None:
-                    framing = prepared.framing
-                current = self.engine.render(prepared, item['garment'], item.get('mask'), slot=item['slot'])
-            return current, framing or 'half_body'
+                step_prepared = PreparedCatVtonPerson(
+                    person=current,
+                    labels=base.labels,
+                    upper_mask=base.upper_mask,
+                    framing=base.framing,
+                )
+                current = self.engine.render(step_prepared, item['garment'], item.get('mask'), slot=item['slot'])
+            return current, base.framing or 'half_body'

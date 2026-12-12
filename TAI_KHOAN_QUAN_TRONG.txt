@@ -1,0 +1,42 @@
+============================================================
+DANH SÁCH TÀI KHOẢN QUAN TRỌNG — DỰ ÁN FORME STUDIO
+============================================================
+
+1. TÀI KHOẢN ỨNG DỤNG WEB / SWAGGER UI
+   - Web App   : http://127.0.0.1:5173
+   - Swagger UI: http://127.0.0.1:5173/api/docs
+
+   [1.1] Tài khoản Quản trị (Admin)
+   - Email    : studio@forme.demo
+   - Mật khẩu : FormeStudio2026!
+   - Role     : admin
+   - Ghi chú  : Được phép gọi GET /api/admin/overview (200 OK) và xem mục "Quản trị demo"
+                trên trang Tài khoản. Yêu cầu DEMO_ADMIN=1 trong file .env.
+
+   [1.2] Tài khoản Khách hàng mẫu (Member)
+   - Email    : member@forme.demo
+   - Mật khẩu : FormeMember2026!
+   - Role     : member
+   - Ghi chú  : Đã seed sẵn hồ sơ số đo mẫu và 1 sản phẩm trong giỏ hàng.
+                Dùng để test phân quyền RBAC (gọi GET /api/admin/overview -> 403 FORBIDDEN).
+
+------------------------------------------------------------
+
+2. TÀI KHOẢN CƠ SỞ DỮ LIỆU (POSTGRESQL)
+
+   [2.1] PostgreSQL Docker Local (docker-compose.yml)
+   - Host     : 127.0.0.1
+   - Port     : 5432
+   - Database : forme_studio
+   - User     : group8
+   - Password : 12345678
+   - URL      : postgres://group8:12345678@127.0.0.1:5432/forme_studio
+
+   [2.2] PostgreSQL Cloud (Supabase Session Pooler)
+   - Cấu hình kết nối thật đang lưu trong file .env (biến DATABASE_URL).
+   - Lưu ý bảo mật: Không ghi mật khẩu Supabase/API Key thật vào file này để tránh lộ khi push lên GitHub.
+
+------------------------------------------------------------
+
+3. LỆNH KHỞI TẠO NHANH TÀI KHOẢN MẪU
+   npm.cmd run db:seed

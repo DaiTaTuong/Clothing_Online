@@ -1,5 +1,7 @@
 """Local CatVTON inference engine optimized for 6GB GPUs with sequential offloading."""
+from collections import OrderedDict
 import gc
+import hashlib
 import numpy as np
 import torch
 from torch.nn import functional as F
@@ -91,6 +93,16 @@ def _prepare_mask_tensor(mask):
     return torch.from_numpy(arr[None, None].copy())
 
 
+def _compose_result(generated, person_img, inpaint_mask, protect_mask=None):
+    """Single-pass feathered composite that hard-protects face, hair, hands and shoes."""
+    feather = np.asarray(inpaint_mask.filter(ImageFilter.GaussianBlur(radius=4)), dtype=np.float32) / 255.0
+    if protect_mask is not None:
+        protect = np.asarray(protect_mask.filter(ImageFilter.GaussianBlur(radius=1.5)), dtype=np.float32) / 255.0
+        feather = feather * (1.0 - protect)
+    blend = Image.fromarray(np.clip(feather * 255.0, 0, 255).round().astype(np.uint8), mode='L')
+    return Image.composite(generated, person_img, blend)
+
+
 class CatVtonEngine:
     def __init__(self, settings):
         self.settings = settings
@@ -99,6 +111,7 @@ class CatVtonEngine:
         self.unet = None
         self.device = None
         self.dtype = None
+        self._garment_latent_cache = OrderedDict()
 
     @property
     def loaded(self):
@@ -111,7 +124,7 @@ class CatVtonEngine:
         if missing:
             raise ModelUnavailable('Thiếu tài nguyên CatVTON: ' + ', '.join(missing))
         from accelerate import load_checkpoint_in_model
-        from diffusers import AutoencoderKL, DDIMScheduler, UNet2DConditionModel
+        from diffusers import AutoencoderKL, DDIMScheduler, DPMSolverMultistepScheduler, UNet2DConditionModel
 
         choice = self.settings.device
         if choice == 'cuda' and not torch.cuda.is_available():
@@ -122,11 +135,24 @@ class CatVtonEngine:
         if self.device.type == 'cuda':
             torch.set_float32_matmul_precision('high')
             torch.backends.cuda.matmul.allow_tf32 = True
+            torch.backends.cudnn.benchmark = True
 
-        self.scheduler = DDIMScheduler.from_pretrained(str(self.settings.base_dir), subfolder='scheduler', local_files_only=True)
+        base_scheduler = DDIMScheduler.from_pretrained(str(self.settings.base_dir), subfolder='scheduler', local_files_only=True)
+        if self.settings.scheduler == 'dpm++':
+            self.scheduler = DPMSolverMultistepScheduler.from_config(
+                base_scheduler.config,
+                algorithm_type='dpmsolver++',
+                use_karras_sigmas=True,
+            )
+            self._is_ddim = False
+        else:
+            self.scheduler = base_scheduler
+            self._is_ddim = True
         self.vae = AutoencoderKL.from_pretrained(str(self.settings.vae_dir), torch_dtype=self.dtype, local_files_only=True)
         self.vae.enable_slicing()
         self.vae.enable_tiling()
+        if self.device.type == 'cuda':
+            self.vae.to(memory_format=torch.channels_last)
         self.vae.eval().requires_grad_(False)
 
         self.unet = UNet2DConditionModel.from_pretrained(
@@ -134,15 +160,24 @@ class CatVtonEngine:
         )
         attn_modules = _init_catvton_adapter(self.unet)
         load_checkpoint_in_model(attn_modules, str(self.settings.attention_dir))
-        self.unet.to(dtype=self.dtype)
+        if self.device.type == 'cuda':
+            self.unet.to(dtype=self.dtype, memory_format=torch.channels_last)
+        else:
+            self.unet.to(dtype=self.dtype)
         self.unet.eval().requires_grad_(False)
 
     def _clear_cuda(self):
         if self.device is not None and self.device.type == 'cuda':
             torch.cuda.empty_cache()
 
+    def _to_device(self, tensor):
+        if self.device is not None and self.device.type == 'cuda' and tensor.device.type == 'cpu':
+            tensor = tensor.pin_memory()
+            return tensor.to(self.device, dtype=self.dtype, non_blocking=True)
+        return tensor.to(self.device, dtype=self.dtype)
+
     def _encode_vae(self, tensor):
-        tensor = tensor.to(self.device, dtype=self.dtype)
+        tensor = self._to_device(tensor)
         latent = self.vae.encode(tensor).latent_dist.sample()
         return latent * self.vae.config.scaling_factor
 
@@ -161,18 +196,23 @@ class CatVtonEngine:
 
     def _render(self, prepared, garment, garment_mask=None, slot='top'):
         from diffusers.utils.torch_utils import randn_tensor
-        from .masking import build_slot_mask
+        from .masking import build_slot_mask_pair, estimate_dress_length
         self._load()
         width, height = self.settings.width, self.settings.height
-        cloth, _ = garment_inputs(garment, garment_mask, (width, height))
+        cloth, cloth_mask = garment_inputs(garment, garment_mask, (width, height))
         person_img = prepared.person.resize((width, height), Image.Resampling.LANCZOS)
-        raw_mask = prepared.upper_mask if slot == 'top' else build_slot_mask(prepared.labels, slot)
-        inpaint_mask = raw_mask.resize((width, height), Image.Resampling.LANCZOS)
+        dress_length = estimate_dress_length(cloth_mask) if slot == 'dress' else 'long'
+        raw_mask, raw_protect = build_slot_mask_pair(prepared.labels, slot, dress_length=dress_length)
+        inpaint_mask = raw_mask.resize((width, height), Image.Resampling.NEAREST)
+        protect_mask = raw_protect.resize((width, height), Image.Resampling.NEAREST)
 
         image_t = _prepare_image_tensor(person_img)
         cond_t = _prepare_image_tensor(cloth)
         mask_t = _prepare_mask_tensor(inpaint_mask)
         masked_image_t = image_t * (mask_t < 0.5)
+
+        cloth_key = hashlib.sha256(cloth.tobytes()).hexdigest()
+        cached_cond = self._garment_latent_cache.get(cloth_key)
 
         generator = torch.Generator(device=self.device).manual_seed(self.settings.seed)
         concat_dim = -2
@@ -181,11 +221,18 @@ class CatVtonEngine:
             # Stage 1: VAE encode on GPU, then offload VAE to free VRAM for UNet
             self.vae.to(self.device)
             masked_latent = self._encode_vae(masked_image_t)
-            condition_latent = self._encode_vae(cond_t)
+            if cached_cond is not None:
+                self._garment_latent_cache.move_to_end(cloth_key)
+                condition_latent = self._to_device(cached_cond)
+            else:
+                condition_latent = self._encode_vae(cond_t)
+                self._garment_latent_cache[cloth_key] = condition_latent.detach().cpu()
+                while len(self._garment_latent_cache) > 24:
+                    self._garment_latent_cache.popitem(last=False)
             self.vae.to('cpu')
             self._clear_cuda()
 
-            mask_latent = F.interpolate(mask_t.to(self.device, dtype=self.dtype), size=masked_latent.shape[-2:], mode='nearest')
+            mask_latent = F.interpolate(self._to_device(mask_t), size=masked_latent.shape[-2:], mode='nearest')
             masked_latent_concat = torch.cat([masked_latent, condition_latent], dim=concat_dim)
             mask_latent_concat = torch.cat([mask_latent, torch.zeros_like(mask_latent)], dim=concat_dim)
 
@@ -212,7 +259,10 @@ class CatVtonEngine:
                 if do_cfg:
                     uncond, cond = noise_pred.chunk(2)
                     noise_pred = uncond + self.settings.guidance_scale * (cond - uncond)
-                latents = self.scheduler.step(noise_pred, t, latents, eta=1.0, generator=generator).prev_sample
+                if getattr(self, '_is_ddim', False):
+                    latents = self.scheduler.step(noise_pred, t, latents, eta=self.settings.eta, generator=generator).prev_sample
+                else:
+                    latents = self.scheduler.step(noise_pred, t, latents).prev_sample
             self.unet.to('cpu')
             self._clear_cuda()
 
@@ -226,6 +276,5 @@ class CatVtonEngine:
         pixels = ((decoded[0].float().cpu() / 2.0 + 0.5).clamp(0, 1).permute(1, 2, 0).numpy() * 255.0).round().astype(np.uint8)
         generated = Image.fromarray(pixels, mode='RGB')
 
-        # Repaint: keep 100% original background, face, hair, and lower body outside the feathered mask
-        blend_mask = inpaint_mask.filter(ImageFilter.GaussianBlur(radius=6))
-        return Image.composite(generated, person_img, blend_mask)
+        # Single-pass feathered composite with hard-protected face, hair, hands and shoes.
+        return _compose_result(generated, person_img, inpaint_mask, protect_mask)
