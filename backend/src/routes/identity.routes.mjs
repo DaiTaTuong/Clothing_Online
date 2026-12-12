@@ -3,6 +3,17 @@ import { resolve } from 'node:path';
 import { byId } from '../../../data/catalog.mjs';
 import { measurements, styles, faceShapes } from '../../../shared/contracts/index.mjs';
 import { hashPassword, checkPassword, digest, fail, now, uuid } from '../platform/store.mjs';
+import {
+  isCognitoEnabled,
+  cognitoSignUp,
+  cognitoConfirmSignUp,
+  cognitoResendCode,
+  cognitoSignIn,
+  cognitoForgotPassword,
+  cognitoConfirmForgotPassword,
+  cognitoChangePassword,
+  cognitoGlobalSignOut,
+} from '../platform/cognito.mjs';
 import { providerSettings } from '../modules/tryon/providers.mjs';
 
 const SPEC_FILES = [
@@ -105,34 +116,167 @@ export async function handleIdentityRoutes(ctx) {
 
   if (p.startsWith('/api/auth/') && m === 'POST') {
     if (p === '/api/auth/logout') {
-      await run('DELETE FROM sessions WHERE token=?', digest(s.token));
+      await cognitoGlobalSignOut({ accessToken: s.cognitoAccessToken });
+      const oldHash = digest(s.token);
+      await run('DELETE FROM cognito_sessions WHERE token=?', oldHash);
+      await run('DELETE FROM sessions WHERE token=?', oldHash);
       json(res, await payload(await startSession(res)));
       return true;
     }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const normalizeEmail = v => (typeof v === 'string' ? v.trim().toLowerCase() : '');
+    const cognitoOn = isCognitoEnabled();
+
+    if (p === '/api/auth/confirm-email') {
+      if (!cognitoOn) throw fail(503, 'COGNITO_NOT_CONFIGURED', 'Chức năng xác thực email cần cấu hình Cognito.');
+      rate('auth:' + req.socket.remoteAddress, 30, 15 * 60000);
+      const data = await body(req);
+      const email = normalizeEmail(data.email);
+      const code = typeof data.code === 'string' ? data.code.trim() : '';
+      if (!emailRegex.test(email) || !/^\d{6}$/.test(code)) {
+        throw fail(422, 'INVALID_CODE', 'Nhập email hợp lệ và mã xác thực gồm 6 chữ số.');
+      }
+      await cognitoConfirmSignUp({ email, code });
+      json(res, { confirmed: true, email, message: 'Xác thực email thành công. Bạn có thể đăng nhập ngay.' });
+      return true;
+    }
+
+    if (p === '/api/auth/resend-code') {
+      if (!cognitoOn) throw fail(503, 'COGNITO_NOT_CONFIGURED', 'Chức năng gửi lại mã cần cấu hình Cognito.');
+      rate('auth-mail:' + req.socket.remoteAddress, 15, 15 * 60000);
+      const data = await body(req);
+      const email = normalizeEmail(data.email);
+      if (!emailRegex.test(email)) throw fail(422, 'INVALID_EMAIL', 'Nhập email hợp lệ.');
+      const result = await cognitoResendCode({ email });
+      json(res, { sent: true, destination: result.destination, message: 'Đã gửi lại mã xác thực tới email của bạn.' });
+      return true;
+    }
+
+    if (p === '/api/auth/forgot-password') {
+      if (!cognitoOn) throw fail(503, 'COGNITO_NOT_CONFIGURED', 'Chức năng quên mật khẩu cần cấu hình Cognito.');
+      rate('auth-mail:' + req.socket.remoteAddress, 15, 15 * 60000);
+      const data = await body(req);
+      const email = normalizeEmail(data.email);
+      if (!emailRegex.test(email)) throw fail(422, 'INVALID_EMAIL', 'Nhập email hợp lệ.');
+      const result = await cognitoForgotPassword({ email });
+      json(res, {
+        sent: true,
+        email,
+        destination: result.destination,
+        message: 'Đã gửi mã đặt lại mật khẩu tới email của bạn.',
+      });
+      return true;
+    }
+
+    if (p === '/api/auth/reset-password') {
+      if (!cognitoOn) throw fail(503, 'COGNITO_NOT_CONFIGURED', 'Chức năng đặt lại mật khẩu cần cấu hình Cognito.');
+      rate('auth:' + req.socket.remoteAddress, 30, 15 * 60000);
+      const data = await body(req);
+      const email = normalizeEmail(data.email);
+      const code = typeof data.code === 'string' ? data.code.trim() : '';
+      const newPassword = typeof data.newPassword === 'string' ? data.newPassword : '';
+      if (!emailRegex.test(email) || !/^\d{6}$/.test(code) || newPassword.length < 8 || newPassword.length > 128) {
+        throw fail(422, 'INVALID_RESET', 'Nhập email hợp lệ, mã OTP 6 số và mật khẩu mới từ 8 đến 128 ký tự.');
+      }
+      await cognitoConfirmForgotPassword({ email, code, newPassword });
+      json(res, { reset: true, message: 'Đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.' });
+      return true;
+    }
+
+    if (p === '/api/auth/change-password') {
+      if (!s.user) throw fail(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để đổi mật khẩu.');
+      rate('auth:' + req.socket.remoteAddress, 30, 15 * 60000);
+      const data = await body(req);
+      const currentPassword = typeof data.currentPassword === 'string' ? data.currentPassword : '';
+      const newPassword = typeof data.newPassword === 'string' ? data.newPassword : '';
+      if (currentPassword.length < 8 || newPassword.length < 8 || newPassword.length > 128) {
+        throw fail(422, 'INVALID_PASSWORD', 'Mật khẩu hiện tại và mật khẩu mới cần từ 8 đến 128 ký tự.');
+      }
+      if (currentPassword === newPassword) {
+        throw fail(422, 'SAME_PASSWORD', 'Mật khẩu mới phải khác mật khẩu hiện tại.');
+      }
+      if (s.cognitoAccessToken) {
+        await cognitoChangePassword({
+          accessToken: s.cognitoAccessToken,
+          previousPassword: currentPassword,
+          proposedPassword: newPassword,
+        });
+      } else {
+        const account = await get('SELECT * FROM accounts WHERE id=?', s.user.id);
+        if (!(await checkPassword(currentPassword, account?.password))) {
+          throw fail(401, 'INVALID_LOGIN', 'Mật khẩu hiện tại chưa đúng.');
+        }
+        await run('UPDATE accounts SET password=? WHERE id=?', await hashPassword(newPassword), s.user.id);
+      }
+      json(res, { changed: true, message: 'Đổi mật khẩu thành công.' });
+      return true;
+    }
+
     if (p !== '/api/auth/register' && p !== '/api/auth/login') {
       throw fail(404, 'NOT_FOUND', 'Không tìm thấy chức năng.');
     }
     rate('auth:' + req.socket.remoteAddress, 30, 15 * 60000);
     const data = await body(req);
-    const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
+    const email = normalizeEmail(data.email);
     const password = typeof data.password === 'string' ? data.password : '';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200 || password.length < 8 || password.length > 128) {
+    if (!emailRegex.test(email) || email.length > 200 || password.length < 8 || password.length > 128) {
       throw fail(422, 'INVALID_LOGIN', 'Nhập email hợp lệ và mật khẩu từ 8 đến 128 ký tự.');
     }
+
     let user = await get('SELECT * FROM accounts WHERE email=?', email);
+    let cognitoAccessToken = null;
+
     if (p.endsWith('/register')) {
       const name = typeof data.name === 'string' ? data.name.trim() : '';
       if (name.length < 2 || name.length > 60) throw fail(422, 'INVALID_NAME', 'Tên cần từ 2 đến 60 ký tự.');
-      if (user) throw fail(409, 'EMAIL_EXISTS', 'Email này đã được sử dụng.');
-      user = { id: uuid(), email, name, role: 'member', password: await hashPassword(password) };
-      if (await get('SELECT id FROM accounts WHERE email=?', email)) throw fail(409, 'EMAIL_EXISTS', 'Email này đã được sử dụng.');
-      await run('INSERT INTO accounts VALUES (?,?,?,?,?)', user.id, email, name, user.password, user.role);
+      if (cognitoOn) {
+        const signup = await cognitoSignUp({ email, password, name });
+        if (!signup.confirmed) {
+          json(
+            res,
+            {
+              verificationRequired: true,
+              email,
+              name,
+              destination: signup.destination,
+              message: `Đã gửi mã xác thực 6 chữ số tới ${signup.destination}.`,
+            },
+            201
+          );
+          return true;
+        }
+        const signedIn = await cognitoSignIn({ email, password });
+        cognitoAccessToken = signedIn.accessToken;
+        if (!user) {
+          user = { id: signedIn.sub, email: signedIn.email, name: signedIn.name, role: signedIn.role };
+          await run('INSERT INTO accounts VALUES (?,?,?,?,?)', user.id, user.email, user.name, 'cognito:' + signedIn.sub, user.role);
+        }
+      } else {
+        if (user) throw fail(409, 'EMAIL_EXISTS', 'Email này đã được sử dụng.');
+        user = { id: uuid(), email, name, role: 'member', password: await hashPassword(password) };
+        if (await get('SELECT id FROM accounts WHERE email=?', email)) throw fail(409, 'EMAIL_EXISTS', 'Email này đã được sử dụng.');
+        await run('INSERT INTO accounts VALUES (?,?,?,?,?)', user.id, email, name, user.password, user.role);
+      }
+    } else if (cognitoOn && !(demo && email === 'studio@forme.demo' && user?.role === 'admin')) {
+      const signedIn = await cognitoSignIn({ email, password });
+      cognitoAccessToken = signedIn.accessToken;
+      if (!user) {
+        user = { id: signedIn.sub, email: signedIn.email, name: signedIn.name, role: signedIn.role };
+        await run('INSERT INTO accounts VALUES (?,?,?,?,?)', user.id, user.email, user.name, 'cognito:' + signedIn.sub, user.role);
+      } else {
+        await run('UPDATE accounts SET name=?, role=? WHERE id=?', signedIn.name, signedIn.role, user.id);
+        user = { ...user, name: signedIn.name, role: signedIn.role };
+      }
     } else if (!(await checkPassword(password, user?.password)) || (!demo && user?.role === 'admin')) {
       throw fail(401, 'INVALID_LOGIN', 'Email hoặc mật khẩu chưa đúng.');
     }
-    const next = await startSession(res, user);
+
+    const next = await startSession(res, user, cognitoAccessToken);
     await mergeSession(s, next);
-    await run('DELETE FROM sessions WHERE token=?', digest(s.token));
+    const oldHash = digest(s.token);
+    await run('DELETE FROM cognito_sessions WHERE token=?', oldHash);
+    await run('DELETE FROM sessions WHERE token=?', oldHash);
     json(res, await payload(next), p.endsWith('/register') ? 201 : 200);
     return true;
   }
@@ -171,8 +315,41 @@ export async function handleIdentityRoutes(ctx) {
       products: byId.size,
       accounts: Number((await get('SELECT count(*) AS n FROM accounts')).n),
       jobs: Number((await get('SELECT count(*) AS n FROM jobs WHERE expires>?', now())).n),
+      orders: Number((await get('SELECT count(*) AS n FROM orders')).n),
+      inventoryUnits: Number((await get('SELECT COALESCE(SUM(quantity), 0) AS n FROM inventory')).n),
       settings: providerSettings(),
     });
+    return true;
+  }
+
+  if (p === '/api/admin/inventory' && m === 'PATCH') {
+    if (s.user?.role !== 'admin' || !demo) throw fail(403, 'FORBIDDEN', 'Trang này dành cho quản trị demo.');
+    const d = await body(req);
+    const product = typeof d.productId === 'string' ? byId.get(d.productId.trim()) : null;
+    const size = typeof d.size === 'string' ? d.size.trim() : '';
+    if (!product || !Object.hasOwn(product.stock, size)) {
+      throw fail(404, 'NOT_FOUND', 'Sản phẩm hoặc size không tồn tại.');
+    }
+    const hasQuantity = d.quantity !== undefined;
+    const hasDelta = d.delta !== undefined;
+    if (hasQuantity === hasDelta) {
+      throw fail(422, 'INVALID_INVENTORY', 'Truyền đúng một trong hai trường: quantity (đặt số cố định) hoặc delta (tăng/giảm).');
+    }
+    let result;
+    if (hasQuantity) {
+      if (!Number.isInteger(d.quantity) || d.quantity < 0 || d.quantity > 10000) {
+        throw fail(422, 'INVALID_INVENTORY', 'quantity phải là số nguyên từ 0 đến 10000.');
+      }
+      const previous = (await store.getAvailableStock(product.id, size)) ?? product.stock[size];
+      await store.setStock(product.id, size, d.quantity);
+      result = { productId: product.id, size, previous, quantity: d.quantity };
+    } else {
+      if (!Number.isInteger(d.delta) || d.delta === 0 || Math.abs(d.delta) > 10000) {
+        throw fail(422, 'INVALID_INVENTORY', 'delta phải là số nguyên khác 0 (trong khoảng -10000 đến 10000).');
+      }
+      result = await store.adjustStock(product.id, size, d.delta);
+    }
+    json(res, { ...result, stock: await store.getProductStock(product.id) });
     return true;
   }
 

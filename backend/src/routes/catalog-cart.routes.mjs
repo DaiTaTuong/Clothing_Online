@@ -4,6 +4,64 @@ import { fail } from '../platform/store.mjs';
 import { ranked } from '../modules/stylist/rules.mjs';
 
 const PAYMENT_METHODS = new Set(['cod', 'bank_transfer', 'momo', 'card']);
+const PAYMENT_STATUSES = new Set(['unpaid', 'processing', 'paid', 'failed']);
+const ORDER_V1_SUNSET = 'Wed, 30 Jun 2027 23:59:59 GMT';
+const ORDER_STATUS_LABELS = {
+  pending_payment: 'Chờ thanh toán',
+  confirmed: 'Đã xác nhận',
+  cancelled: 'Đã hủy',
+  shipped: 'Đang giao hàng',
+  delivered: 'Đã giao',
+};
+const PAYMENT_STATUS_LABELS = {
+  unpaid: 'Chưa thanh toán',
+  processing: 'Đang trong giao dịch',
+  paid: 'Đã thanh toán',
+  failed: 'Lỗi giao dịch',
+};
+
+const withLiveProduct = (product, stockMap, imagesMap) => {
+  const liveStock = stockMap?.get(product.id);
+  const liveImages = imagesMap?.get(product.id);
+  return {
+    ...product,
+    ...(liveImages?.image ? { image: liveImages.image } : {}),
+    ...(liveImages?.garmentImage ? { garmentImage: liveImages.garmentImage } : {}),
+    ...(liveStock ? { stock: { ...product.stock, ...liveStock } } : {}),
+  };
+};
+
+const setV1DeprecationHeaders = (res, successorPath) => {
+  res.setHeader('X-API-Version', '1.0');
+  res.setHeader('Deprecation', 'true');
+  res.setHeader('Sunset', ORDER_V1_SUNSET);
+  res.setHeader('Link', `<${successorPath}>; rel="successor-version"`);
+};
+
+const toOrderV2 = order => ({
+  id: order.orderId,
+  status: {
+    code: order.status,
+    label: ORDER_STATUS_LABELS[order.status] || order.status,
+  },
+  pricing: {
+    currency: 'VND',
+    subtotal: order.subtotal,
+    discount: order.discount,
+    total: order.total,
+  },
+  paymentMethod: order.paymentMethod,
+  paymentStatus: {
+    code: order.paymentStatus || 'unpaid',
+    label: PAYMENT_STATUS_LABELS[order.paymentStatus || 'unpaid'] || order.paymentStatus,
+  },
+  items: order.items,
+  shippingInfo: order.shippingInfo,
+  estimatedDelivery: order.estimatedDelivery || null,
+  cancelledAt: order.cancelledAt || null,
+  tryOnJobId: order.tryOnJobId,
+  createdAt: order.createdAt,
+});
 
 /**
  * Service 02: Catalog, Search, Cart & Checkout Orders (Nguyễn Xuân Tường)
@@ -12,13 +70,17 @@ export async function handleCatalogCartRoutes(ctx) {
   const { req, res, m, p, params, s, store, state, body, json, cartInfo } = ctx;
 
   if (p === '/api/products' && m === 'GET') {
-    const { results } = ranked(params, (await state()).profile);
+    const [{ results }, stockMap, imagesMap] = await Promise.all([
+      Promise.resolve(ranked(params, (await state()).profile)),
+      store.getStockMap(),
+      store.getProductImagesMap(),
+    ]);
     const limit = Math.max(1, Math.min(24, Number(params.limit) || 24));
     const page = Math.max(1, Math.floor(Number(params.page) || 1));
     const total = results.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     json(res, {
-      items: results.slice((page - 1) * limit, page * limit).map(r => r.product),
+      items: results.slice((page - 1) * limit, page * limit).map(r => withLiveProduct(r.product, stockMap, imagesMap)),
       total,
       page,
       limit,
@@ -30,13 +92,32 @@ export async function handleCatalogCartRoutes(ctx) {
   if (p.startsWith('/api/products/') && m === 'GET') {
     const product = byId.get(p.split('/').at(-1));
     if (!product) throw fail(404, 'NOT_FOUND', 'Sản phẩm không tồn tại.');
-    json(res, { product });
+    const [liveStock, liveImages] = await Promise.all([
+      store.getProductStock(product.id),
+      store.getProductImages(product.id),
+    ]);
+    json(res, {
+      product: {
+        ...product,
+        ...(liveImages?.image ? { image: liveImages.image } : {}),
+        ...(liveImages?.garmentImage ? { garmentImage: liveImages.garmentImage } : {}),
+        ...(liveStock ? { stock: { ...product.stock, ...liveStock } } : {}),
+      },
+    });
     return true;
   }
 
   if ((p === '/api/recommendations' && m === 'GET') || (p === '/api/search' && m === 'POST')) {
     const filters = m === 'POST' ? await body(req) : params;
-    json(res, ranked(filters, (await state()).profile));
+    const [out, stockMap, imagesMap] = await Promise.all([
+      Promise.resolve(ranked(filters, (await state()).profile)),
+      store.getStockMap(),
+      store.getProductImagesMap(),
+    ]);
+    json(res, {
+      ...out,
+      results: out.results.map(r => ({ ...r, product: withLiveProduct(r.product, stockMap, imagesMap) })),
+    });
     return true;
   }
 
@@ -63,7 +144,9 @@ export async function handleCatalogCartRoutes(ctx) {
         const index = cart.findIndex(l => l.productId === line?.productId && l.size === size);
         const n = line?.quantity ?? 1;
         const quantity = n + (m === 'POST' ? (cart[index]?.quantity || 0) : 0);
-        if (!item || !Object.hasOwn(item.stock, size) || !Number.isInteger(n) || n < 1 || quantity > item.stock[size]) {
+        const dbStock = item && typeof size === 'string' ? await store.getAvailableStock(item.id, size) : null;
+        const available = dbStock ?? (item && Object.hasOwn(item.stock, size) ? item.stock[size] : null);
+        if (!item || available === null || !Number.isInteger(n) || n < 1 || quantity > available) {
           throw fail(422, 'INVALID_CART', 'Size hoặc số lượng không còn đủ trong kho.');
         }
         const next = { productId: item.id, size, quantity };
@@ -76,9 +159,82 @@ export async function handleCatalogCartRoutes(ctx) {
     return true;
   }
 
-  if (p === '/api/orders' && m === 'GET') {
+  if ((p === '/api/orders' || p === '/api/v1/orders') && m === 'GET') {
     const items = await store.listOrders(s.owner);
+    setV1DeprecationHeaders(res, '/api/v2/orders');
     json(res, { items, total: items.length });
+    return true;
+  }
+
+  const cancelMatch = p.match(/^\/api\/(?:v[12]\/)?orders\/([^/]+)\/cancel$/);
+  if (cancelMatch && ['PATCH', 'POST'].includes(m)) {
+    const orderId = cancelMatch[1];
+    const cancelled = await store.cancelOrder(s.owner, orderId, {
+      isAdmin: s.user?.role === 'admin',
+    });
+    if (!cancelled) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
+    json(res, { order: cancelled, restocked: true });
+    return true;
+  }
+
+  const paymentMatch = p.match(/^\/api\/(?:v[12]\/)?orders\/([^/]+)\/(?:payment|confirm-payment)$/);
+  if (paymentMatch && ['POST', 'PATCH'].includes(m)) {
+    const orderId = paymentMatch[1];
+    const isConfirmShortcut = p.endsWith('/confirm-payment');
+    const raw = req.headers['content-length'] === '0' ? {} : await body(req);
+    const nextStatus = String(raw.status || (isConfirmShortcut ? 'paid' : '')).trim().toLowerCase();
+    if (!PAYMENT_STATUSES.has(nextStatus)) {
+      throw fail(422, 'INVALID_PAYMENT_STATUS', 'Trạng thái thanh toán không hợp lệ (chấp nhận: unpaid, processing, paid, failed).');
+    }
+    const updated = await store.updatePaymentStatus(s.owner, orderId, nextStatus, {
+      isAdmin: s.user?.role === 'admin',
+    });
+    if (!updated) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
+    json(res, {
+      order: updated,
+      paymentStatus: {
+        code: updated.paymentStatus,
+        label: PAYMENT_STATUS_LABELS[updated.paymentStatus],
+      },
+    });
+    return true;
+  }
+
+  if ((p.startsWith('/api/orders/') || p.startsWith('/api/v1/orders/')) && m === 'GET') {
+    const orderId = p.split('/').at(-1);
+    const order = await store.getOrder(s.owner, orderId);
+    if (!order) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
+    setV1DeprecationHeaders(res, `/api/v2/orders/${order.orderId}`);
+    json(res, { order });
+    return true;
+  }
+
+  if (p === '/api/v2/orders' && m === 'GET') {
+    const allOrders = await store.listOrders(s.owner);
+    const limit = Math.max(1, Math.min(50, Math.floor(Number(params.limit) || 10)));
+    const page = Math.max(1, Math.floor(Number(params.page) || 1));
+    const total = allOrders.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const slice = allOrders.slice((page - 1) * limit, page * limit).map(toOrderV2);
+    res.setHeader('X-API-Version', '2.0');
+    json(res, {
+      data: slice,
+      meta: { version: '2.0', total, page, limit, totalPages },
+      links: { self: `/api/v2/orders?page=${page}&limit=${limit}`, v1: '/api/v1/orders' },
+    });
+    return true;
+  }
+
+  if (p.startsWith('/api/v2/orders/') && m === 'GET') {
+    const orderId = p.split('/').at(-1);
+    const order = await store.getOrder(s.owner, orderId);
+    if (!order) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
+    res.setHeader('X-API-Version', '2.0');
+    json(res, {
+      data: toOrderV2(order),
+      meta: { version: '2.0' },
+      links: { self: `/api/v2/orders/${order.orderId}`, collection: '/api/v2/orders' },
+    });
     return true;
   }
 
@@ -92,6 +248,7 @@ export async function handleCatalogCartRoutes(ctx) {
       throw fail(422, 'EMPTY_CART', 'Giỏ hàng đang trống. Vui lòng thêm sản phẩm trước khi đặt hàng.');
     }
 
+    const stockMap = await store.getStockMap();
     const orderItems = [];
     const pricingLines = [];
 
@@ -99,7 +256,11 @@ export async function handleCatalogCartRoutes(ctx) {
       const product = byId.get(line?.productId);
       const size = typeof line?.size === 'string' ? line.size : '';
       const quantity = Number(line?.quantity);
-      if (!product || !Object.hasOwn(product.stock, size) || !Number.isInteger(quantity) || quantity < 1 || quantity > product.stock[size]) {
+      const liveStock = product ? stockMap.get(product.id) : null;
+      const available = liveStock && Object.hasOwn(liveStock, size)
+        ? liveStock[size]
+        : (product && Object.hasOwn(product.stock, size) ? product.stock[size] : null);
+      if (!product || available === null || !Number.isInteger(quantity) || quantity < 1 || quantity > available) {
         throw fail(422, 'INVALID_ORDER', `Sản phẩm ${product?.name || line?.productId || ''} (size ${size || '?'}) không còn đủ tồn kho.`);
       }
       const lineSubtotal = product.price * quantity;
@@ -152,10 +313,15 @@ export async function handleCatalogCartRoutes(ctx) {
     }
     const { subtotal, discount, total } = calculateComboPricing(pricingLines);
 
+    const isCod = paymentMethod === 'cod';
+    const orderStatus = isCod ? 'confirmed' : 'pending_payment';
+    const paymentStatus = isCod ? 'unpaid' : 'processing';
     const order = await store.createOrder(s.owner, {
       items: orderItems,
       shippingInfo: { fullName, phone, address, note },
       paymentMethod,
+      status: orderStatus,
+      paymentStatus,
       subtotal,
       discount,
       total,

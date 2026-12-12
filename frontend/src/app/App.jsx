@@ -14,6 +14,7 @@ export function App(){
   const [route,setRoute]=useState(location),[session,setSession]=useState(null),[products,setProducts]=useState({});
   const [dialog,setDialog]=useState(null),[chat,setChat]=useState(false),[item,setItem]=useState(''),[toast,setToast]=useState(''),[initError,setInitError]=useState(''),[redo,setRedo]=useState(0),[menu,setMenu]=useState(false);
   const [search,setSearch]=useState(()=>new URLSearchParams(window.location.search).get('q')||'');
+  const [guestMode,setGuestMode]=useState(()=>sessionStorage.getItem('forme.guest')==='1');
   // Lượt thử AI gắn với các món vừa thêm vào giỏ; gửi kèm khi đặt hàng (giữ qua lần tải lại trang).
   const [tryOnJobId,setTryOnJobId]=useState(()=>sessionStorage.getItem('forme.tryOnJobId'));
   useEffect(()=>{if(tryOnJobId)sessionStorage.setItem('forme.tryOnJobId',tryOnJobId);else sessionStorage.removeItem('forme.tryOnJobId');},[tryOnJobId]);
@@ -33,6 +34,30 @@ export function App(){
   },[redo]);
   const [path,raw]=route.split('?'), params=new URLSearchParams(raw), query=params.get('q')||'';
   const fitting=path==='/fitting-room', account=path==='/account', checkout=path==='/checkout', shop=!fitting&&!account&&!checkout;
+  useEffect(()=>{
+    if(!session||session.user||guestMode)return;
+    if(path==='/'&&!query){
+      window.history.replaceState({},'','/account');
+      setRoute('/account');
+    }
+  },[session,guestMode,path,query]);
+  const handleSession=useCallback(next=>{
+    const wasAccount=window.location.pathname==='/account';
+    setSession(next);
+    if(next?.user){
+      sessionStorage.removeItem('forme.guest');
+      setGuestMode(false);
+      if(wasAccount)navigate('/');
+    }else{
+      sessionStorage.removeItem('forme.guest');
+      setGuestMode(false);
+    }
+  },[navigate]);
+  const continueAsGuest=useCallback(()=>{
+    sessionStorage.setItem('forme.guest','1');
+    setGuestMode(true);
+    navigate('/');
+  },[navigate]);
   useEffect(()=>setSearch(query),[query]);
   const profile=session?.profile, cart=session?.cart||emptyCart;
   async function saveProfile(p,say=true){const value=await api('/profile','PUT',p);setSession(value);if(say)notify('Đã lưu hồ sơ vóc dáng.');return value;}
@@ -59,9 +84,10 @@ export function App(){
       </div>
     </div></header>
     {initError&&<div className="shell boot-error" role="alert"><CircleAlert size={16}/> {initError} <button className="text-button" onClick={()=>setRedo(n=>n+1)}>Tải lại</button></div>}
-    {fitting?<Fitting session={session} products={products} itemId={params.get('item_id')||''} itemsParam={params.get('items')||''} look={params.get('look')} navigate={navigate} onSession={setSession} {...{saveProfile,onCart,notify}} addToCart={add} addOutfitToCart={addOutfit} onItem={setItem} onTryOnLinked={setTryOnJobId}/>:
+    {!session&&path==='/'&&!query&&!guestMode?<main className="shell page-loading" aria-busy="true">Đang tải…</main>:
+      fitting?<Fitting session={session} products={products} itemId={params.get('item_id')||''} itemsParam={params.get('items')||''} look={params.get('look')} navigate={navigate} onSession={setSession} {...{saveProfile,onCart,notify}} addToCart={add} addOutfitToCart={addOutfit} onItem={setItem} onTryOnLinked={setTryOnJobId}/>:
       checkout?<Checkout session={session} onSession={setSession} navigate={navigate} tryOnJobId={params.get('tryOnJobId')||tryOnJobId} onOrderCreated={()=>setTryOnJobId(null)}/>:
-      account?<Account session={session} onSession={setSession} {...{products,navigate,editProfile,notify}}/>:
+      account?<Account session={session} onSession={handleSession} onContinueGuest={continueAsGuest} {...{products,navigate,editProfile,notify}}/>:
       <Shop {...{session,navigate,query,onCart,onDetail}} openChat={()=>setChat(true)} />}
     <footer className="site-footer"><div className="shell footer-inner"><Link to="/" navigate={navigate} className="brand"><strong>FORME<span>°</span></strong><small>STUDIO</small></Link><span>© {new Date().getFullYear()} FORME Studio</span><Link to={tryUrl()} navigate={navigate}>Phòng thử đồ <ArrowUpRight size={15}/></Link></div></footer>
     {session&&!account&&!checkout&&<Chat open={chat} setOpen={setChat} session={session} {...{products,navigate}} page={fitting?'fitting':'shop'} productId={fitting?item:undefined}/>}

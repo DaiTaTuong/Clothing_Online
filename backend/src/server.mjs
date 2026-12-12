@@ -3,8 +3,9 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { byId } from '../../data/catalog.mjs';
+import { byId, products } from '../../data/catalog.mjs';
 import { createStore, hashPassword, day, digest, fail, now, uuid } from './platform/store.mjs';
+import { isCognitoEnabled } from './platform/cognito.mjs';
 import { createJobs } from './modules/tryon/jobs.mjs';
 import { providerSettings } from './modules/tryon/providers.mjs';
 import { handleIdentityRoutes } from './routes/identity.routes.mjs';
@@ -61,6 +62,8 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     throw new Error('Thiếu DATABASE_URL (Supabase PostgreSQL) trong file .env.');
   }
   const store = await createStore(file);
+  await store.seedInventory(products);
+  await store.seedProducts(products);
   const jobs = await createJobs(store);
   const { get, run } = store;
 
@@ -93,22 +96,41 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     if (r.n > limit) throw fail(429, 'RATE_LIMIT', 'Bạn thao tác quá nhanh. Hãy thử lại sau.');
   }
 
-  async function startSession(res, user = null) {
+  async function startSession(res, user = null, cognitoAccessToken = null) {
     const token = randomBytes(32).toString('hex');
+    const hashed = digest(token);
+    const expires = now() + sessionAge;
     const owner = user ? 'u:' + user.id : 'g:' + uuid();
-    await run('INSERT INTO sessions VALUES (?,?,?,?)', digest(token), owner, user?.id ?? null, now() + sessionAge);
+    await run('INSERT INTO sessions (token, owner, user_id, expires) VALUES (?,?,?,?)', hashed, owner, user?.id ?? null, expires);
+    if (cognitoAccessToken) {
+      await run(
+        'INSERT INTO cognito_sessions (token, access_token, expires) VALUES (?,?,?) ON CONFLICT(token) DO UPDATE SET access_token=excluded.access_token, expires=excluded.expires',
+        hashed,
+        cognitoAccessToken,
+        expires
+      );
+    }
     res.setHeader(
       'Set-Cookie',
       `forme_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${sessionAge / 1000}${process.env.COOKIE_SECURE === '1' ? '; Secure' : ''}`
     );
-    return { owner, user, token };
+    return { owner, user, token, cognitoAccessToken };
   }
 
   async function session(req, res) {
     const token = cookie(req);
-    const row = token && (await get('SELECT * FROM sessions WHERE token=? AND expires>?', digest(token), now()));
+    const hashed = token ? digest(token) : null;
+    const row = hashed && (await get('SELECT * FROM sessions WHERE token=? AND expires>?', hashed, now()));
     if (!row) return startSession(res);
-    return { owner: row.owner, user: row.user_id ? await get('SELECT * FROM accounts WHERE id=?', row.user_id) : null, token };
+    const cognitoRow = row.user_id
+      ? await get('SELECT access_token FROM cognito_sessions WHERE token=? AND expires>?', hashed, now())
+      : null;
+    return {
+      owner: row.owner,
+      user: row.user_id ? await get('SELECT * FROM accounts WHERE id=?', row.user_id) : null,
+      token,
+      cognitoAccessToken: cognitoRow?.access_token || null,
+    };
   }
 
   function cartInfo(cart) {
@@ -122,7 +144,13 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
   async function payload(s) {
     const state = await store.state(s.owner);
     const { profile, profileVersion, conversationId } = state;
-    const user = s.user && { id: s.user.id, name: s.user.name, email: s.user.email, role: s.user.role };
+    const user = s.user && {
+      id: s.user.id,
+      name: s.user.name,
+      email: s.user.email,
+      role: s.user.role,
+      provider: s.cognitoAccessToken ? 'cognito' : 'local',
+    };
     return {
       user,
       profile,
@@ -130,7 +158,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
       faceId: state.faceId && (await jobs.readMedia(s.owner, state.faceId)) ? state.faceId : null,
       conversationId,
       cart: cartInfo(state.cart),
-      settings: { ...providerSettings(), demoAdmin: demo },
+      settings: { ...providerSettings(), demoAdmin: demo, cognitoEnabled: isCognitoEnabled() },
     };
   }
 
