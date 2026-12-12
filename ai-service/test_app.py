@@ -1,5 +1,6 @@
 """Contract and image-preparation tests. No pretrained weights, GPU or training."""
 import importlib.util
+import os
 import sys
 import tempfile
 import unittest
@@ -13,6 +14,9 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
+# These API tests pin the legacy one-top contract (VITON-HD, gen 1). CatVTON is the default engine;
+# its contract is covered by test_catvton_contract_limits_items_and_slots and EngineLifecycleTests.
+os.environ.setdefault('VTON_ENGINE', 'viton-hd')
 import app as vision
 from viton.config import Settings
 from viton.errors import InputError, ModelUnavailable
@@ -249,6 +253,24 @@ def image_bytes(image, fmt):
     stream = io.BytesIO()
     image.save(stream, format=fmt)
     return stream.getvalue()
+
+
+class EngineLifecycleTests(unittest.TestCase):
+    def load_app(self, engine):
+        environment = {key: value for key, value in os.environ.items() if key != 'VTON_ENGINE'}
+        if engine is not None:
+            environment['VTON_ENGINE'] = engine
+        spec = importlib.util.spec_from_file_location(f'app_lifecycle_{engine}', Path(__file__).with_name('app.py'))
+        module = importlib.util.module_from_spec(spec)
+        with patch.dict(os.environ, environment, clear=True):
+            spec.loader.exec_module(module)
+        return module
+
+    def test_catvton_is_the_default_and_older_engines_stay_selectable(self):
+        for engine, expected in ((None, 'catvton'), ('unknown', 'catvton'), (' CatVTON ', 'catvton'),
+                                 ('hr-viton', 'hr-viton'), ('viton-hd', 'viton-hd')):
+            with self.subTest(engine=engine):
+                self.assertEqual(self.load_app(engine).runtime.engine_name, expected)
 
 
 class InputSecurityTests(unittest.IsolatedAsyncioTestCase):

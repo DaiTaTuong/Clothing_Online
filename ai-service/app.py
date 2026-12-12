@@ -1,4 +1,8 @@
-"""FORME VITON-HD inference service. No training or automatic model downloads."""
+"""FORME virtual try-on inference service. No training or automatic model downloads.
+
+Model lifecycle: CatVTON (gen 3, current, default) -> HR-VITON (gen 2, legacy) -> VITON-HD (gen 1, deprecated).
+The older engines stay selectable with VTON_ENGINE for rollback under the same API contract.
+"""
 import logging
 import os
 from pathlib import Path
@@ -35,13 +39,13 @@ from viton.schemas import PrepareRequest, TryOnRequest
 from viton.errors import InputError, ModelUnavailable
 
 logger = logging.getLogger(__name__)
-ACTIVE_ENGINE = os.environ.get('VTON_ENGINE', 'viton-hd').strip().lower()
-if ACTIVE_ENGINE == 'catvton':
-    runtime = CatVtonRuntime(CatVtonSettings.from_env())
-elif ACTIVE_ENGINE == 'hr-viton':
+ACTIVE_ENGINE = os.environ.get('VTON_ENGINE', 'catvton').strip().lower()
+if ACTIVE_ENGINE == 'hr-viton':
     runtime = HrVitonRuntime(HrVitonSettings.from_env())
-else:
+elif ACTIVE_ENGINE == 'viton-hd':
     runtime = VitonRuntime(Settings.from_env())
+else:
+    runtime = CatVtonRuntime(CatVtonSettings.from_env())
 app = FastAPI(title='FORME Virtual Try-On AI', version='3.2.0', description='Local CatVTON / VITON-HD / HR-VITON inference service.')
 
 
@@ -80,7 +84,7 @@ def prepare(req: PrepareRequest):
     except ModelUnavailable as exc:
         raise HTTPException(503, str(exc)) from exc
     except Exception as exc:
-        logger.exception('VITON-HD preprocessing failed')
+        logger.exception('%s preprocessing failed', engine_label())
         raise HTTPException(503, 'Không chuẩn bị được ảnh. Kiểm tra cấu hình OpenPose và bộ phân vùng LIP20.') from exc
 
 
