@@ -47,6 +47,8 @@ class HrVitonSettings(Settings):
 
     def model_version(self):
         sleeve = 'sleeve-priority-v2' if os.environ.get('HRVITON_SLEEVE_PRIORITY', '1') != '0' else 'sleeve-off'
+        if os.environ.get('HRVITON_KEEP_PHOTO', '1') != '0':
+            sleeve += '|keep-photo-v4'
         model = self.densepose_model()
         dense = f'densepose:{model.stat().st_size}:{model.stat().st_mtime_ns}' if model else 'densepose:pseudo'
         return hashlib.sha256(f'{super().model_version()}|{INPUTS_VERSION}|{sleeve}|{dense}'.encode()).hexdigest()[:24]

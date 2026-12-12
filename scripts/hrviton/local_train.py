@@ -67,6 +67,32 @@ LOCAL_GENERATOR = r'''
 for f in ["eval_models/base_model.py", "eval_models/dist_model.py", "eval_models/networks_basic.py",
           "eval_models/pretrained_networks.py"]:
     patch(f, [("from IPython import embed\n", "")])
+
+# EMA of the generator weights (GEN_EMA_DECAY, e.g. 0.999; 0 = off): saved next to each checkpoint as
+# gen_ema_step_*.pth and gen_ema_model_final.pth. Buffers (spectral-norm u/v) follow the live generator.
+patch("train_generator.py", [
+    ("    upsample = torch.nn.Upsample(scale_factor=4, mode='bilinear')\n",
+     "    _ema_decay = float(os.environ.get('GEN_EMA_DECAY', '0'))\n"
+     "    generator_ema = __import__('copy').deepcopy(generator).cuda().eval().requires_grad_(False) if _ema_decay > 0 else None\n"
+     "    opt._gen_ema = generator_ema\n"
+     "    upsample = torch.nn.Upsample(scale_factor=4, mode='bilinear')\n"),
+    ("        optimizer_gen.step()\n",
+     "        optimizer_gen.step()\n"
+     "        if generator_ema is not None:\n"
+     "            with torch.no_grad():\n"
+     "                for _e, _p in zip(generator_ema.parameters(), generator.parameters()):\n"
+     "                    _e.lerp_(_p, 1 - _ema_decay)\n"
+     "                for _e, _b in zip(generator_ema.buffers(), generator.buffers()):\n"
+     "                    _e.copy_(_b)\n"),
+    ("            save_checkpoint(discriminator, os.path.join(opt.checkpoint_dir, opt.name, 'dis_step_%06d.pth' % (step + 1)),opt)\n",
+     "            save_checkpoint(discriminator, os.path.join(opt.checkpoint_dir, opt.name, 'dis_step_%06d.pth' % (step + 1)),opt)\n"
+     "            if generator_ema is not None:\n"
+     "                save_checkpoint(generator_ema, os.path.join(opt.checkpoint_dir, opt.name, 'gen_ema_step_%06d.pth' % (step + 1)),opt)\n"),
+    ("    save_checkpoint(discriminator, os.path.join(opt.checkpoint_dir, opt.name, 'dis_model_final.pth'),opt)\n",
+     "    save_checkpoint(discriminator, os.path.join(opt.checkpoint_dir, opt.name, 'dis_model_final.pth'),opt)\n"
+     "    if getattr(opt, '_gen_ema', None) is not None:\n"
+     "        save_checkpoint(opt._gen_ema, os.path.join(opt.checkpoint_dir, opt.name, 'gen_ema_model_final.pth'),opt)\n"),
+])
 '''.strip()
 
 
@@ -136,11 +162,12 @@ def gen_resume_point(slug, work=pipeline.WORK):
 
 
 def gen_command(python, dataroot, run_dir, name, batch, workers, tocg, load_step, save_every, lpips_every,
-                gen=None, dis=None, decay=None):
+                gen=None, dis=None, decay=None, lr_scale=1.0):
     """Same flags as the Kaggle generator notebook (keep/decay 100000, so the learning rate stays constant).
 
     With decay, the learning rate instead falls linearly from load_step to 0 over that many steps
-    (upstream lowers it every 1000 steps), and training ends there.
+    (upstream lowers it every 1000 steps), and training ends there. lr_scale multiplies the upstream
+    learning rates (G 1e-4, D 4e-4), e.g. to continue a decay that stopped part way.
     """
     keep, decay_steps = (load_step, decay) if decay else (100000, 100000)
     args = [str(python), '-u', 'train_generator.py', '--cuda', 'True', '--gpu_ids', '0',
@@ -151,6 +178,8 @@ def gen_command(python, dataroot, run_dir, name, batch, workers, tocg, load_step
             '--save_count', str(save_every), '--lpips_count', str(lpips_every),
             '--tensorboard_count', '500', '--display_count', '100',
             '--checkpoint_dir', str(run_dir / 'checkpoints'), '--tensorboard_dir', str(run_dir / 'tensorboard')]
+    if lr_scale != 1.0:
+        args += ['--G_lr', f'{1e-4 * lr_scale:.6g}', '--D_lr', f'{4e-4 * lr_scale:.6g}']
     if gen:
         args += ['--gen_checkpoint', str(gen), '--dis_checkpoint', str(dis), '--load_step', str(load_step)]
     return args
@@ -247,20 +276,21 @@ def train_gen(args, work=pipeline.WORK):
         load_step = args.load_step or found
     source = prepare_source(args.upstream, run_dir / 'HR-VITON', stage='gen')
     argv = gen_command(args.python, dataroot, run_dir, 'kaggle_gen', args.batch, args.workers, tocg,
-                       load_step, args.save_every, args.lpips_every, gen, dis, args.decay)
+                       load_step, args.save_every, args.lpips_every, gen, dis, args.decay, args.lr_scale)
     record = {'kind': 'gen', 'slug': args.slug, 'local': True, 'tocg': args.tocg_from,
               'resume_from': args.resume_from, 'load_step': load_step, 'batch': args.batch,
-              'lr_decay_steps': args.decay, 'run_dir': str(run_dir), 'dataroot': str(dataroot),
+              'lr_decay_steps': args.decay, 'lr_scale': args.lr_scale, 'ema': args.ema, 'run_dir': str(run_dir), 'dataroot': str(dataroot),
               'started_at': datetime.datetime.now().isoformat(timespec='seconds')}
     write_record(args.slug, record, work)
     print('dataroot', dataroot, '| tocg', tocg, '| resume', gen, dis, '| from step', load_step, flush=True)
     log_path = run_dir / 'train_gen.log'
     started = time.time()
-    text = run(argv, source, train_env(args.hours), log_path)
+    text = run(argv, source, train_env(args.hours, GEN_EMA_DECAY=str(args.ema)), log_path)
     out = pipeline.output_dir(args.slug, work) / 'checkpoints' / 'kaggle_gen'
     out.mkdir(parents=True, exist_ok=True)
-    for name in ('gen_model_final.pth', 'dis_model_final.pth'):
-        shutil.copy2(run_dir / 'checkpoints' / 'kaggle_gen' / name, out / name)
+    for name in ('gen_model_final.pth', 'dis_model_final.pth', 'gen_ema_model_final.pth'):
+        if (run_dir / 'checkpoints' / 'kaggle_gen' / name).exists():
+            shutil.copy2(run_dir / 'checkpoints' / 'kaggle_gen' / name, out / name)
     shutil.copy2(log_path, out.parents[1] / 'train_gen.log')
     record.update(stop_step=last_step(text), hours=round((time.time() - started) / 3600, 2),
                   finished_at=datetime.datetime.now().isoformat(timespec='seconds'))
@@ -293,6 +323,8 @@ def parser():
     gen.add_argument('--load-step', type=int, help='step the resumed generator stopped at (default: from its record or log)')
     gen.add_argument('--hours', type=float, default=4.0, help='time limit; 0 for none')
     gen.add_argument('--decay', type=int, help='lower the learning rate linearly to 0 over this many steps')
+    gen.add_argument('--ema', type=float, default=0, help='keep an EMA of the generator weights with this decay, e.g. 0.999')
+    gen.add_argument('--lr-scale', type=float, default=1.0, help='multiply the starting learning rates (default 1)')
     gen.add_argument('--batch', type=int, default=4)
     gen.add_argument('--workers', type=int, default=4)
     gen.add_argument('--save-every', type=int, default=2000)
