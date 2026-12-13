@@ -1,8 +1,8 @@
-import { byId } from '../../../data/catalog.mjs';
-import { calculateComboPricing } from '../../../shared/contracts/index.mjs';
+import { byId, products } from '../../../data/catalog.mjs';
+import { calculateComboPricing, fitSize } from '../../../shared/contracts/index.mjs';
 import { digest, fail, uuid } from '../platform/store.mjs';
 import { answer } from '../modules/stylist/rules.mjs';
-import { narrate } from '../modules/stylist/llm.mjs';
+import { assistWithLlm } from '../modules/stylist/llm.mjs';
 
 const SLOT_ORDER = { bottom: 1, top: 2, dress: 3, outer: 4 };
 
@@ -88,17 +88,44 @@ export async function handleStylistRoutes(ctx) {
     rate('chat:' + s.owner, 20, 60000);
     chatBusy.add(s.owner);
     try {
-      const current = await state();
+      const [current, stockMap] = await Promise.all([state(), store.getStockMap()]);
       const product = byId.get(d.productId);
-      const reply = answer(message, current.profile, product, current.messages);
-      const text = await narrate({
+      const liveCatalog = products.map(item => {
+        const liveStock = stockMap.get(item.id);
+        return liveStock ? { ...item, stock: liveStock } : item;
+      });
+      const liveById = new Map(liveCatalog.map(item => [item.id, item]));
+      const page = d.page === 'fitting' ? 'fitting' : 'shop';
+
+      const fallback = answer(message, current.profile, product, current.messages, stockMap);
+      const llmResult = await assistWithLlm({
         message,
-        reply,
         history: current.messages,
         profile: current.profile,
-        page: d.page === 'fitting' ? 'fitting' : 'shop',
-        current: product,
+        page,
+        current: product ? liveById.get(product.id) || product : null,
+        catalog: liveCatalog,
+        fallback,
       });
+
+      let assistantText;
+      let cards;
+      if (llmResult) {
+        assistantText = llmResult.text;
+        cards = Array.isArray(llmResult.productIds)
+          ? llmResult.productIds
+            .map(id => liveById.get(id))
+            .filter(Boolean)
+            .map(prod => ({
+              productId: prod.id,
+              recommendedSize: fitSize(prod, current.profile),
+            }))
+          : fallback.cards.map(r => ({ productId: r.productId, recommendedSize: r.recommendedSize }));
+      } else {
+        assistantText = fallback.text;
+        cards = fallback.cards.map(r => ({ productId: r.productId, recommendedSize: r.recommendedSize }));
+      }
+
       if (!(await get('SELECT token FROM sessions WHERE token=?', digest(s.token)))) {
         throw fail(409, 'SESSION_CHANGED', 'Phiên đã thay đổi.');
       }
@@ -109,8 +136,8 @@ export async function handleStylistRoutes(ctx) {
         {
           id: uuid(),
           role: 'assistant',
-          text: text || reply.text,
-          cards: reply.cards.map(r => ({ productId: r.productId, recommendedSize: r.recommendedSize })),
+          text: assistantText,
+          cards,
           createdAt: stamp,
         },
       ].slice(-40);

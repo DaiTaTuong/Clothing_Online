@@ -6,12 +6,12 @@ const rows = [
   ['tailored-trouser','Đầm ren móc Đa Sắc','dresses','dress','Đa sắc','#5c8d76',629000,'casual formal','light medium deep','classic','Nổi bật','Đầm ren móc họa tiết sọc ngang nhiều màu, tay ngắn và dáng xòe nhẹ.'],
   ['olive-dress','Đầm tulle midi Emerald','dresses','dress','Xanh ngọc','#167962',789000,'formal casual','light medium deep','classic','Mới','Đầm tulle dáng midi xếp tầng bèo nhún, hai dây mảnh phối tay bèo nhẹ.'],
   ['navy-blazer','Áo nhung vạt chéo Muse','tops','wrap','Xanh navy','#164472',899000,'formal office casual','light medium deep','classic','Bán chạy','Áo nhung mềm cổ chữ V vạt chéo, tay ngắn và dây thắt eo tôn dáng.'],
-  ['rose-knit','Áo sơ mi caro Rosé','tops','shirt','Hồng đất','#d69499',459000,'office casual','light medium deep','classic','Thanh lịch','Áo sơ mi dài tay họa tiết kẻ caro nhỏ, cổ bẻ và hàng cúc trước.'],
-  ['black-top','Áo polo phối màu Sky','tops','tee','Xanh navy','#292738',329000,'casual office','light medium deep','minimal','Thiết kế','Áo polo tay ngắn cổ bẻ phối hai tông xanh phấn và xanh navy.'],
+  ['rose-knit','Áo sơ mi caro Rosé','tops','shirt','Hồng đất','#d69499',459000,'office casual formal','light medium deep','classic','Thanh lịch','Áo sơ mi dài tay họa tiết kẻ caro nhỏ, cổ bẻ và hàng cúc trước.'],
+  ['black-top','Áo polo phối màu Sky','tops','tee','Xanh navy','#292738',329000,'casual office formal','light medium deep','minimal','Thiết kế','Áo polo tay ngắn cổ bẻ phối hai tông xanh phấn và xanh navy.'],
   ['sage-tee','Áo sát nách họa tiết Dot','tops','tank','Trắng đen','#2c2c2c',319000,'casual office','light medium deep','relaxed','Mới','Áo sát nách họa tiết chấm bi đen trắng, cổ tròn nhún nhẹ.'],
   ['black-trouser','Đầm ôm hoa đính hạt Noir','dresses','dress','Đen','#252528',599000,'formal office','light medium deep','classic','Bán chạy','Đầm ôm sát nách cổ tròn màu đen với họa tiết hoa trắng nổi bật.'],
   ['blue-jeans','Quần tây ống loe Indigo','bottoms','pants','Xanh navy','#1d4568',579000,'office formal casual','light medium deep','classic','Phổ biến','Quần tây dáng ống loe màu xanh navy, cạp cao phối khóa thắt lưng kim loại.'],
-  ['cream-skirt','Quần kaki ống đứng Sable','bottoms','pants','Be cát','#e4dcd0',459000,'office casual','light medium deep','minimal','Thanh lịch','Quần dài kaki ống đứng màu be sáng, túi chéo gọn gàng dễ phối.'],
+  ['cream-skirt','Quần kaki ống đứng Sable','bottoms','pants','Be cát','#e4dcd0',459000,'office casual formal','light medium deep','minimal','Thanh lịch','Quần dài kaki ống đứng màu be sáng, túi chéo gọn gàng dễ phối.'],
   ['wine-skirt','Áo trễ vai hai dây Midnight','tops','tank','Đen','#24252e',589000,'casual formal','light medium deep','relaxed','Nổi bật','Áo voan trễ vai hai dây mảnh, cổ buộc dây tua rua nhẹ nhàng.'],
   ['ivory-pants','Áo sơ mi họa tiết Lumi','tops','shirt','Trắng ngà','#b6ab9d',649000,'casual','light medium deep','relaxed','Mới','Áo sơ mi tay ngắn cổ bẻ dáng rộng với họa tiết in nghệ thuật.'],
   ['navy-skirt','Áo thun Fuji Prelude','tops','tee','Xanh navy','#1e2138',499000,'casual','light medium deep','relaxed','Bán chạy','Áo thun cotton cổ tròn màu xanh navy in họa tiết núi Phú Sĩ.'],
@@ -62,3 +62,45 @@ export const products = rows.map(([id,name,category,cut,color,hex,price,occasion
   stock: { XS: 5, S: 8, M: 9, L: 6, XL: i % 7 === 0 ? 0 : 4, '2XL': 4, '3XL': 3 }, sizeChart: chart(category, form),
 }));
 export const byId = new Map(products.map(p => [p.id,p]));
+
+export function registerProduct(spec) {
+  const form = spec.form || 'classic';
+  const defaultStock = Object.fromEntries(Object.keys(sizeGuide).map(size => [size, 5]));
+  const stock = { ...defaultStock, ...(spec.stock || {}) };
+  for (const size of Object.keys(sizeGuide)) {
+    stock[size] = Math.max(0, Number(stock[size]) || 0);
+  }
+  const product = {
+    id: spec.id,
+    name: spec.name,
+    category: spec.category,
+    cut: spec.cut || '',
+    color: spec.color || '',
+    hex: spec.hex || '#252528',
+    price: Number(spec.price),
+    occasions: Array.isArray(spec.occasions) && spec.occasions.length ? spec.occasions : ['casual'],
+    tones: Array.isArray(spec.tones) && spec.tones.length ? spec.tones : ['light', 'medium', 'deep'],
+    form,
+    badge: spec.badge ?? 'Mới',
+    description: spec.description || '',
+    gender: spec.gender || (spec.category === 'dresses' ? 'female' : 'unisex'),
+    sold: Number(spec.sold) || 0,
+    image: spec.image || `/images/products/${spec.id}.webp`,
+    garmentImage: spec.garmentImage || `/images/garments/${spec.id}.png`,
+    imageVersion: String(spec.imageVersion || '1'),
+    createdAt: spec.createdAt || new Date().toISOString(),
+    stock,
+    sizeChart: spec.sizeChart || chart(spec.category, form),
+  };
+  const existingIdx = products.findIndex(p => p.id === product.id);
+  if (existingIdx >= 0) products[existingIdx] = product;
+  else products.unshift(product);
+  byId.set(product.id, product);
+  return product;
+}
+
+export function unregisterProduct(id) {
+  const idx = products.findIndex(p => p.id === id);
+  if (idx >= 0) products.splice(idx, 1);
+  byId.delete(id);
+}
