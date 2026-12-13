@@ -19,13 +19,13 @@ export function Chat({open,setOpen,session,products,navigate,page,productId}) {
   }
   return <div className="chat-widget">
     {open&&<section className="chat-panel" aria-label="FORME Stylist">
-      <div className="chat-header"><span className="chat-spark"><Sparkles size={21}/></span><div><strong>FORME Stylist</strong><small>{session?.profile?`Hồ sơ: ${session.profile.height} cm · ${session.profile.weight} kg`:session?.settings.stylist==='llm'?'Trợ lý thời trang AI':'Tư vấn theo danh mục'}</small></div><IconButton label="Đóng Stylist" onClick={()=>setOpen(false)}><X size={20}/></IconButton></div>
+      <div className="chat-header"><span className="chat-spark"><Sparkles size={21}/></span><div><strong>FORME Stylist</strong><small>{session?.profile?`Hồ sơ: ${session.profile.height} cm · ${session.profile.weight} kg`:session?.settings?.stylist==='llm'?'Trợ lý thời trang AI':'Tư vấn theo danh mục'}</small></div><IconButton label="Đóng Stylist" onClick={()=>setOpen(false)}><X size={20}/></IconButton></div>
       <div className="chat-messages" role="log" aria-label="Hội thoại">
         <p className="chat-bubble assistant">Chào bạn! Hôm nay bạn muốn mặc gì?</p>
         {messages.map(m=>{const validCards=(m.cards||[]).filter(c=>products[c.productId]);return <div key={m.id} className={'chat-message '+m.role}><p className={'chat-bubble '+m.role}>{m.text}</p>
           {validCards.map(c=>{const p=products[c.productId];return <article className="chat-product" key={c.productId}><img src={p.image} alt=""/><div><strong>{p.name}</strong><small>{money(p.price)}{c.recommendedSize&&` · Size ${c.recommendedSize}`}</small><Link className="text-button" to={tryUrl(p.id)} navigate={navigate} onClick={()=>setOpen(false)}>Thử ngay <ArrowUpRight size={13}/></Link></div></article>;})}
           {validCards.length>=2&&<Link className="btn btn-outline" style={{marginTop:'6px',fontSize:'12px',padding:'6px 10px'}} to={trySetUrl(validCards.map(c=>c.productId))} navigate={navigate} onClick={()=>setOpen(false)}><Sparkles size={13}/> Phối cả set này ({validCards.length} món)</Link>}</div>;})}
-        {pending&&<><p className="chat-bubble user">{pending}</p><p className="chat-bubble assistant muted">Đang chọn đồ…</p></>}
+        {pending&&<><p className="chat-bubble user">{pending}</p><p className="chat-bubble assistant muted">AI đang soạn tin nhắn…</p></>}
         {error&&<p className="error" role="alert">{error}</p>}<div ref={bottom}/>
       </div>
       <div className="chat-prompts">{prompts.map(p=><button key={p} onClick={()=>send(p)} disabled={!!pending}>{p}</button>)}</div>

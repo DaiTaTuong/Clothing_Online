@@ -89,7 +89,13 @@ def prepare(req: PrepareRequest):
         raise HTTPException(503, str(exc)) from exc
     except Exception as exc:
         logger.exception('%s preprocessing failed', engine_label())
-        raise HTTPException(503, 'Không chuẩn bị được ảnh. Kiểm tra cấu hình OpenPose và bộ phân vùng LIP20.') from exc
+        is_catvton = getattr(runtime, 'engine_name', 'viton-hd') == 'catvton'
+        detail = (
+            'Không chuẩn bị được ảnh. Kiểm tra bộ phân vùng SegFormer của CatVTON.'
+            if is_catvton
+            else 'Không chuẩn bị được ảnh. Kiểm tra cấu hình OpenPose và bộ phân vùng LIP20.'
+        )
+        raise HTTPException(503, detail) from exc
 
 
 @app.post('/api/ai/try-on')
