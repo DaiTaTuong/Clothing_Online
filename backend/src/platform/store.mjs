@@ -160,20 +160,38 @@ const SQLITE_SCHEMA = `
 `;
 
 function buildHelpers({ get, all, run, txn, close, kind, db }) {
+  let stockCache = null;
+  let stockCacheAt = 0;
+  let imagesCache = null;
+  let imagesCacheAt = 0;
+  const stateCache = new Map();
+  const CATALOG_CACHE_TTL = 30000;
+  const invalidateCatalogCache = () => {
+    stockCache = null;
+    imagesCache = null;
+  };
   const state = async owner => {
+    const cached = stateCache.get(owner);
+    if (cached && now() - cached.at < CATALOG_CACHE_TTL) return cached.value;
     const row = await get('SELECT value FROM states WHERE owner=?', owner);
-    if (row) return JSON.parse(row.value);
+    if (row) {
+      const parsed = JSON.parse(row.value);
+      stateCache.set(owner, { value: parsed, at: now() });
+      return parsed;
+    }
     const value = cleanState();
     await put(owner, value);
     return value;
   };
-  const put = (owner, value) =>
-    run(
+  const put = async (owner, value) => {
+    await run(
       'INSERT INTO states (owner, value, updated) VALUES (?,?,?) ON CONFLICT(owner) DO UPDATE SET value=excluded.value, updated=excluded.updated',
       owner,
       JSON.stringify(value),
       now()
     );
+    stateCache.set(owner, { value, at: now() });
+  };
   const sweep = () =>
     txn(async () => {
       const ts = now();
@@ -182,6 +200,7 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run("DELETE FROM states WHERE owner LIKE 'g:%' AND owner NOT IN (SELECT owner FROM sessions)");
       await run('DELETE FROM media WHERE expires<=?', ts);
       await run('DELETE FROM jobs WHERE expires<=?', ts);
+      stateCache.clear();
     });
   const seedInventory = (catalogProducts, { reset = false } = {}) =>
     txn(async () => {
@@ -216,26 +235,32 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run(`INSERT INTO products (id, name, category, cut, color, price, image_url, garment_image_url, updated) VALUES ${tuples.join(',')} ${conflict}`, ...params);
     });
   const getProductImagesMap = async () => {
+    if (imagesCache && now() - imagesCacheAt < CATALOG_CACHE_TTL) return imagesCache;
     const rows = await all('SELECT id, image_url, garment_image_url FROM products');
     const map = new Map();
     for (const r of rows) {
       map.set(r.id, { image: r.image_url, garmentImage: r.garment_image_url });
     }
+    imagesCache = map;
+    imagesCacheAt = now();
     return map;
   };
   const getProductImages = async productId => {
     const row = await get('SELECT image_url, garment_image_url FROM products WHERE id=?', productId);
     return row ? { image: row.image_url, garmentImage: row.garment_image_url } : null;
   };
-  const setProductImages = (productId, { imageUrl, garmentImageUrl }) =>
-    run(
+  const setProductImages = async (productId, { imageUrl, garmentImageUrl }) => {
+    await run(
       'UPDATE products SET image_url=COALESCE(?, image_url), garment_image_url=COALESCE(?, garment_image_url), updated=? WHERE id=?',
       imageUrl || null,
       garmentImageUrl || null,
       now(),
       productId
     );
+    invalidateCatalogCache();
+  };
   const getStockMap = async () => {
+    if (stockCache && now() - stockCacheAt < CATALOG_CACHE_TTL) return stockCache;
     const rows = await all('SELECT product_id, size, quantity FROM inventory');
     const map = new Map();
     for (const r of rows) {
@@ -246,6 +271,8 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       }
       entry[r.size] = Number(r.quantity);
     }
+    stockCache = map;
+    stockCacheAt = now();
     return map;
   };
   const getProductStock = async productId => {
@@ -274,14 +301,16 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     }
     return map;
   };
-  const setStock = (productId, size, quantity) =>
-    run(
+  const setStock = async (productId, size, quantity) => {
+    await run(
       'INSERT INTO inventory (product_id, size, quantity, updated) VALUES (?,?,?,?) ON CONFLICT(product_id, size) DO UPDATE SET quantity=excluded.quantity, updated=excluded.updated',
       productId,
       size,
       Math.max(0, Number(quantity) || 0),
       now()
     );
+    invalidateCatalogCache();
+  };
   const adjustStock = (productId, size, delta) =>
     txn(async () => {
       const row = await get('SELECT quantity FROM inventory WHERE product_id=? AND size=?', productId, size);
@@ -292,6 +321,7 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         throw fail(422, 'INVALID_INVENTORY', `Không thể giảm quá số lượng hiện có (còn ${previous}).`);
       }
       await run('UPDATE inventory SET quantity=?, updated=? WHERE product_id=? AND size=?', quantity, now(), productId, size);
+      invalidateCatalogCache();
       return { productId, size, previous, quantity };
     });
   const createOrder = (owner, { items, shippingInfo, paymentMethod, subtotal, discount = 0, total, status = 'confirmed', paymentStatus = 'unpaid', tryOnJobId = null, clearCart = true, deductStock = true }) =>

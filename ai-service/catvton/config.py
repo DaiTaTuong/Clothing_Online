@@ -21,8 +21,8 @@ class CatVtonSettings:
     parser_dir: Path
     device: str = 'auto'
     precision: str = 'fp16'
-    scheduler: str = 'dpm++'
-    steps: int = 20
+    scheduler: str = 'ddim'
+    steps: int = 30
     guidance_scale: float = 2.5
     eta: float = 0.0
     seed: int = 42
@@ -36,9 +36,9 @@ class CatVtonSettings:
     @classmethod
     def from_env(cls):
         models_root = local_path('CATVTON_MODEL_DIR', '.runtime/vton-models')
-        scheduler = os.environ.get('CATVTON_SCHEDULER', 'dpm++').strip().lower()
+        scheduler = os.environ.get('CATVTON_SCHEDULER', 'ddim').strip().lower()
         if scheduler not in ('dpm++', 'ddim'):
-            scheduler = 'dpm++'
+            scheduler = 'ddim'
         default_steps = '30' if scheduler == 'ddim' else '20'
         return cls(
             base_dir=local_path('CATVTON_BASE_DIR', str(models_root / 'base')),

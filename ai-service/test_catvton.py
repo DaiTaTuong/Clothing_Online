@@ -31,20 +31,20 @@ from catvton.runtime import CatVtonRuntime
 
 
 class CatVtonQualityOptimizationTests(unittest.TestCase):
-    def test_default_settings_use_fast_dpmpp_20_steps_and_support_ddim_fallback(self):
+    def test_default_settings_use_ddim_30_steps_and_support_dpmpp_override(self):
         with patch.dict('os.environ', {}, clear=False):
             settings = CatVtonSettings.from_env()
-            self.assertEqual(settings.scheduler, 'dpm++')
-            self.assertEqual(settings.steps, 20)
+            self.assertEqual(settings.scheduler, 'ddim')
+            self.assertEqual(settings.steps, 30)
             self.assertEqual(settings.eta, 0.0)
             self.assertEqual(settings.preprocessing_version, PREPROCESSING_VERSION)
             self.assertEqual(PREPROCESSING_VERSION, 'segformer-b2-clothes-v3')
 
-        with patch.dict('os.environ', {'CATVTON_SCHEDULER': 'ddim'}, clear=False):
-            ddim_settings = CatVtonSettings.from_env()
-            self.assertEqual(ddim_settings.scheduler, 'ddim')
-            self.assertEqual(ddim_settings.steps, 30)
-            self.assertNotEqual(ddim_settings.model_version(), settings.model_version())
+        with patch.dict('os.environ', {'CATVTON_SCHEDULER': 'dpm++'}, clear=False):
+            dpm_settings = CatVtonSettings.from_env()
+            self.assertEqual(dpm_settings.scheduler, 'dpm++')
+            self.assertEqual(dpm_settings.steps, 20)
+            self.assertNotEqual(dpm_settings.model_version(), settings.model_version())
 
     def test_split_arm_and_hand_protects_raised_horizontal_hand(self):
         torso = np.zeros((200, 200), dtype=np.uint8)
