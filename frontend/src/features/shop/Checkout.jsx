@@ -19,7 +19,7 @@ const buildPaymentQrUrl = order => {
   return `https://img.vietqr.io/image/${encodeURIComponent(bank)}-${encodeURIComponent(account)}-compact2.png?amount=${order.total}&addInfo=${encodeURIComponent(info)}&accountName=${encodeURIComponent(name)}`;
 };
 
-export function Checkout({session, onSession, onSaveAddresses, navigate, tryOnJobId, onOrderCreated}) {
+export function Checkout({session, onSession, onSaveAddresses, navigate, tryOnJobId, onOrderCreated, onCatalogChange}) {
   const savedAddresses = session?.addresses || [];
   const defaultAddr = savedAddresses.find(a => a.isDefault) || savedAddresses[0] || null;
   const [shippingInfo, setShippingInfo] = useState({
@@ -49,11 +49,15 @@ export function Checkout({session, onSession, onSaveAddresses, navigate, tryOnJo
     setBusy(true);
     setError('');
     try {
+      const cleanPhone = shippingInfo.phone.trim();
+      if (!/^(\+84|0)[0-9]{8,10}$/.test(cleanPhone)) {
+        throw new Error('Số điện thoại không hợp lệ (VD: 0901234567 hoặc +84901234567).');
+      }
       if (saveForLater && onSaveAddresses) {
         const item = {
           id: selectedAddrId || `addr_${Date.now()}`,
           fullName: shippingInfo.fullName.trim(),
-          phone: shippingInfo.phone.trim(),
+          phone: cleanPhone,
           address: shippingInfo.address.trim(),
           label: 'Nhà riêng',
           isDefault: true,
@@ -96,11 +100,20 @@ export function Checkout({session, onSession, onSaveAddresses, navigate, tryOnJo
         <p>Tổng thanh toán ({order.paymentMethod.toUpperCase()}): <strong>{money(order.total)}</strong></p>
         <p>Giao đến {order.shippingInfo.fullName} · {order.shippingInfo.phone}</p>
         <p>{order.shippingInfo.address}</p>
-        {!isCancelled && ['bank_transfer', 'momo'].includes(order.paymentMethod) && (
+        {!isCancelled && ['bank_transfer', 'momo', 'card'].includes(order.paymentMethod) && (
           <div style={{margin:'16px auto',maxWidth:'280px',background:'#fff',border:'1px solid #e5e7eb',borderRadius:'8px',padding:'14px'}}>
-            <strong style={{display:'block',marginBottom:'8px'}}>{order.paymentMethod === 'momo' ? 'Quét mã QR MoMo / VietQR' : 'Quét mã QR chuyển khoản ngân hàng'}</strong>
-            <img src={buildPaymentQrUrl(order)} alt="Mã QR thanh toán đơn hàng" style={{width:'220px',maxWidth:'100%',borderRadius:'6px'}}/>
-            <p className="muted" style={{margin:'8px 0 0',fontSize:'0.85rem'}}>Nội dung CK: <strong>FORME {order.orderId.slice(0, 8).toUpperCase()}</strong></p>
+            {order.paymentMethod === 'card' ? (
+              <>
+                <strong style={{display:'block',marginBottom:'8px'}}>Thanh toán thẻ ngân hàng</strong>
+                <p className="muted" style={{margin:'0 0 8px',fontSize:'0.85rem'}}>Mã giao dịch: <strong>FORME {order.orderId.slice(0, 8).toUpperCase()}</strong></p>
+              </>
+            ) : (
+              <>
+                <strong style={{display:'block',marginBottom:'8px'}}>{order.paymentMethod === 'momo' ? 'Quét mã QR MoMo / VietQR' : 'Quét mã QR chuyển khoản ngân hàng'}</strong>
+                <img src={buildPaymentQrUrl(order)} alt="Mã QR thanh toán đơn hàng" style={{width:'220px',maxWidth:'100%',borderRadius:'6px'}}/>
+                <p className="muted" style={{margin:'8px 0 0',fontSize:'0.85rem'}}>Nội dung CK: <strong>FORME {order.orderId.slice(0, 8).toUpperCase()}</strong></p>
+              </>
+            )}
             {order.paymentStatus !== 'paid' && (
               <button
                 type="button"
@@ -111,11 +124,12 @@ export function Checkout({session, onSession, onSaveAddresses, navigate, tryOnJo
                   try {
                     const res = await api(`/orders/${order.orderId}/confirm-payment`, 'POST', {});
                     setOrder(res.order);
+                    onCatalogChange?.();
                   } catch (err) { setError(err.message || 'Không thể xác nhận thanh toán.'); }
                   finally { setBusy(false); }
                 }}
               >
-                {busy ? 'Đang xác nhận...' : 'Tôi đã chuyển khoản (Xác nhận)'}
+                {busy ? 'Đang xác nhận...' : order.paymentMethod === 'card' ? 'Xác nhận thanh toán thẻ' : 'Tôi đã chuyển khoản (Xác nhận)'}
               </button>
             )}
           </div>
@@ -140,6 +154,7 @@ export function Checkout({session, onSession, onSaveAddresses, navigate, tryOnJo
                 try {
                   const res = await api(`/orders/${order.orderId}/cancel`, 'PATCH');
                   setOrder(res.order);
+                  onCatalogChange?.();
                 } catch (err) { setError(err.message || 'Không thể hủy đơn.'); }
                 finally { setBusy(false); }
               }}

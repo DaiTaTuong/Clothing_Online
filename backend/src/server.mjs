@@ -169,9 +169,13 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
       const guest = await store.state(from.owner);
       const account = await store.state(to.owner);
       for (const line of guest.cart) {
+        const product = byId.get(line.productId);
+        if (!product) continue;
+        const maxStock = Number(product.stock?.[line.size] || 0);
+        if (maxStock <= 0) continue;
         const existing = account.cart.find(x => x.productId === line.productId && x.size === line.size);
-        if (!existing) account.cart.push(line);
-        else existing.quantity = Math.min(byId.get(line.productId).stock[line.size], existing.quantity + line.quantity);
+        if (!existing) account.cart.push({ ...line, quantity: Math.min(maxStock, line.quantity) });
+        else existing.quantity = Math.min(maxStock, existing.quantity + line.quantity);
       }
       if (!account.profile && guest.profile) {
         account.profile = guest.profile;
@@ -265,7 +269,13 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
       if (vite) return vite.middlewares(req, res, () => { res.writeHead(404); res.end(); });
       if (!['GET', 'HEAD'].includes(req.method)) throw fail(405, 'METHOD', 'Phương thức không hỗ trợ.');
       const base = resolve(root, 'dist');
-      const candidate = resolve(base, '.' + decodeURIComponent(url.pathname));
+      let decodedPath;
+      try {
+        decodedPath = decodeURIComponent(url.pathname);
+      } catch {
+        throw fail(400, 'INVALID_URL', 'Đường dẫn không hợp lệ.');
+      }
+      const candidate = resolve(base, '.' + decodedPath);
       if (candidate !== base && !candidate.startsWith(base + sep)) throw fail(404, 'NOT_FOUND', 'Không tìm thấy trang.');
       const path = extname(candidate) ? candidate : resolve(base, 'index.html');
       let data;
