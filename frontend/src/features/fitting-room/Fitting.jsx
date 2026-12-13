@@ -53,9 +53,11 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   const [history, setHistory] = useState(null);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [savingLook, setSavingLook] = useState(false);
   const [addingSet, setAddingSet] = useState(false);
   const [buyingSet, setBuyingSet] = useState(false);
   const cartActionRef = useRef(false);
+  const syncedUrlKeyRef = useRef('');
 
   async function refreshAiStatus() {
     try { setAiStatus(await api('/ai/status')); }
@@ -92,6 +94,9 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   // Đồng bộ ?item_id=..., ?items=id1,id2 hoặc ?look=jobId từ URL (Shop / Chatbot / Tài khoản)
   useEffect(() => {
     if (!products || Object.keys(products).length === 0) return;
+    const urlKey = `${look || ''}|${itemsParam || ''}|${itemId || ''}`;
+    if (!urlKey.replace(/\|/g, '') || syncedUrlKeyRef.current === urlKey) return;
+    syncedUrlKeyRef.current = urlKey;
     const abort = new AbortController();
 
     function applyProductIdsToSlots(ids, customNotice = '') {
@@ -142,7 +147,11 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
             setPersonImage(original);
             setMattedImage(original);
             setStep1Status(original ? 'matted' : 'idle');
-            setDetectedFraming(original ? { framing: job.framing || 'full_body', label: job.framing === 'half_body' ? 'Thân trên và hông' : 'Toàn thân', supportedSlots: ['top'] } : null);
+            setDetectedFraming(original ? {
+              framing: job.framing || 'full_body',
+              label: job.framing === 'half_body' ? 'Thân trên và hông' : 'Toàn thân',
+              supportedSlots: job.framing === 'half_body' ? ['top', 'outer'] : ['top', 'outer', 'bottom', 'dress'],
+            } : null);
             setResultEngine(job.engine || '');
             setTryOnWarnings(warnings);
             setResultJobId(job.jobId);
@@ -338,6 +347,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   function handleSelectGarment(p) {
     invalidateResult();
     setSlotNotification('');
+    onItem?.(p.id);
     const isBlazer = p.cut === 'blazer';
     const isTop = p.category === 'tops' && !isBlazer;
     const isOuter = isBlazer;
@@ -382,7 +392,11 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     outfit.dress && { ...outfit.dress, slot: 'dress', layer: 1 },
     outfit.outer && { ...outfit.outer, slot: 'outer', layer: 2 },
   ].filter(Boolean);
-  const supportedSlots = aiStatus?.capabilities?.supportedSlots || detectedFraming?.supportedSlots || ['top'];
+  const engineSlots = aiStatus?.capabilities?.supportedSlots;
+  const framingSlots = detectedFraming?.supportedSlots;
+  const supportedSlots = engineSlots && framingSlots
+    ? engineSlots.filter(slot => framingSlots.includes(slot))
+    : (engineSlots || framingSlots || ['top']);
   const maxGarments = aiStatus?.capabilities?.maxGarments || 1;
   const selectionError = selectedItems.length === 0
     || selectedItems.length > maxGarments
@@ -454,17 +468,21 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
   }
 
   async function handleSaveResult() {
+    if (savingLook || isSaved) return;
     if (!resultJobId) {
       setIsSaved(true);
       notify?.('Đã lưu tạm trong phiên hiện tại.');
       return;
     }
+    setSavingLook(true);
     try {
       await api(`/try-ons/${resultJobId}`, 'PATCH', {});
       setIsSaved(true);
       notify?.(session?.user ? 'Đã lưu kết quả phối đồ vào tài khoản (30 ngày).' : 'Đã lưu kết quả vào lịch sử phiên (24 giờ).');
     } catch (err) {
       notify?.(err.message || 'Không thể lưu kết quả lúc này.');
+    } finally {
+      setSavingLook(false);
     }
   }
 
@@ -481,13 +499,29 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     }
   }
 
-  function downloadResult() {
+  async function downloadResult() {
     const target = resultImage || mattedImage || personImage;
     if (!target) return;
-    const a = document.createElement('a');
-    a.href = target;
-    a.download = `forme_outfit_${Date.now()}.png`;
-    a.click();
+    const filename = `forme_outfit_${Date.now()}.png`;
+    if (target.startsWith('data:') || target.startsWith('blob:') || target.startsWith('/')) {
+      const a = document.createElement('a');
+      a.href = target;
+      a.download = filename;
+      a.click();
+      return;
+    }
+    try {
+      const res = await fetch(target);
+      if (!res.ok) throw new Error('download_failed');
+      const blobUrl = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    } catch {
+      window.open(target, '_blank', 'noopener,noreferrer');
+    }
   }
 
   async function handleAddOutfitToCart(goToCheckout = false) {
@@ -705,7 +739,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
                 invalidateResult(true);
               }}
             />
-            <span>Giữ nền gốc (không tách nền trắng #FFFFFF)</span>
+            <span>Giữ nền gốc (không tách nền trắng)</span>
           </label>
 
           <button
@@ -801,7 +835,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
               />
             )}
 
-            {personImage && (
+            {(personImage || resultImage) && (
               <div className="frame-label">
                 <span />
                 {viewMode === 'before'
@@ -820,7 +854,8 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
             {resultImage && (
               <IconButton
                 className="save-look"
-                label={isSaved ? 'Đã lưu' : 'Lưu kết quả'}
+                label={isSaved ? 'Đã lưu' : savingLook ? 'Đang lưu...' : 'Lưu kết quả'}
+                disabled={savingLook || isSaved}
                 onClick={handleSaveResult}
               >
                 <Bookmark size={19} fill={isSaved ? 'currentColor' : 'none'} />
