@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { setTimeout as pause } from 'node:timers/promises';
 import sharp from 'sharp';
 import { createApp } from '../backend/src/server.mjs';
+import { publishProduct } from '../backend/src/modules/catalog.mjs';
 
 test('Tác vụ thử đồ AI CatVTON: chuẩn bị ảnh, cô lập phiên, hàng đợi GPU, cache và báo lỗi tường minh', async t => {
   const names = ['AI_SERVICE_URL', 'AI_MAX_QUEUE', 'AI_DAILY_LIMIT', 'GEMINI_API_KEY'];
@@ -243,5 +244,20 @@ test('Tác vụ thử đồ AI CatVTON: chuẩn bị ảnh, cô lập phiên, h�
     const job = await complete(d, await d('/ai/try-on', payload));
     assert.equal(job.status, 'completed'); assert.equal(job.engine, 'hr-viton');
     engine = 'catvton'; version = 'pretrained-1';
+  });
+
+  await t.test('Phòng thử đồ gửi ảnh sản phẩm mới đăng cho dịch vụ AI', async () => {
+    const product = await publishProduct(store, {
+      name: 'Đầm linen', category: 'dresses', cut: 'dress', price: 485000, color: 'Nâu', stock: { L: 2 }, image,
+    });
+    const buyer = client();
+    const items = [{ id: product.id, garmentImage: product.garmentImage }];
+    const queued = await buyer('/ai/try-on', { ...payload, items });
+    assert.equal(queued.status, 202);
+    assert.equal((await complete(buyer, queued)).status, 'completed');
+    assert.equal(receivedGarment.id, product.id);
+    assert.equal(receivedGarment.slot, 'dress');
+    const expected = await sharp(await store.getListingImage(product.id)).png().toBuffer();
+    assert.equal(receivedGarment.garment_image, uri(expected));
   });
 });

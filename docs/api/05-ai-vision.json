@@ -130,8 +130,6 @@
                           "description": "Engine hiện hành của hệ thống."
                         }
                       }
-<<<<<<< HEAD
-=======
                     },
                     "device": {
                       "type": "string",
@@ -156,7 +154,6 @@
                           ]
                         }
                       ]
->>>>>>> 7efadcfff6a4fa1ba07f59c284f9bd874544e81f
                     }
                   }
                 }

@@ -1,4 +1,4 @@
-import { byId } from '../../../data/catalog.mjs';
+import { loadCatalog, publishProduct } from '../modules/catalog.mjs';
 import { calculateComboPricing } from '../../../shared/contracts/index.mjs';
 import { fail } from '../platform/store.mjs';
 import { ranked } from '../modules/stylist/rules.mjs';
@@ -18,18 +18,6 @@ const PAYMENT_STATUS_LABELS = {
   processing: 'Đang trong giao dịch',
   paid: 'Đã thanh toán',
   failed: 'Lỗi giao dịch',
-};
-
-const withLiveProduct = (product, stockMap, imagesMap, soldMap) => {
-  const liveStock = stockMap?.get(product.id);
-  const liveImages = imagesMap?.get(product.id);
-  return {
-    ...product,
-    sold: soldMap ? (soldMap.get(product.id) || 0) : (Number(product.sold) || 0),
-    ...(liveImages?.image ? { image: liveImages.image } : {}),
-    ...(liveImages?.garmentImage ? { garmentImage: liveImages.garmentImage } : {}),
-    ...(liveStock ? { stock: { ...product.stock, ...liveStock } } : {}),
-  };
 };
 
 const setV1DeprecationHeaders = (res, successorPath) => {
@@ -70,19 +58,38 @@ const toOrderV2 = order => ({
 export async function handleCatalogCartRoutes(ctx) {
   const { req, res, m, p, params, s, store, state, body, json, cartInfo } = ctx;
 
-  if (p === '/api/products' && m === 'GET') {
-    const [{ results }, stockMap, imagesMap, soldMap] = await Promise.all([
-      Promise.resolve(ranked(params, (await state()).profile)),
-      store.getStockMap(),
-      store.getProductImagesMap(),
-      store.getSoldMap(),
-    ]);
+  if (p === '/api/admin/products' && m === 'POST') {
+    if (s.user?.role !== 'admin' || !ctx.demo) throw fail(403, 'FORBIDDEN', 'Bạn không có quyền đăng sản phẩm.');
+    const product = await publishProduct(store, await body(req, 15_000_000));
+    json(res, { product }, 201);
+    return true;
+  }
+
+  const imageMatch = p.match(/^\/api\/products\/([^/]+)\/image$/);
+  if (imageMatch && m === 'GET') {
+    const image = await store.getListingImage(imageMatch[1]);
+    if (!image) throw fail(404, 'NOT_FOUND', 'Không tìm thấy ảnh sản phẩm.');
+    res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=31536000, immutable' });
+    res.end(image);
+    return true;
+  }
+
+  const listing = p === '/api/products' && m === 'GET';
+  if (listing || (p === '/api/recommendations' && m === 'GET') || (p === '/api/search' && m === 'POST')) {
+    const filters = m === 'POST' ? await body(req) : params;
+    const [current, catalog, soldMap] = await Promise.all([state(), loadCatalog(store), store.getSoldMap()]);
+    const products = Array.from(catalog.values(), product => ({ ...product, sold: soldMap.get(product.id) || 0 }));
+    const { results, intent } = ranked(filters, current.profile, false, products);
+    if (!listing) {
+      json(res, { intent, results });
+      return true;
+    }
     const limit = Math.max(1, Math.min(24, Number(params.limit) || 24));
     const page = Math.max(1, Math.floor(Number(params.page) || 1));
     const total = results.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     json(res, {
-      items: results.slice((page - 1) * limit, page * limit).map(r => withLiveProduct(r.product, stockMap, imagesMap, soldMap)),
+      items: results.slice((page - 1) * limit, page * limit).map(record => record.product),
       total,
       page,
       limit,
@@ -92,56 +99,31 @@ export async function handleCatalogCartRoutes(ctx) {
   }
 
   if (p.startsWith('/api/products/') && m === 'GET') {
-    const product = byId.get(p.split('/').at(-1));
+    const id = p.split('/').at(-1);
+    const product = (await loadCatalog(store, [id])).get(id);
     if (!product) throw fail(404, 'NOT_FOUND', 'Sản phẩm không tồn tại.');
-    const [liveStock, liveImages, soldMap] = await Promise.all([
-      store.getProductStock(product.id),
-      store.getProductImages(product.id),
-      store.getSoldMap(),
-    ]);
-    json(res, {
-      product: {
-        ...product,
-        sold: soldMap.get(product.id) || 0,
-        ...(liveImages?.image ? { image: liveImages.image } : {}),
-        ...(liveImages?.garmentImage ? { garmentImage: liveImages.garmentImage } : {}),
-        ...(liveStock ? { stock: { ...product.stock, ...liveStock } } : {}),
-      },
-    });
-    return true;
-  }
-
-  if ((p === '/api/recommendations' && m === 'GET') || (p === '/api/search' && m === 'POST')) {
-    const filters = m === 'POST' ? await body(req) : params;
-    const [out, stockMap, imagesMap, soldMap] = await Promise.all([
-      Promise.resolve(ranked(filters, (await state()).profile)),
-      store.getStockMap(),
-      store.getProductImagesMap(),
-      store.getSoldMap(),
-    ]);
-    json(res, {
-      ...out,
-      results: out.results.map(r => ({ ...r, product: withLiveProduct(r.product, stockMap, imagesMap, soldMap) })),
-    });
+    const soldMap = await store.getSoldMap();
+    json(res, { product: { ...product, sold: soldMap.get(product.id) || 0 } });
     return true;
   }
 
   if (p === '/api/cart' && m === 'GET') {
-    json(res, cartInfo((await state()).cart));
+    json(res, await cartInfo((await state()).cart));
     return true;
   }
 
   if (p === '/api/cart/items' && ['POST', 'PATCH', 'DELETE'].includes(m)) {
     const d = await body(req), current = await state();
     const cart = current.cart.map(line => ({ ...line }));
+    const lines = m === 'POST' && Object.hasOwn(d, 'items') ? d.items : [d];
+    if (!Array.isArray(lines) || lines.length < 1 || lines.length > 4) {
+      throw fail(422, 'INVALID_CART', 'Chọn từ 1 đến 4 món cho một bộ trang phục.');
+    }
+    const byId = await loadCatalog(store, [...cart, ...lines].map(line => line?.productId));
     if (m === 'DELETE') {
       const index = cart.findIndex(l => l.productId === d.productId && l.size === d.size);
       if (index >= 0) cart.splice(index, 1);
     } else {
-      const lines = m === 'POST' && Object.hasOwn(d, 'items') ? d.items : [d];
-      if (!Array.isArray(lines) || lines.length < 1 || lines.length > 4) {
-        throw fail(422, 'INVALID_CART', 'Chọn từ 1 đến 4 món cho một bộ trang phục.');
-      }
       // Validate every item against a copy; a failed outfit never leaves a partial cart.
       for (const line of lines) {
         const item = byId.get(line?.productId);
@@ -149,8 +131,7 @@ export async function handleCatalogCartRoutes(ctx) {
         const index = cart.findIndex(l => l.productId === line?.productId && l.size === size);
         const n = line?.quantity ?? 1;
         const quantity = n + (m === 'POST' ? (cart[index]?.quantity || 0) : 0);
-        const dbStock = item && typeof size === 'string' ? await store.getAvailableStock(item.id, size) : null;
-        const available = dbStock ?? (item && Object.hasOwn(item.stock, size) ? item.stock[size] : null);
+        const available = item && typeof size === 'string' && Object.hasOwn(item.stock, size) ? item.stock[size] : null;
         if (!item || available === null || !Number.isInteger(n) || n < 1 || quantity > available) {
           throw fail(422, 'INVALID_CART', 'Size hoặc số lượng không còn đủ trong kho.');
         }
@@ -160,7 +141,7 @@ export async function handleCatalogCartRoutes(ctx) {
       }
     }
     await store.put(s.owner, { ...current, cart });
-    json(res, cartInfo(cart));
+    json(res, await cartInfo(cart, byId));
     return true;
   }
 
@@ -277,7 +258,7 @@ export async function handleCatalogCartRoutes(ctx) {
       throw fail(422, 'EMPTY_CART', 'Giỏ hàng đang trống. Vui lòng thêm sản phẩm trước khi đặt hàng.');
     }
 
-    const stockMap = await store.getStockMap();
+    const byId = await loadCatalog(store, sourceLines.map(line => line?.productId));
     const orderItems = [];
     const pricingLines = [];
 
@@ -285,10 +266,7 @@ export async function handleCatalogCartRoutes(ctx) {
       const product = byId.get(line?.productId);
       const size = typeof line?.size === 'string' ? line.size : '';
       const quantity = Number(line?.quantity);
-      const liveStock = product ? stockMap.get(product.id) : null;
-      const available = liveStock && Object.hasOwn(liveStock, size)
-        ? liveStock[size]
-        : (product && Object.hasOwn(product.stock, size) ? product.stock[size] : null);
+      const available = product && Object.hasOwn(product.stock, size) ? product.stock[size] : null;
       if (!product || available === null || !Number.isInteger(quantity) || quantity < 1 || quantity > available) {
         throw fail(422, 'INVALID_ORDER', `Sản phẩm ${product?.name || line?.productId || ''} (size ${size || '?'}) không còn đủ tồn kho.`);
       }
@@ -359,7 +337,7 @@ export async function handleCatalogCartRoutes(ctx) {
     });
 
     res.setHeader('Location', `/api/orders/${order.orderId}`);
-    json(res, { order, cart: cartInfo((await state()).cart) }, 201);
+    json(res, { order, cart: await cartInfo((await state()).cart) }, 201);
     return true;
   }
 

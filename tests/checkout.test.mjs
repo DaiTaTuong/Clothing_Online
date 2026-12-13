@@ -1,7 +1,62 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
+import {mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {DatabaseSync} from 'node:sqlite';
+import {createStore} from '../backend/src/platform/store.mjs';
 import {createApp} from '../backend/src/server.mjs';
+
+test('Đơn hàng SQLite cũ có thể xác nhận đã nhận hàng và giữ trạng thái khi mở lại', async context => {
+  const directory = await mkdtemp(join(tmpdir(), 'forme-orders-'));
+  const file = join(directory, 'orders.sqlite');
+  const legacy = new DatabaseSync(file);
+  try {
+    legacy.exec(`CREATE TABLE orders (
+      id TEXT PRIMARY KEY, owner TEXT NOT NULL, items TEXT NOT NULL, shipping_info TEXT NOT NULL,
+      payment_method TEXT NOT NULL, subtotal INTEGER NOT NULL, discount INTEGER NOT NULL DEFAULT 0,
+      total INTEGER NOT NULL, status TEXT NOT NULL, try_on_job_id TEXT, created INTEGER NOT NULL
+    )`);
+    legacy.prepare(`INSERT INTO orders VALUES ('old-order', 'u:buyer', '[]', '{}', 'card', 250000, 0, 250000, 'confirmed', NULL, ?)`).run(Date.now());
+  } finally {
+    legacy.close();
+  }
+
+  const {server, store} = await createApp({file, demo: true});
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  context.after(async () => {
+    await new Promise(resolve => server.close(resolve));
+    await rm(directory, {recursive: true, force: true});
+  });
+  const original = await store.getOrder('u:buyer', 'old-order');
+  assert.equal(original.status, 'confirmed');
+  assert.equal(original.paymentStatus, 'unpaid');
+  const api = `http://127.0.0.1:${server.address().port}/api`;
+  const login = await fetch(api + '/auth/login', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({email: 'studio@forme.demo', password: 'FormeStudio2026!'}),
+  });
+  assert.equal(login.status, 200);
+  const response = await fetch(api + '/orders/old-order/status', {
+    method: 'PATCH', headers: {'Content-Type': 'application/json', Cookie: login.headers.get('set-cookie').split(';')[0]},
+    body: JSON.stringify({status: 'delivered'}),
+  });
+  assert.equal(response.status, 200);
+  const expected = {...original, status: 'delivered', paymentStatus: 'paid'};
+  assert.deepEqual((await response.json()).order, expected);
+  await store.close();
+  const reopened = await createStore(file);
+  try {
+    assert.deepEqual(await reopened.getOrder('u:buyer', 'old-order'), expected);
+    const row = await reopened.get('SELECT estimated_delivery, cancelled_at FROM orders WHERE id=?', 'old-order');
+    assert.equal(row.estimated_delivery, null);
+    assert.equal(row.cancelled_at, null);
+  } finally {
+    await reopened.close();
+  }
+});
 
 test('Thanh toán kiểm tra giỏ hàng, tính giá phía server, lưu đơn theo chủ sở hữu và xóa giỏ', async t => {
   const {server, store} = await createApp({file: ':memory:', demo: false});

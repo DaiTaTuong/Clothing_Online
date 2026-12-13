@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { byId } from '../../../data/catalog.mjs';
+import { loadCatalog } from '../modules/catalog.mjs';
 import { measurements, styles, faceShapes, genders } from '../../../shared/contracts/index.mjs';
 import { hashPassword, checkPassword, digest, fail, now, uuid } from '../platform/store.mjs';
 import {
@@ -354,7 +354,7 @@ export async function handleIdentityRoutes(ctx) {
   if (p === '/api/admin/overview' && m === 'GET') {
     if (s.user?.role !== 'admin' || !demo) throw fail(403, 'FORBIDDEN', 'Trang này dành cho quản trị demo.');
     json(res, {
-      products: byId.size,
+      products: (await loadCatalog(store)).size,
       accounts: Number((await get('SELECT count(*) AS n FROM accounts')).n),
       jobs: Number((await get('SELECT count(*) AS n FROM jobs WHERE expires>?', now())).n),
       orders: Number((await get('SELECT count(*) AS n FROM orders')).n),
@@ -367,7 +367,8 @@ export async function handleIdentityRoutes(ctx) {
   if (p === '/api/admin/inventory' && m === 'PATCH') {
     if (s.user?.role !== 'admin' || !demo) throw fail(403, 'FORBIDDEN', 'Trang này dành cho quản trị demo.');
     const d = await body(req);
-    const product = typeof d.productId === 'string' ? byId.get(d.productId.trim()) : null;
+    const productId = typeof d.productId === 'string' ? d.productId.trim() : '';
+    const product = (await loadCatalog(store, [productId])).get(productId);
     const size = typeof d.size === 'string' ? d.size.trim() : '';
     if (!product || !Object.hasOwn(product.stock, size)) {
       throw fail(404, 'NOT_FOUND', 'Sản phẩm hoặc size không tồn tại.');

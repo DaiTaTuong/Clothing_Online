@@ -25,7 +25,7 @@ const rows = [
   const pubWebp = fileURLToPath(new URL(`../frontend/public/images/products/${id}.webp`, import.meta.url));
   return existsSync(pubPng) && existsSync(pubWebp);
 });
-const chart = (category, form) => Object.fromEntries(Object.keys(sizeGuide).map((size, i) => {
+export const chart = (category, form) => Object.fromEntries(Object.keys(sizeGuide).map((size, i) => {
   const ease = form === 'relaxed' ? 3 : 0;
   return [size, {
     ...sizeGuide[size],

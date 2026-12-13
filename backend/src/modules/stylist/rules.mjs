@@ -44,7 +44,7 @@ export function parseIntent(text) {
 
 const stop = new Set('tim toi minh cho ban mot chiec cai dep nao can muon cac nhung loai the nao hay voi hop theo do gia mau ton kien tu van'.split(' '));
 
-export function ranked(filters = {}, profile = null, chat = false) {
+export function ranked(filters = {}, profile = null, chat = false, catalog = products) {
   const intent = parseIntent(filters.q);
   const base = filters.category || intent.category, event = filters.occasion || intent.occasion, tone = filters.tone || intent.tone;
   const max = filters.maxPrice !== undefined && filters.maxPrice !== '' && Number.isFinite(Number(filters.maxPrice)) ? Number(filters.maxPrice) : intent.budget;
@@ -67,7 +67,7 @@ export function ranked(filters = {}, profile = null, chat = false) {
   const skin = tone || skinGroup(profile), shape = bodyShape(profile);
 
   const prefGender = filters.gender || profile?.gender || '';
-  const results = products.flatMap(p => {
+  const results = catalog.flatMap(p => {
     if (chat && !Object.values(p.stock).some(n => n > 0)) return [];
     if ((prefGender === 'male' || prefGender === 'female') && p.gender !== prefGender && p.gender !== 'unisex') return [];
     if (base && !intent.outfit && p.category !== base) return [];
@@ -76,7 +76,7 @@ export function ranked(filters = {}, profile = null, chat = false) {
     if (max !== null && p.price > max) return [];
     if (size && !p.stock[size]) return [];
     const applyCut = intent.cut && (!intent.outfit || !base || p.category === base);
-    if (applyCut && (intent.cut === 'jeans' ? p.id !== 'blue-jeans' : p.cut !== intent.cut)) return [];
+    if (applyCut && p.cut !== intent.cut && !(intent.cut === 'jeans' && p.id === 'blue-jeans')) return [];
 
     // So khớp màu sắc linh hoạt
     if (applyColor) {
@@ -141,19 +141,20 @@ export function ranked(filters = {}, profile = null, chat = false) {
   return { intent, results };
 }
 
-export function answer(message, profile, current, history = []) {
+export function answer(message, profile, current, history = [], catalog = products) {
   const q = normalize(message);
   const previous = history.filter(m => m.role === 'user').at(-1)?.text || '';
   const followup = /^((con|the|neu) |duoi |tam |khoang |size |thi sao)/.test(q);
   const question = followup && previous ? `${previous} ${message}` : message;
-  const { results, intent } = ranked({ q: question }, profile, true);
+  const search = query => ranked({ q: query }, profile, true, catalog);
+  const { results, intent } = search(question);
   const wantSize = /\b(size|kich co|vua khong)\b/.test(q);
-  const cards = (wantSize && current && !intent.category && !intent.occasion && intent.budget === null ? ranked({ q: current.name },profile,true).results.filter(r => r.productId === current.id) : results).slice(0,3);
+  const cards = (wantSize && current && !intent.category && !intent.occasion && intent.budget === null ? search(current.name).results.filter(r => r.productId === current.id) : results).slice(0,3);
 
   if (/^(chao|hello|hi|xin chao)[ .!]*$/.test(q)) return { text:'Chào bạn! Hôm nay bạn muốn phối đồ đi đâu? Cho mình biết dịp mặc hoặc ngân sách nhé.', cards:[] };
   const wantMeasureGuide = /\b(co phai|co can|xet|tinh|dua vao|bang size|so do)\b/.test(q) && /\b(chieu cao|can nang|so do|nguc|eo|hong|size)\b/.test(q) && !intent.occasion && intent.budget === null;
   if (wantMeasureGuide) {
-    const currentCard = current ? ranked({ q: current.name }, profile, true).results.filter(r => r.productId === current.id).slice(0, 1) : [];
+    const currentCard = current ? search(current.name).results.filter(r => r.productId === current.id).slice(0, 1) : [];
     const currentSize = currentCard[0]?.recommendedSize ? ` Với ${current.name}, hồ sơ hiện tại đang gợi ý tham khảo size ${currentCard[0].recommendedSize}.` : '';
     return {
       text: `Có bạn nhé: chiều cao và cân nặng dùng để tham khảo bảng size chuẩn (XS–3XL) và độ dài dáng đồ, còn để đề xuất size sát hơn cho từng món thì hệ thống đối chiếu thêm 3 vòng ngực (áo), eo và hông (quần/đầm) trong Hồ sơ vóc dáng.${currentSize} Gợi ý size chỉ mang tính tham khảo.`,

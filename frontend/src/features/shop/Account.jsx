@@ -3,6 +3,7 @@ import {ArrowLeft, ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, KeyRo
 import {categoryNames,fitSize,genders,measurements,money,productTotalStock,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl} from '../../app/api.js';
 import {Dialog,Empty,IconButton,Link} from '../../components/ui/index.jsx';
+import {ProductDialog} from './ProductDialog.jsx';
 
 const ORDER_STEPS = [
   { key: 'placed', label: 'Đã đặt' },
@@ -416,6 +417,14 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
   const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[adminOrders,setAdminOrders]=useState(null),[overview,setOverview]=useState(null);
   const [cancellingId,setCancellingId]=useState(''),[payingOrderId,setPayingOrderId]=useState(''),[confirmingPayId,setConfirmingPayId]=useState(''),[updatingStatusId,setUpdatingStatusId]=useState('');
   const [invSearch,setInvSearch]=useState(''),[invDrafts,setInvDrafts]=useState({}),[savingInvKey,setSavingInvKey]=useState('');
+  const [productDialog,setProductDialog]=useState(false);
+  const canManageProducts=session?.user?.role==='admin'&&session.settings?.demoAdmin;
+  const [newProductId,setNewProductId]=useState('');
+  const newProductCard=useRef(null);
+  useEffect(()=>{
+    if(!newProductId)return;
+    newProductCard.current?.scrollIntoView({block:'center'});
+  },[newProductId]);
   const cognitoOn = Boolean(session?.settings?.cognitoEnabled);
   useEffect(()=>{let active=true;setHistory(null);setOrders(null);setAdminOrders(null);setOverview(null);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'){api('/admin/orders').then(r=>{if(active)setAdminOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(()=>{});if(session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}}return()=>{active=false;};},[session?.user?.id]);
   async function cancelOrder(orderId) {
@@ -449,20 +458,28 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
       notify?.(`Đơn #${orderId.slice(0, 8).toUpperCase()}: ${msg}`);
     } catch (e) { setError(e.message); } finally { setUpdatingStatusId(''); }
   }
+  function refreshInventory(product) {
+    onCatalogChange?.(product);
+    api('/admin/overview').then(setOverview).catch(()=>{});
+  }
+  function productCreated(product) {
+    setProductDialog(false);
+    setInvSearch('');
+    refreshInventory(product);
+    notify('Đã đăng bán ' + product.name + '.');
+    setNewProductId(product.id);
+  }
   async function updateInventory(productId, size, payload, label) {
     const key = `${productId}:${size}`;
     setSavingInvKey(key);setError('');
     try {
       const res = await api('/admin/inventory', 'PATCH', { productId, size, ...payload });
       setInvDrafts(prev => { const next = { ...prev }; delete next[key]; return next; });
-      onCatalogChange?.();
-      if (session?.settings?.demoAdmin) {
-        api('/admin/overview').then(r => setOverview(r)).catch(() => {});
-      }
+      refreshInventory();
       notify?.(`Đã cập nhật tồn kho ${label} (size ${size}): ${res.previous} → ${res.quantity}.`);
     } catch (e) { setError(e.message); } finally { setSavingInvKey(''); }
   }
-  const productList = Object.values(products || {});
+  const productList = Object.values(products || {}).sort((first,second)=>second.createdAt.localeCompare(first.createdAt));
   const invQuery = invSearch.trim().toLowerCase();
   const filteredInventory = invQuery
     ? productList.filter(p => p.name.toLowerCase().includes(invQuery) || p.id.toLowerCase().includes(invQuery))
@@ -549,7 +566,10 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
   }
   if (!session) return <main className="shell page-loading" aria-busy="true">Đang tải tài khoản…</main>;
   if (session.user) return <main className="shell account-page">
-    <div className="page-head"><span className="eyebrow"><span/> FORME° ACCOUNT</span><h1>Chào {session.user.name}.</h1><p>{session.user.email}</p></div>
+    <div className="page-head account-heading">
+      <div><span className="eyebrow"><span/> FORME° ACCOUNT</span><h1>Chào {session.user.name}.</h1><p>{session.user.email}</p></div>
+      {canManageProducts&&<button type="button" className="btn btn-primary" onClick={()=>setProductDialog(true)}><Plus size={18}/> Thêm sản phẩm mới</button>}
+    </div>
     <div className="account-layout">
       <div className="account-tools">
         <button className="account-row" onClick={editProfile}><Ruler size={19}/><span>Hồ sơ vóc dáng</span><ChevronRight size={17}/></button>
@@ -613,20 +633,21 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
           </article>)}</div>}
         </section>}
 
-        {session.user.role==='admin'&&session.settings?.demoAdmin&&<section className="admin-inventory-section">
+        {canManageProducts&&<section className="admin-inventory-section">
           <div className="admin-inventory-head">
             <div>
-              <h2 style={{display:'flex',alignItems:'center',gap:'8px'}}><ShoppingBag size={19}/> Cập nhật tồn kho (Admin)</h2>
-              <p className="muted" style={{margin:'4px 0 0'}}>Chỉnh số lượng từng size hoặc nhập thêm nhanh (+10) cho hàng hóa hiện có.</p>
+              <h2><ShoppingBag size={19}/> Sản phẩm và tồn kho</h2>
+              <p className="muted">Chỉnh số lượng từng size hoặc nhập nhanh 10 sản phẩm.</p>
             </div>
+            <button type="button" className="btn btn-outline" onClick={()=>setProductDialog(true)}><Plus size={16}/> Thêm mới</button>
             <input type="search" className="admin-inventory-search" value={invSearch} onChange={e=>setInvSearch(e.target.value)} placeholder="Tìm tên hoặc mã sản phẩm..." aria-label="Tìm sản phẩm trong kho"/>
           </div>
-          {!filteredInventory.length?<p className="muted">Không tìm thấy sản phẩm phù hợp.</p>:<div className="admin-inv-list">{filteredInventory.map(p=><article className="admin-inv-card" key={p.id}>
+          {!filteredInventory.length?<p className="muted">Không tìm thấy sản phẩm phù hợp.</p>:<div className="admin-inv-list">{filteredInventory.map(p=><article className="admin-inv-card" key={p.id} ref={p.id===newProductId?newProductCard:null}>
             <div className="admin-inv-top">
               <img src={p.image} alt={p.name}/>
               <div>
                 <strong>{p.name}</strong>
-                <small>{p.id} · {categoryNames[p.category]||p.category} · Tổng kho: <b>{productTotalStock(p)}</b></small>
+                <small>{p.id} · {categoryNames[p.category]||p.category} · {money(p.price)} · Tổng kho: <b>{productTotalStock(p)}</b></small>
               </div>
             </div>
             <div className="admin-inv-sizes">{Object.entries(p.stock||{}).map(([size,qty])=>{
@@ -649,6 +670,7 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
       </section>
     </div>{error&&<p className="error" role="alert">{error}</p>}
     {pwDialog&&<ChangePasswordDialog close={()=>setPwDialog(false)} notify={notify}/>}
+    {canManageProducts&&productDialog&&<ProductDialog close={()=>setProductDialog(false)} onCreated={productCreated}/>}
     {addrDialog&&<AddressBookDialog addresses={session.addresses||[]} defaultName={session.user.name} close={()=>setAddrDialog(false)} onSave={onSaveAddresses}/>}
   </main>;
   const headings = {

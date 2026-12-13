@@ -11,6 +11,58 @@
     { "name": "Orders", "description": "Đặt hàng (Checkout) và lịch sử đơn hàng" }
   ],
   "paths": {
+    "/api/admin/products": {
+      "post": {
+        "tags": ["Catalog & Search"],
+        "summary": "Đăng bán sản phẩm mới kèm ảnh và tồn kho theo size",
+        "description": "Dành cho tài khoản admin khi bật DEMO_ADMIN. Ảnh sản phẩm cũng được dùng trong phòng thử đồ. Hệ thống tự tạo mã sản phẩm.",
+        "security": [{ "SessionCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "category", "cut", "color", "price", "stock", "image"],
+                "properties": {
+                  "name": { "type": "string", "minLength": 2, "maxLength": 100, "example": "Áo sơ mi linen Alba" },
+                  "category": { "type": "string", "enum": ["tops", "bottoms", "dresses"] },
+                  "cut": { "type": "string", "example": "shirt", "description": "Áo gồm tee, shirt, tank, knit, wrap, blazer. Quần và váy gồm pants, jeans, shorts, skirt. Đầm gồm dress, shirtDress, slip, wrap." },
+                  "color": { "type": "string", "minLength": 1, "maxLength": 40, "example": "Trắng ngà" },
+                  "hex": { "type": "string", "pattern": "^#[a-fA-F0-9]{6}$", "example": "#e4dcd0" },
+                  "price": { "type": "integer", "minimum": 1, "maximum": 2147483647, "example": 449000 },
+                  "gender": { "type": "string", "enum": ["female", "male", "unisex"], "default": "unisex" },
+                  "form": { "type": "string", "enum": ["minimal", "classic", "relaxed"], "default": "classic" },
+                  "occasions": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "type": "string", "enum": ["office", "casual", "formal"] }, "default": ["casual"] },
+                  "description": { "type": "string", "maxLength": 500 },
+                  "stock": { "type": "object", "description": "Size XS, S, M, L, XL, 2XL, 3XL. Ít nhất một size phải có hàng. Size bỏ trống có số lượng 0.", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 10000 }, "example": { "M": 5, "L": 2 } },
+                  "image": { "type": "string", "description": "Data URL của ảnh JPEG, PNG hoặc WebP tối đa 10 MB và 25 triệu điểm ảnh.", "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Đã đăng bán và khởi tạo tồn kho", "content": { "application/json": { "schema": { "type": "object", "properties": { "product": { "$ref": "#/components/schemas/Product" } } } } } },
+          "400": { "description": "JSON hoặc ảnh không hợp lệ" },
+          "403": { "description": "Không có quyền đăng sản phẩm" },
+          "413": { "description": "Dữ liệu quá lớn" },
+          "415": { "description": "Yêu cầu cần dùng JSON" },
+          "422": { "description": "Thông tin sản phẩm hoặc số lượng không hợp lệ" }
+        }
+      }
+    },
+    "/api/products/{id}/image": {
+      "get": {
+        "tags": ["Catalog & Search"],
+        "summary": "Lấy ảnh của sản phẩm do người bán đăng",
+        "parameters": [{ "in": "path", "name": "id", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Ảnh sản phẩm", "content": { "image/webp": { "schema": { "type": "string", "format": "binary" } } } },
+          "404": { "description": "Không tìm thấy ảnh" }
+        }
+      }
+    },
     "/api/products": {
       "get": {
         "tags": ["Catalog & Search"],

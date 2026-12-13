@@ -1,4 +1,5 @@
-import { byId } from '../../../data/catalog.mjs';
+import { byId as defaultCatalog } from '../../../data/catalog.mjs';
+import { loadCatalog } from '../modules/catalog.mjs';
 import { calculateComboPricing } from '../../../shared/contracts/index.mjs';
 import { digest, fail, uuid } from '../platform/store.mjs';
 import { answer } from '../modules/stylist/rules.mjs';
@@ -6,7 +7,7 @@ import { narrate } from '../modules/stylist/llm.mjs';
 
 const SLOT_ORDER = { bottom: 1, top: 2, dress: 3, outer: 4 };
 
-export function validateAndOrderOutfit(productIds) {
+export function validateAndOrderOutfit(productIds, byId = defaultCatalog) {
   const slots = { top: null, bottom: null, outer: null, dress: null };
   const notifications = [];
 
@@ -72,7 +73,7 @@ export async function handleStylistRoutes(ctx) {
     if (!Array.isArray(d.productIds) || d.productIds.length === 0) {
       throw fail(422, 'INVALID_OUTFIT', 'Cần cung cấp danh sách productIds hợp lệ.');
     }
-    const result = validateAndOrderOutfit(d.productIds);
+    const result = validateAndOrderOutfit(d.productIds, await loadCatalog(store, d.productIds));
     if (result.orderedItems.length === 0) {
       throw fail(422, 'INVALID_OUTFIT', 'Không tìm thấy sản phẩm hợp lệ trong danh mục.');
     }
@@ -89,8 +90,9 @@ export async function handleStylistRoutes(ctx) {
     chatBusy.add(s.owner);
     try {
       const current = await state();
-      const product = byId.get(d.productId);
-      const reply = answer(message, current.profile, product, current.messages);
+      const catalog = await loadCatalog(store);
+      const product = catalog.get(d.productId);
+      const reply = answer(message, current.profile, product, current.messages, [...catalog.values()]);
       const text = await narrate({
         message,
         reply,

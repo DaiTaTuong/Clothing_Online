@@ -71,7 +71,7 @@ $env:CATVTON_MODEL_DIR = "F:\vton-models"                  # trọng số CatVTO
 ## 2. Lệnh kiểm thử & Xuất tài liệu API
 
 ```powershell
-# Hợp nhất 5 file OpenAPI spec thành docs/api/openapi.json (27 endpoints)
+# Hợp nhất 5 file OpenAPI spec thành docs/api/openapi.json
 npm.cmd run openapi:export
 
 # Chạy toàn bộ automated API & SOA tests
@@ -101,12 +101,14 @@ npm.cmd run test:checkout
 Kịch bản đã diễn tập, lỗi đã sửa và giới hạn AI trên máy hiện tại: [Kịch bản demo E2E đã kiểm tra (08/12/2026)](docs/tuan-14/Kich_ban_demo_E2E_da_kiem_tra.md). Chạy `npm.cmd run test:e2e` để kiểm tra toàn luồng bằng Chrome với AI giả lập; AI thật cần diễn tập riêng theo tài liệu này.
 
 - **Admin demo:** `studio@forme.demo` / `FormeStudio2026!` (vào được `/api/admin/overview`).
+- **Đăng bán sản phẩm** — Khi bật `DEMO_ADMIN=1`, đăng nhập bằng tài khoản admin và chọn **Tài khoản → Thêm sản phẩm mới**. Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB, nhập thông tin và số lượng cho ít nhất một size rồi bấm **Đăng bán**. Ảnh này dùng cho cả cửa hàng và phòng thử đồ. Có thể chỉnh số lượng sau khi đăng ở mục **Sản phẩm và tồn kho**.
+- Kiểm tra luồng đăng bán và thêm vào giỏ trên Chrome bằng `npm.cmd run build` rồi `node scripts/seller-product-smoke.mjs`. Kịch bản dùng SQLite tạm trong bộ nhớ.
 - **Luồng End-to-End (MVP):**
   1. Tìm kiếm / lọc sản phẩm tại Cửa hàng (`/`), hoặc mở **AI Stylist** hỏi *"phối đồ đi làm cho da ngăm dưới 1 triệu"*.
   2. Bấm **Thử ngay** hoặc **Phối cả set này** để sang **Phòng thử đồ** (`/fitting-room`).
   3. Tải ảnh / chụp camera → **Bước 1: Chuẩn bị ảnh** → chọn áo/quần/đầm → **Bước 2: Thử đồ** → so sánh Before/After, lưu lượt thử hoặc **Thêm cả bộ vào giỏ**.
   4. Mở **Giỏ hàng** → **Tiến hành thanh toán (Checkout)** → nhập thông tin giao hàng, phương thức thanh toán (`COD` / `Chuyển khoản` / `MoMo` / `Thẻ`) → xác nhận đặt hàng (`POST /api/orders`, tự động giảm 5% combo khi mua từ 2 danh mục trở lên) và xem lại đơn tại `/account`.
-  5. Tại Phòng thử đồ, chọn size từng món và bấm **Mua ngay cả bộ (Đi tới Tính tiền)** để thêm đủ bộ vào giỏ rồi chuyển thẳng tới `/checkout`. Trang Tính tiền bao gồm toàn bộ giỏ hiện tại, áp dụng ưu đãi combo và cho đặt hàng COD. Giỏ hàng cũng có nút **Đi tới Tính tiền**; nút **Thêm cả bộ** vẫn giữ người dùng ở phòng thử đồ. Catalog hiện là dữ liệu tĩnh, chưa trừ kho hoặc tích hợp cổng thanh toán trực tuyến.
+  5. Tại Phòng thử đồ, chọn size từng món và bấm **Mua ngay cả bộ (Đi tới Tính tiền)** để thêm đủ bộ vào giỏ rồi chuyển thẳng tới `/checkout`. Trang Tính tiền bao gồm toàn bộ giỏ hiện tại, áp dụng ưu đãi combo và cho đặt hàng COD. Khi đặt hàng, hệ thống trừ tồn kho theo size cho cả sản phẩm mẫu và sản phẩm mới đăng.
 
 ---
 
@@ -121,7 +123,7 @@ Kịch bản đã diễn tập, lỗi đã sửa và giới hạn AI trên máy 
 | **An Đức Minh Trí** | AI Vision 2 bước, Gateway Proxy, Cache Hash SHA-256 & FastAPI Microservice | `docs/api/05-ai-vision.json` |
 
 ### Danh mục tài liệu trong `docs/`
-- **OpenAPI 3.0.3 (27 paths):** `docs/api/openapi.json`
+- Xem hợp đồng OpenAPI 3.0.3 tại `docs/api/openapi.json`.
 - **Postman Collection:** `docs/postman/FORME_Studio_API.postman_collection.json`
 - **Tuần 12 (Design Review):** `docs/tuan-12/`
 - **Tuần 13 (Implementation Review):** `docs/tuan-13/`
