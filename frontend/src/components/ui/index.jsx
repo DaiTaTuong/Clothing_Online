@@ -31,6 +31,7 @@ export function Empty({icon:Icon=ShoppingBag,title,children}) {
 export function ProductCard({record,navigate,onCart,onDetail,index,isFavorite=false,onToggleFavorite,rank,showSold=false}) {
   const {product:p,match,reasons}=record;
   const [imgDead,setImgDead]=React.useState(false);
+  React.useEffect(()=>{setImgDead(false);},[p.image]);
   if (imgDead) return null;
   const sold=productSold(p);
   const soldOut=productTotalStock(p)<=0;
@@ -76,7 +77,7 @@ export function FavoritesDrawer({items,close,navigate,onCart,onDetail,onRemove})
             <strong>{money(p.price)}</strong>
             <div className="fav-actions">
               <Link className="btn btn-outline btn-sm" to={tryUrl(p.id)} navigate={navigate} onClick={close}><Shirt size={14}/> Thử đồ</Link>
-              <button type="button" className="btn btn-primary btn-sm" onClick={()=>{close();onCart(p);}}><ShoppingBag size={14}/> Thêm giỏ</button>
+              <button type="button" className="btn btn-primary btn-sm" disabled={productTotalStock(p)<=0} onClick={()=>{close();onCart(p);}}><ShoppingBag size={14}/> {productTotalStock(p)<=0?'Hết hàng':'Thêm giỏ'}</button>
             </div>
           </div>
           <IconButton label={`Bỏ ${p.name} khỏi yêu thích`} className="fav-remove" onClick={()=>onRemove(p)}><Trash2 size={15}/></IconButton>

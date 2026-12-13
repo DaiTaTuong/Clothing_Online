@@ -352,7 +352,7 @@ export async function handleIdentityRoutes(ctx) {
   }
 
   if (p === '/api/admin/overview' && m === 'GET') {
-    if (s.user?.role !== 'admin' || !demo) throw fail(403, 'FORBIDDEN', 'Trang này dành cho quản trị demo.');
+    if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
     json(res, {
       products: (await loadCatalog(store)).size,
       accounts: Number((await get('SELECT count(*) AS n FROM accounts')).n),
@@ -365,7 +365,7 @@ export async function handleIdentityRoutes(ctx) {
   }
 
   if (p === '/api/admin/inventory' && m === 'PATCH') {
-    if (s.user?.role !== 'admin' || !demo) throw fail(403, 'FORBIDDEN', 'Trang này dành cho quản trị demo.');
+    if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
     const d = await body(req);
     const productId = typeof d.productId === 'string' ? d.productId.trim() : '';
     const product = (await loadCatalog(store, [productId])).get(productId);

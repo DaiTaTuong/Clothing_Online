@@ -163,7 +163,8 @@ export async function handleCatalogCartRoutes(ctx) {
   if (statusMatch && ['PATCH', 'POST'].includes(m)) {
     const orderId = statusMatch[1];
     const isDeliverShortcut = p.endsWith('/deliver');
-    const raw = req.headers['content-length'] === '0' ? {} : await body(req);
+    const isEmptyBody = req.headers['content-length'] === '0' || (!req.headers['content-type'] && !req.headers['content-length']);
+    const raw = isEmptyBody ? {} : await body(req);
     const nextStatus = String(raw.status || (isDeliverShortcut ? 'delivered' : '')).trim().toLowerCase();
     if (!['confirmed', 'shipped', 'delivered'].includes(nextStatus)) {
       throw fail(422, 'INVALID_ORDER_STATUS', 'Trạng thái đơn không hợp lệ (chấp nhận: confirmed, shipped, delivered).');
@@ -191,7 +192,8 @@ export async function handleCatalogCartRoutes(ctx) {
   if (paymentMatch && ['POST', 'PATCH'].includes(m)) {
     const orderId = paymentMatch[1];
     const isConfirmShortcut = p.endsWith('/confirm-payment');
-    const raw = req.headers['content-length'] === '0' ? {} : await body(req);
+    const isEmptyBody = req.headers['content-length'] === '0' || (!req.headers['content-type'] && !req.headers['content-length']);
+    const raw = isEmptyBody ? {} : await body(req);
     const nextStatus = String(raw.status || (isConfirmShortcut ? 'paid' : '')).trim().toLowerCase();
     if (!PAYMENT_STATUSES.has(nextStatus)) {
       throw fail(422, 'INVALID_PAYMENT_STATUS', 'Trạng thái thanh toán không hợp lệ (chấp nhận: unpaid, processing, paid, failed).');

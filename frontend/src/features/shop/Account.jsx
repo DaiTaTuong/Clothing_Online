@@ -89,7 +89,9 @@ export function ProfileDialog({session,close,navigate,save}) {
 }
 export function SizeDialog({product:initialProduct,profile,close,navigate,add,showTry=true}) {
   const [p,setProduct]=useState(initialProduct);
-  const recommended=fitSize(p,profile), [size,setSize]=useState(recommended||''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const recommended=fitSize(p,profile);
+  const firstInStock=Object.keys(sizeGuide).find(s=>(p.stock?.[s]??0)>0)||'';
+  const [size,setSize]=useState((recommended&&(p.stock?.[recommended]??0)>0?recommended:firstInStock)||''),[busy,setBusy]=useState(false),[error,setError]=useState('');
   useEffect(()=>{
     let active=true;
     api('/products/'+initialProduct.id).then(r=>{
@@ -103,7 +105,7 @@ export function SizeDialog({product:initialProduct,profile,close,navigate,add,sh
       });
     }).catch(()=>{});
     return()=>{active=false;};
-  },[initialProduct.id]);
+  },[initialProduct.id,profile]);
   const totalStock=productTotalStock(p), soldOut=totalStock<=0, selectedQty=size?(p.stock?.[size]??0):0;
   return <Dialog title={p.name} close={close} eyebrow={categoryNames[p.category]}><div className="size-product"><img src={p.image} alt={p.name}/><div><strong>{money(p.price)}</strong><p>{p.color} · {p.description}</p>{showTry&&<Link className="text-button" to={tryUrl(p.id)} navigate={navigate} onClick={close}>Thử đồ <ChevronRight size={14}/></Link>}</div></div>
     <div className="size-pick">
@@ -185,7 +187,7 @@ export function AddressBookDialog({addresses=[],defaultName='',close,onSave}) {
     </>}
   </Dialog>;
 }
-export function Cart({cart,session,close,update,onOrderCreated,onSaveAddresses,notify,tryOnJobId,navigate}) {
+export function Cart({cart,session,close,update,onOrderCreated,onCatalogChange,onSaveAddresses,notify,tryOnJobId,navigate}) {
   const savedAddresses=session?.addresses||[];
   const defaultAddr=savedAddresses.find(a=>a.isDefault)||savedAddresses[0]||null;
   const [busy,setBusy]=useState(''),[error,setError]=useState('');
@@ -244,6 +246,9 @@ export function Cart({cart,session,close,update,onOrderCreated,onSaveAddresses,n
     setBusy('checkout');
     setError('');
     try {
+      if (!/^(\+84|0)[0-9]{8,10}$/.test(shipping.phone.trim())) {
+        throw new Error('Số điện thoại không hợp lệ (VD: 0901234567 hoặc +84901234567).');
+      }
       if (saveForLater && editingAddr && onSaveAddresses) {
         try { await saveCurrentAddress(); } catch {}
       }
@@ -288,18 +293,24 @@ export function Cart({cart,session,close,update,onOrderCreated,onSaveAddresses,n
         <p className="muted" style={{margin:'4px 0 0'}}>Địa chỉ: {order.shippingInfo.address}</p>
       </div>
       <div className="cart-total"><span>Tổng thanh toán</span><strong>{money(order.total)}</strong></div>
-      {order.status!=='cancelled'&&['bank_transfer','momo'].includes(order.paymentMethod)&&<div style={{background:'#fff',border:'1px solid #e5e7eb',borderRadius:'8px',padding:'12px',textAlign:'center'}}>
-        <strong style={{display:'block',marginBottom:'6px'}}>{order.paymentMethod==='momo'?'Quét mã QR thanh toán MoMo / VietQR':'Quét mã QR chuyển khoản ngân hàng'}</strong>
-        <img src={buildPaymentQrUrl(order)} alt="Mã QR thanh toán đơn hàng" style={{width:'210px',maxWidth:'100%',borderRadius:'6px',border:'1px solid #f3f4f6'}}/>
-        <p className="muted" style={{margin:'6px 0 0',fontSize:'0.82rem'}}>Nội dung CK: <strong>FORME {order.orderId.slice(0, 8).toUpperCase()}</strong></p>
+      {order.status!=='cancelled'&&['bank_transfer','momo','card'].includes(order.paymentMethod)&&<div style={{background:'#fff',border:'1px solid #e5e7eb',borderRadius:'8px',padding:'12px',textAlign:'center'}}>
+        {order.paymentMethod==='card'?<>
+          <strong style={{display:'block',marginBottom:'6px'}}>Thanh toán thẻ ngân hàng</strong>
+          <p className="muted" style={{margin:'0 0 6px',fontSize:'0.82rem'}}>Mã giao dịch: <strong>FORME {order.orderId.slice(0, 8).toUpperCase()}</strong></p>
+        </>:<>
+          <strong style={{display:'block',marginBottom:'6px'}}>{order.paymentMethod==='momo'?'Quét mã QR thanh toán MoMo / VietQR':'Quét mã QR chuyển khoản ngân hàng'}</strong>
+          <img src={buildPaymentQrUrl(order)} alt="Mã QR thanh toán đơn hàng" style={{width:'210px',maxWidth:'100%',borderRadius:'6px',border:'1px solid #f3f4f6'}}/>
+          <p className="muted" style={{margin:'6px 0 0',fontSize:'0.82rem'}}>Nội dung CK: <strong>FORME {order.orderId.slice(0, 8).toUpperCase()}</strong></p>
+        </>}
         {order.paymentStatus!=='paid'&&<button type="button" style={{marginTop:'10px',width:'100%',padding:'8px 14px',borderRadius:'4px',fontWeight:600,border:'1px solid #1e5631',background:'#1e5631',color:'#fff',cursor:'pointer'}} disabled={busy==='pay'} onClick={async()=>{
           setBusy('pay');setError('');
           try {
             const res = await api(`/orders/${order.orderId}/confirm-payment`, 'POST', {});
             setOrder(res.order);
+            onCatalogChange?.();
             notify?.(`Đã xác nhận thanh toán đơn ${order.orderId.slice(0, 8).toUpperCase()}.`);
           } catch (ex) { setError(ex.message); } finally { setBusy(''); }
-        }}>{busy==='pay'?'Đang xác nhận...':'Tôi đã chuyển khoản (Xác nhận)'}</button>}
+        }}>{busy==='pay'?'Đang xác nhận...':order.paymentMethod==='card'?'Xác nhận thanh toán thẻ':'Tôi đã chuyển khoản (Xác nhận)'}</button>}
       </div>}
       {error&&<p role="alert" className="error">{error}</p>}
       {(order.status==='cancelled'||(['confirmed','pending_payment'].includes(order.status)&&order.paymentStatus!=='paid'))&&<button type="button" style={{...cancelBtnStyle(order.status==='cancelled'),width:'100%'}} disabled={order.status==='cancelled'||busy==='cancel'} onClick={async()=>{
@@ -307,6 +318,7 @@ export function Cart({cart,session,close,update,onOrderCreated,onSaveAddresses,n
         try {
           const res = await api(`/orders/${order.orderId}/cancel`, 'PATCH');
           setOrder(res.order);
+          onCatalogChange?.();
           notify?.(`Đã hủy đơn ${order.orderId.slice(0, 8).toUpperCase()} và hoàn tồn kho.`);
         } catch (ex) { setError(ex.message); } finally { setBusy(''); }
       }}>{order.status==='cancelled'?'Đã hủy đơn':busy==='cancel'?'Đang hủy đơn...':'Hủy đơn'}</button>}
@@ -598,6 +610,7 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
           <OrderStepper status={o.status}/>
           <div className="order-card-actions">
             {o.status==='pending_payment'&&o.paymentStatus!=='paid'&&['bank_transfer','momo'].includes(o.paymentMethod)&&<button type="button" className="btn btn-primary btn-sm" onClick={()=>setPayingOrderId(id=>id===o.orderId?'':o.orderId)}>{payingOrderId===o.orderId?'Ẩn QR':'Thanh toán QR'}</button>}
+            {o.status==='pending_payment'&&o.paymentStatus!=='paid'&&o.paymentMethod==='card'&&<button type="button" className="btn btn-primary btn-sm" disabled={confirmingPayId===o.orderId} onClick={()=>confirmOrderPayment(o.orderId)}>{confirmingPayId===o.orderId?'Đang xác nhận...':'Xác nhận thanh toán thẻ'}</button>}
             {(o.status==='confirmed'||o.status==='shipped')&&<button type="button" className="btn btn-primary btn-sm" disabled={updatingStatusId===o.orderId} onClick={()=>updateOrderStatus(o.orderId,'delivered')}><PackageCheck size={14}/> {updatingStatusId===o.orderId?'Đang cập nhật...':'Đã nhận được hàng'}</button>}
             {['confirmed','pending_payment'].includes(o.status)&&o.paymentStatus!=='paid'&&<button type="button" className="btn btn-outline btn-sm order-cancel-btn" disabled={cancellingId===o.orderId} onClick={()=>cancelOrder(o.orderId)}>{cancellingId===o.orderId?'Đang hủy...':'Hủy đơn'}</button>}
           </div>

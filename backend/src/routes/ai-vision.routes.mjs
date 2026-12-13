@@ -4,7 +4,7 @@ import sharp from 'sharp';
 import { byId as defaultCatalog } from '../../../data/catalog.mjs';
 import { loadCatalog } from '../modules/catalog.mjs';
 import { digest, fail } from '../platform/store.mjs';
-import { imageBytes, inferTryOn, modelStatus, requireModel, serviceRequest } from '../modules/tryon/client.mjs';
+import { imageBytes, inferTryOn, modelStatus, serviceRequest } from '../modules/tryon/client.mjs';
 import { configuredEngine, ENGINES } from '../modules/tryon/engines.mjs';
 
 async function garmentBytes(root, source, fallbackLocal = null) {
@@ -12,7 +12,7 @@ async function garmentBytes(root, source, fallbackLocal = null) {
   if (source.startsWith('data:image/')) return (await imageBytes(source)).bytes;
   if (source.startsWith('http://') || source.startsWith('https://')) {
     try {
-      const res = await fetch(source);
+      const res = await fetch(source, { signal: AbortSignal.timeout(15000) });
       if (res.ok) return Buffer.from(await res.arrayBuffer());
     } catch { /* fallback to local backup below */ }
     if (!fallbackLocal) throw fail(400, 'INVALID_TRYON', 'Không tải được ảnh áo từ Supabase Storage.');

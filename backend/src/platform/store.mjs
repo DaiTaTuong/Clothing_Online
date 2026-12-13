@@ -166,6 +166,77 @@ const SQLITE_SCHEMA = `
 `;
 
 function buildHelpers({ get, all, run, txn, close, kind, db }) {
+  const CACHE_TTL_MS = 30_000;
+  const cachedLoader = loader => {
+    let value = null;
+    let expiresAt = 0;
+    let inflight = null;
+    let version = 0;
+    return {
+      get: () => {
+        if (value && now() < expiresAt) return Promise.resolve(value);
+        if (inflight) return inflight;
+        const v = version;
+        inflight = loader().then(
+          res => {
+            if (version === v) {
+              value = res;
+              expiresAt = now() + CACHE_TTL_MS;
+            }
+            inflight = null;
+            return res;
+          },
+          err => {
+            inflight = null;
+            throw err;
+          }
+        );
+        return inflight;
+      },
+      invalidate: () => {
+        version++;
+        value = null;
+        expiresAt = 0;
+        inflight = null;
+      },
+    };
+  };
+  const readCatalogRows = (ids = []) => all(
+    'SELECT p.*, l.details FROM products p LEFT JOIN product_listings l ON l.product_id=p.id' +
+    (ids.length ? ' WHERE p.id IN (' + ids.map(() => '?').join(',') + ')' : ' ORDER BY p.updated DESC, p.id'), ...ids
+  );
+  const catalogCache = cachedLoader(readCatalogRows);
+  const readStockMap = async (ids = []) => {
+    const rows = await all('SELECT product_id, size, quantity FROM inventory' +
+      (ids.length ? ' WHERE product_id IN (' + ids.map(() => '?').join(',') + ')' : ''), ...ids);
+    const map = new Map();
+    for (const r of rows) {
+      let entry = map.get(r.product_id);
+      if (!entry) {
+        entry = {};
+        map.set(r.product_id, entry);
+      }
+      entry[r.size] = Number(r.quantity);
+    }
+    return map;
+  };
+  const stockCache = cachedLoader(readStockMap);
+  const soldCache = cachedLoader(async () => {
+    const rows = await all("SELECT items FROM orders WHERE status != 'cancelled'");
+    const map = new Map();
+    for (const r of rows) {
+      try {
+        const list = typeof r.items === 'string' ? JSON.parse(r.items) : r.items;
+        if (!Array.isArray(list)) continue;
+        for (const item of list) {
+          if (!item?.productId) continue;
+          map.set(item.productId, (map.get(item.productId) || 0) + (Number(item.quantity) || 0));
+        }
+      } catch {}
+    }
+    return map;
+  });
+
   const state = async owner => {
     const row = await get('SELECT value FROM states WHERE owner=?', owner);
     if (row) return JSON.parse(row.value);
@@ -189,8 +260,8 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run('DELETE FROM media WHERE expires<=?', ts);
       await run('DELETE FROM jobs WHERE expires<=?', ts);
     });
-  const seedInventory = (catalogProducts, { reset = false } = {}) =>
-    txn(async () => {
+  const seedInventory = async (catalogProducts, { reset = false } = {}) => {
+    await txn(async () => {
       const ts = now();
       const params = [];
       const tuples = [];
@@ -206,8 +277,10 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         : 'ON CONFLICT(product_id, size) DO NOTHING';
       await run(`INSERT INTO inventory (product_id, size, quantity, updated) VALUES ${tuples.join(',')} ${conflict}`, ...params);
     });
-  const seedProducts = (catalogProducts, { reset = false } = {}) =>
-    txn(async () => {
+    stockCache.invalidate();
+  };
+  const seedProducts = async (catalogProducts, { reset = false } = {}) => {
+    await txn(async () => {
       const ts = now();
       const params = [];
       const tuples = [];
@@ -221,44 +294,43 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         : 'ON CONFLICT(id) DO NOTHING';
       await run(`INSERT INTO products (id, name, category, cut, color, price, image_url, garment_image_url, updated) VALUES ${tuples.join(',')} ${conflict}`, ...params);
     });
-  const createListing = (product, details, image) => txn(async () => {
-    await run(
-      'INSERT INTO products (id, name, category, cut, color, price, image_url, garment_image_url, updated) VALUES (?,?,?,?,?,?,?,?,?)',
-      product.id, product.name, product.category, product.cut, product.color, product.price, product.image, product.garmentImage, now()
-    );
-    await run('INSERT INTO product_listings (product_id, details, image) VALUES (?,?,?)', product.id, JSON.stringify(details), image);
-    await seedInventory([product]);
-  });
-  const listCatalogRows = (ids = []) => all(
-    'SELECT p.*, l.details FROM products p LEFT JOIN product_listings l ON l.product_id=p.id' +
-    (ids.length ? ' WHERE p.id IN (' + ids.map(() => '?').join(',') + ')' : ' ORDER BY p.updated DESC, p.id'), ...ids
-  );
+    catalogCache.invalidate();
+  };
+  const createListing = async (product, details, image) => {
+    await txn(async () => {
+      await run(
+        'INSERT INTO products (id, name, category, cut, color, price, image_url, garment_image_url, updated) VALUES (?,?,?,?,?,?,?,?,?)',
+        product.id, product.name, product.category, product.cut, product.color, product.price, product.image, product.garmentImage, now()
+      );
+      await run('INSERT INTO product_listings (product_id, details, image) VALUES (?,?,?)', product.id, JSON.stringify(details), image);
+      await seedInventory([product]);
+    });
+    catalogCache.invalidate();
+    stockCache.invalidate();
+  };
+  const listCatalogRows = (ids = []) => ids.length ? readCatalogRows(ids) : catalogCache.get();
   const getListingImage = async productId => {
     const row = await get('SELECT image FROM product_listings WHERE product_id=?', productId);
     return row ? Buffer.from(row.image) : null;
   };
-  const setProductImages = (productId, { imageUrl, garmentImageUrl }) =>
-    run(
+  const getProductImagesMap = async () => new Map((await listCatalogRows()).map(row => [
+    row.id, { image: row.image_url, garmentImage: row.garment_image_url },
+  ]));
+  const getProductImages = async productId => {
+    const row = await get('SELECT image_url, garment_image_url FROM products WHERE id=?', productId);
+    return row ? { image: row.image_url, garmentImage: row.garment_image_url } : null;
+  };
+  const setProductImages = async (productId, { imageUrl, garmentImageUrl }) => {
+    await run(
       'UPDATE products SET image_url=COALESCE(?, image_url), garment_image_url=COALESCE(?, garment_image_url), updated=? WHERE id=?',
       imageUrl || null,
       garmentImageUrl || null,
       now(),
       productId
     );
-  const getStockMap = async (ids = []) => {
-    const rows = await all('SELECT product_id, size, quantity FROM inventory' +
-      (ids.length ? ' WHERE product_id IN (' + ids.map(() => '?').join(',') + ')' : ''), ...ids);
-    const map = new Map();
-    for (const r of rows) {
-      let entry = map.get(r.product_id);
-      if (!entry) {
-        entry = {};
-        map.set(r.product_id, entry);
-      }
-      entry[r.size] = Number(r.quantity);
-    }
-    return map;
+    catalogCache.invalidate();
   };
+  const getStockMap = (ids = []) => ids.length ? readStockMap(ids) : stockCache.get();
   const getProductStock = async productId => {
     const rows = await all('SELECT size, quantity FROM inventory WHERE product_id=?', productId);
     if (!rows.length) return null;
@@ -270,31 +342,19 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     const row = await get('SELECT quantity FROM inventory WHERE product_id=? AND size=?', productId, size);
     return row ? Number(row.quantity) : null;
   };
-  const getSoldMap = async () => {
-    const rows = await all("SELECT items FROM orders WHERE status != 'cancelled'");
-    const map = new Map();
-    for (const r of rows) {
-      try {
-        const list = typeof r.items === 'string' ? JSON.parse(r.items) : r.items;
-        if (!Array.isArray(list)) continue;
-        for (const item of list) {
-          if (!item?.productId) continue;
-          map.set(item.productId, (map.get(item.productId) || 0) + (Number(item.quantity) || 0));
-        }
-      } catch {}
-    }
-    return map;
-  };
-  const setStock = (productId, size, quantity) =>
-    run(
+  const getSoldMap = () => soldCache.get();
+  const setStock = async (productId, size, quantity) => {
+    await run(
       'INSERT INTO inventory (product_id, size, quantity, updated) VALUES (?,?,?,?) ON CONFLICT(product_id, size) DO UPDATE SET quantity=excluded.quantity, updated=excluded.updated',
       productId,
       size,
       Math.max(0, Number(quantity) || 0),
       now()
     );
-  const adjustStock = (productId, size, delta) =>
-    txn(async () => {
+    stockCache.invalidate();
+  };
+  const adjustStock = async (productId, size, delta) => {
+    const result = await txn(async () => {
       const row = await get('SELECT quantity FROM inventory WHERE product_id=? AND size=?', productId, size);
       if (!row) throw fail(404, 'NOT_FOUND', 'Không tìm thấy tồn kho cho sản phẩm hoặc size này.');
       const previous = Number(row.quantity);
@@ -305,8 +365,11 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run('UPDATE inventory SET quantity=?, updated=? WHERE product_id=? AND size=?', quantity, now(), productId, size);
       return { productId, size, previous, quantity };
     });
-  const createOrder = (owner, { items, shippingInfo, paymentMethod, subtotal, discount = 0, total, status = 'confirmed', paymentStatus = 'unpaid', tryOnJobId = null, clearCart = true, deductStock = true }) =>
-    txn(async () => {
+    stockCache.invalidate();
+    return result;
+  };
+  const createOrder = async (owner, { items, shippingInfo, paymentMethod, subtotal, discount = 0, total, status = 'confirmed', paymentStatus = 'unpaid', tryOnJobId = null, clearCart = true, deductStock = true }) => {
+    const result = await txn(async () => {
       const id = uuid();
       const created = now();
       if (deductStock) {
@@ -373,6 +436,10 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         createdAt: new Date(created).toISOString(),
       };
     });
+    stockCache.invalidate();
+    soldCache.invalidate();
+    return result;
+  };
   const mapOrderRow = r => ({
     orderId: r.id,
     items: JSON.parse(r.items),
@@ -400,8 +467,8 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     const row = await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
     return row ? mapOrderRow(row) : null;
   };
-  const updateOrderStatus = (owner, orderId, nextStatus, { isAdmin = false } = {}) =>
-    txn(async () => {
+  const updateOrderStatus = async (owner, orderId, nextStatus, { isAdmin = false } = {}) => {
+    const result = await txn(async () => {
       const row = isAdmin
         ? await get('SELECT * FROM orders WHERE id=?', orderId)
         : await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
@@ -420,12 +487,18 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run('UPDATE orders SET status=?, payment_status=? WHERE id=?', nextStatus, nextPay, orderId);
       return mapOrderRow({ ...row, status: nextStatus, payment_status: nextPay });
     });
+    if (result) soldCache.invalidate();
+    return result;
+  };
   const updatePaymentStatus = (owner, orderId, nextStatus, { isAdmin = false } = {}) =>
     txn(async () => {
       const row = isAdmin
         ? await get('SELECT * FROM orders WHERE id=?', orderId)
         : await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
       if (!row) return null;
+      if (row.status === 'cancelled') {
+        throw fail(409, 'ALREADY_CANCELLED', 'Đơn hàng đã hủy, không thể cập nhật trạng thái thanh toán.');
+      }
       const currentStatus = row.payment_status || 'unpaid';
       if (currentStatus === 'paid' && nextStatus !== 'paid') {
         throw fail(409, 'ALREADY_PAID', 'Đơn hàng đã được thanh toán, không thể chuyển về trạng thái khác.');
@@ -434,8 +507,8 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run('UPDATE orders SET payment_status=?, status=? WHERE id=?', nextStatus, nextOrderStatus, orderId);
       return mapOrderRow({ ...row, payment_status: nextStatus, status: nextOrderStatus });
     });
-  const cancelOrder = (owner, orderId, { isAdmin = false } = {}) =>
-    txn(async () => {
+  const cancelOrder = async (owner, orderId, { isAdmin = false } = {}) => {
+    const result = await txn(async () => {
       const row = isAdmin
         ? await get('SELECT * FROM orders WHERE id=?', orderId)
         : await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
@@ -463,6 +536,12 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run("UPDATE orders SET status='cancelled', cancelled_at=? WHERE id=?", ts, orderId);
       return mapOrderRow({ ...row, status: 'cancelled', cancelled_at: ts });
     });
+    if (result) {
+      stockCache.invalidate();
+      soldCache.invalidate();
+    }
+    return result;
+  };
   return {
     kind,
     db,
@@ -478,6 +557,8 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     createListing,
     listCatalogRows,
     getListingImage,
+    getProductImagesMap,
+    getProductImages,
     setProductImages,
     getStockMap,
     getProductStock,
@@ -543,26 +624,29 @@ export async function createStore(target) {
   if (target !== ':memory:') mkdirSync(dirname(target), { recursive: true });
   const db = new DatabaseSync(target);
 
-  let inTxn = false;
+  const sqliteTxStorage = new AsyncLocalStorage();
+  let sqliteTxQueue = Promise.resolve();
   const get = async (sql, ...params) => db.prepare(sql).get(...params);
   const all = async (sql, ...params) => db.prepare(sql).all(...params);
   const run = async (sql, ...params) => {
     db.prepare(sql).run(...params);
   };
   const txn = async fn => {
-    if (inTxn) return fn();
-    inTxn = true;
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      const result = await fn();
-      db.exec('COMMIT');
-      return result;
-    } catch (e) {
-      db.exec('ROLLBACK');
-      throw e;
-    } finally {
-      inTxn = false;
-    }
+    if (sqliteTxStorage.getStore()) return fn();
+    const runTx = async () => {
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const result = await sqliteTxStorage.run(true, fn);
+        db.exec('COMMIT');
+        return result;
+      } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+      }
+    };
+    const next = sqliteTxQueue.then(runTx, runTx);
+    sqliteTxQueue = next.catch(() => {});
+    return next;
   };
   let closed = false;
   const close = async () => {

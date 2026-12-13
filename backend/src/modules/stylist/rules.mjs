@@ -10,14 +10,16 @@ export function parseIntent(text) {
   // Phân loại danh mục chính xác theo ngữ cảnh tiếng Việt ("quần áo" là đồ nói chung, không ép thành bottoms)
   const qCat = q.replace(/\bquan ao\b/g, ' ');
   const hasChanVay = find(qCat, /\b(chan vay|skirt)\b/);
-  const hasBottom = find(qCat, /\b(quan|jeans|shorts|trouser|pants)\b/) || hasChanVay;
+  const hasBottom = find(qCat, /\b(quan|jeans|shorts|trouser|pants|kaki|ong loe|ong rong|ong dung)\b/) || hasChanVay;
   // Lưu ý: 'váy' đi kèm dự tiệc, dài, liền, midi hoặc không có chữ 'chân' thường là ĐẦM
   const hasDress = find(qCat, /\b(dam|dress)\b/) || (find(qCat, /\bvay\b/) && !hasChanVay && !find(qCat, /\b(ao|quan)\b/));
-  const hasTop = find(qCat, /\b(ao|so mi|blazer|tee|ao khoac|ao thun|ao phong|ao len|det kim|sat nach|ba lo)\b/);
+  const hasTop = find(qCat, /\b(ao|so mi|blazer|tee|polo|tre vai|ao khoac|ao thun|ao phong|ao len|det kim|sat nach|ba lo)\b/);
 
   const category = hasDress ? 'dresses' : hasBottom ? 'bottoms' : hasTop ? 'tops' : '';
   const occasion = find(q,/\b(di lam|di hoc|cong so|van phong|hop|phong van|lich su)\b/) ? 'office' : find(q,/\b(du tiec|tiec|cuoi|da hoi|su kien|sang trong)\b/) && !q.includes('cuoi tuan') ? 'formal' : find(q,/\b(dao pho|di choi|cuoi tuan|du lich|cafe|ca phe|hen ho|hang ngay)\b/) ? 'casual' : '';
   const tone = find(q,/\bda (ngam|nau|toi)\b/) ? 'deep' : find(q,/\bda sang\b/) ? 'light' : find(q,/\bda trung tinh\b/) ? 'medium' : '';
+  const gender = find(q, /\b(?:(?:do|ao|quan|set|phoi|cho|ban|phai|thoi trang|kieu)\s*nam|em trai|anh trai|ban trai|nam tinh|bo|chong)\b/) && !find(q, /\b\d+\s*nam\b/) ? 'male'
+    : find(q, /\b(?:(?:do|ao|quan|dam|vay|set|phoi|cho|ban|phai|thoi trang|kieu)\s*nu|em gai|chi gai|ban gai|nu tinh|me|vo)\b/) ? 'female' : '';
   const raw = q.match(/\b(?:duoi|toi da|ngan sach|khong qua|tam|khoang)\s+(\d+(?:[.,]\d+)?)\s*(trieu|tr|nghin|ngan|k|dong|vnd)?\b/);
   const budget = raw ? Math.round((raw[2] ? Number(raw[1].replace(',','.')) : Number(raw[1].replace(/[.,]/g,''))) * (['trieu','tr'].includes(raw[2]) ? 1000000 : ['nghin','ngan','k'].includes(raw[2]) ? 1000 : 1)) : null;
   const requestedSize = q.match(/\bsize (xs|s|m|l|xl|2xl|3xl)\b/)?.[1]?.toUpperCase();
@@ -27,29 +29,29 @@ export function parseIntent(text) {
   if (find(q, /\b(blazer|ao khoac|khoac ngoai|vest)\b/)) cut = 'blazer';
   else if (find(q, /\b(shirtdress|dam so mi|vay so mi)\b/)) cut = 'shirtDress';
   else if (find(q, /\b(so mi|shirt)\b/)) cut = 'shirt';
-  else if (find(q, /\b(ao thun|ao phong|tee|tshirt|t shirt)\b/)) cut = 'tee';
+  else if (find(q, /\b(ao thun|ao phong|polo|tee|tshirt|t shirt)\b/)) cut = 'tee';
   else if (find(q, /\b(ao len|det kim|knit)\b/)) cut = 'knit';
-  else if (find(q, /\b(sat nach|ba lo|tank)\b/)) cut = 'tank';
+  else if (find(q, /\b(sat nach|ba lo|tre vai|tank)\b/) || (hasTop && !hasDress && find(q, /\b(hai day|2 day)\b/))) cut = 'tank';
   else if (find(q, /\b(jeans|quan bo|jean)\b/)) cut = 'jeans';
   else if (find(q, /\b(chan vay|skirt)\b/)) cut = 'skirt';
   else if (find(q, /\b(shorts|quan short|quan dui|quan lung)\b/)) cut = 'shorts';
-  else if (find(q, /\b(quan tay|quan au|quan suong|quan ong rong|pants|trouser)\b/)) cut = 'pants';
+  else if (find(q, /\b(quan tay|quan au|quan suong|quan ong rong|quan ong loe|quan ong dung|quan kaki|ong loe|ong rong|ong dung|kaki|pants|trouser)\b/)) cut = 'pants';
   else if (find(q, /\b(slip|hai day|2 day)\b/)) cut = 'slip';
   else if (find(q, /\b(wrap|vat cheo|dam quan|vay quan)\b/)) cut = 'wrap';
-  else if (find(q, /\b(dam midi|vay midi|dam suong|vay suong)\b/)) cut = 'dress';
+  else if (find(q, /\b(dam midi|vay midi|dam suong|vay suong|dam maxi|vay maxi|dam om|vay om|maxi)\b/)) cut = 'dress';
 
   const outfit = /\b(phoi|set|nguyen bo)\b/.test(q) && (!category || /\b(phoi do|phoi set|ca set|nguyen bo)\b/.test(q));
-  return { q, category, occasion, tone, budget, cut, requestedSize, outfit, tall: /\b(hack chieu cao|chan dai|thap|nho nguoi)\b/.test(q) };
+  return { q, category, occasion, tone, gender, budget, cut, requestedSize, outfit, tall: /\b(hack chieu cao|chan dai|thap|nho nguoi)\b/.test(q) };
 }
 
-const stop = new Set('tim toi minh cho ban mot chiec cai dep nao can muon cac nhung loai the nao hay voi hop theo do gia mau ton kien tu van'.split(' '));
+const stop = new Set('tim toi minh cho ban mot chiec cai dep nao can muon cac nhung loai the nao hay voi hop theo do gia mau ton kien tu van nam nu gai trai me bo vo chong xin chao giup ho xem thu goi mac di khong ko dc duoc co phai them lay em anh chi shop oi ad stylist'.split(' '));
 
 export function ranked(filters = {}, profile = null, chat = false, catalog = products) {
   const intent = parseIntent(filters.q);
   const base = filters.category || intent.category, event = filters.occasion || intent.occasion, tone = filters.tone || intent.tone;
   const max = filters.maxPrice !== undefined && filters.maxPrice !== '' && Number.isFinite(Number(filters.maxPrice)) ? Number(filters.maxPrice) : intent.budget;
   const size = filters.size || intent.requestedSize;
-  const structured = base || event || tone || max !== null || size || intent.outfit || intent.tall;
+  const structured = base || event || tone || intent.gender || max !== null || size || intent.outfit || intent.tall;
   const words = intent.q.split(' ').filter(w => w.length > 1 && !stop.has(w));
   
   // Danh mục màu sắc phong phú
@@ -66,7 +68,7 @@ export function ranked(filters = {}, profile = null, chat = false, catalog = pro
   const applyColor = color && !/\b(mau nao|mau gi|ton da)\b/.test(intent.q) && !intent.outfit;
   const skin = tone || skinGroup(profile), shape = bodyShape(profile);
 
-  const prefGender = filters.gender || profile?.gender || '';
+  const prefGender = filters.gender || intent.gender || profile?.gender || '';
   const results = catalog.flatMap(p => {
     if (chat && !Object.values(p.stock).some(n => n > 0)) return [];
     if ((prefGender === 'male' || prefGender === 'female') && p.gender !== prefGender && p.gender !== 'unisex') return [];
@@ -96,7 +98,8 @@ export function ranked(filters = {}, profile = null, chat = false, catalog = pro
     }
 
     const name = normalize(p.name + ' ' + p.color + ' ' + (p.badge || ''));
-    const hits = words.reduce((n,w) => n + (name.includes(w) ? 1 : 0), 0);
+    const searchText = `${name} ${normalize(p.description || '')}`;
+    const hits = words.reduce((n,w) => n + (searchText.includes(w) ? 1 : 0), 0);
     if (!chat && intent.q && !structured && !hits && !intent.cut && !applyColor) return [];
 
     const reasons = [];
@@ -145,9 +148,22 @@ export function answer(message, profile, current, history = [], catalog = produc
   const q = normalize(message);
   const previous = history.filter(m => m.role === 'user').at(-1)?.text || '';
   const followup = /^((con|the|neu) |duoi |tam |khoang |size |thi sao)/.test(q);
-  const question = followup && previous ? `${previous} ${message}` : message;
-  const search = query => ranked({ q: query }, profile, true, catalog);
-  const { results, intent } = search(question);
+  const search = (query, filters = {}) => ranked({ q: query, ...filters }, profile, true, catalog);
+  const curIntent = parseIntent(message);
+  let rankedRes;
+  if (followup && previous && (curIntent.category || curIntent.cut)) {
+    const prevIntent = parseIntent(previous);
+    rankedRes = search(message, {
+      occasion: curIntent.occasion || prevIntent.occasion,
+      tone: curIntent.tone || prevIntent.tone,
+      maxPrice: curIntent.budget ?? prevIntent.budget ?? '',
+      gender: curIntent.gender || prevIntent.gender,
+    });
+  } else {
+    const question = followup && previous ? `${previous} ${message}` : message;
+    rankedRes = search(question);
+  }
+  const { results, intent } = rankedRes;
   const wantSize = /\b(size|kich co|vua khong)\b/.test(q);
   const cards = (wantSize && current && !intent.category && !intent.occasion && intent.budget === null ? search(current.name).results.filter(r => r.productId === current.id) : results).slice(0,3);
 
