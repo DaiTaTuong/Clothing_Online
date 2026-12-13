@@ -427,6 +427,124 @@
           }
         }
       }
+    },
+    "/api/admin/products": {
+      "post": {
+        "tags": ["Profile & Admin"],
+        "summary": "Thêm sản phẩm mới vào cửa hàng và khởi tạo tồn kho (chỉ dành cho admin)",
+        "security": [{ "SessionCookie": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "price", "category", "color", "image"],
+                "properties": {
+                  "id": { "type": "string", "description": "Mã sản phẩm tùy chọn (a-z, 0-9, -). Tự sinh từ tên nếu bỏ trống." },
+                  "name": { "type": "string", "minLength": 2, "maxLength": 80, "example": "Áo sơ mi Linen Trắng" },
+                  "price": { "type": "integer", "minimum": 10000, "maximum": 50000000, "example": 499000 },
+                  "category": { "type": "string", "enum": ["tops", "bottoms", "dresses"] },
+                  "cut": { "type": "string", "enum": ["shirt", "tee", "tank", "wrap", "blazer", "pants", "skirt", "dress"] },
+                  "gender": { "type": "string", "enum": ["female", "male", "unisex"], "default": "unisex" },
+                  "color": { "type": "string", "example": "Trắng ngà" },
+                  "occasions": { "type": "array", "items": { "type": "string", "enum": ["office", "casual", "formal"] } },
+                  "defaultStock": { "type": "integer", "minimum": 0, "maximum": 10000, "default": 5 },
+                  "badge": { "type": "string", "example": "Mới" },
+                  "description": { "type": "string" },
+                  "image": { "type": "string", "description": "Data URL (data:image/...) hoặc đường dẫn /images/... hoặc URL ảnh" },
+                  "garmentImage": { "type": "string", "description": "Ảnh tách nền cho thử đồ AI (tùy chọn, mặc định dùng ảnh sản phẩm)" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tạo sản phẩm mới thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "product": { "type": "object" }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+          },
+          "409": {
+            "description": "Mã sản phẩm đã tồn tại (PRODUCT_EXISTS)",
+            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+          },
+          "422": {
+            "description": "Thông tin hoặc ảnh sản phẩm không hợp lệ (INVALID_PRODUCT / INVALID_IMAGE)",
+            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/admin/products/{id}": {
+      "patch": {
+        "tags": ["Profile & Admin"],
+        "summary": "Cập nhật thông tin sản phẩm hiện có (chỉ dành cho admin)",
+        "security": [{ "SessionCookie": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+                  "price": { "type": "integer", "minimum": 10000, "maximum": 50000000 },
+                  "category": { "type": "string", "enum": ["tops", "bottoms", "dresses"] },
+                  "cut": { "type": "string", "enum": ["shirt", "tee", "tank", "wrap", "blazer", "pants", "skirt", "dress"] },
+                  "gender": { "type": "string", "enum": ["female", "male", "unisex"] },
+                  "color": { "type": "string" },
+                  "occasions": { "type": "array", "items": { "type": "string", "enum": ["office", "casual", "formal"] } },
+                  "badge": { "type": "string" },
+                  "description": { "type": "string" },
+                  "image": { "type": "string", "description": "Data URL, link URL ảnh (tự tải & nén .webp), hoặc đường dẫn /images/..." },
+                  "garmentImage": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật sản phẩm thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "product": { "type": "object" } }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+          },
+          "404": {
+            "description": "Sản phẩm không tồn tại (NOT_FOUND)",
+            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+          },
+          "422": {
+            "description": "Dữ liệu hoặc ảnh không hợp lệ (INVALID_PRODUCT / INVALID_IMAGE)",
+            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+          }
+        }
+      }
     }
   },
   "components": {

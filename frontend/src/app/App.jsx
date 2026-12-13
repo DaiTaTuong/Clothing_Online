@@ -46,13 +46,13 @@ export function App(){
   const refreshCatalog=useCallback(()=>setCatalogVersion(v=>v+1),[]);
   useEffect(()=>{
     let active=true;setInitError('');
-    api('/session').then(s=>{if(active)setSession(s);return api('/products');}).then(r=>{if(active)setProducts(Object.fromEntries(r.items.map(p=>[p.id,p])));}).catch(e=>{if(active)setInitError(e.message);});
+    api('/session').then(s=>{if(active)setSession(s);return api('/products?gender=all&limit=100');}).then(r=>{if(active)setProducts(Object.fromEntries(r.items.map(p=>[p.id,p])));}).catch(e=>{if(active)setInitError(e.message);});
     return()=>{active=false;};
   },[redo]);
   useEffect(()=>{
     if(!catalogVersion&&!session?.profileVersion)return;
     let active=true;
-    api('/products').then(r=>{if(active)setProducts(Object.fromEntries(r.items.map(p=>[p.id,p])));}).catch(()=>{});
+    api('/products?gender=all&limit=100').then(r=>{if(active)setProducts(Object.fromEntries(r.items.map(p=>[p.id,p])));}).catch(()=>{});
     return()=>{active=false;};
   },[catalogVersion,session?.profileVersion]);
   const [path,raw]=route.split('?'), params=new URLSearchParams(raw), query=params.get('q')||'';
