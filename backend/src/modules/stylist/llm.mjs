@@ -26,6 +26,7 @@ export async function narrate({ message, reply, history, profile, page, current 
     page,
     current: current ? { name: current.name, color: current.color, price: current.price } : null,
     profileSummary: profile ? {
+      gender: profile.gender,
       height: profile.height,
       weight: profile.weight,
       style: profile.style,
