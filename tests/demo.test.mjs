@@ -2,13 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { rm } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { createApp } from '../backend/src/server.mjs';
 import { answer, ranked } from '../backend/src/modules/stylist/rules.mjs';
-import { products, unregisterProduct } from '../data/catalog.mjs';
+import { products } from '../data/catalog.mjs';
 import { sampleProfile } from '../shared/contracts/index.mjs';
 
 test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, tồn kho và ngân sách', () => {
@@ -145,64 +142,17 @@ test('Khách và tài khoản giữ tách biệt dữ liệu riêng, giỏ hàng
   assert.equal(admin.user.role,'admin');
   assert.equal((await b('/admin/overview')).products,17);
 
-  // Admin thêm sản phẩm mới (RBAC: member -> 403, admin -> 201 + hiện trên catalog)
-  const testProdId = 'test-linen-shirt';
-  const testImgData = 'data:image/png;base64,' + png.toString('base64');
-  const rootDir = fileURLToPath(new URL('../', import.meta.url));
-  t.after(async () => {
-    unregisterProduct(testProdId);
-    await rm(resolve(rootDir, 'frontend/public/images/products', `${testProdId}.webp`), { force: true });
-    await rm(resolve(rootDir, 'frontend/public/images/garments', `${testProdId}.png`), { force: true });
-    await rm(resolve(rootDir, 'dist/images/products', `${testProdId}.webp`), { force: true });
-    await rm(resolve(rootDir, 'dist/images/garments', `${testProdId}.png`), { force: true });
-  });
-  await a('/admin/products','POST',{id:testProdId,name:'Áo sơ mi Linen Test',price:499000,category:'tops',color:'Trắng',image:testImgData},403);
-  const created = await b('/admin/products','POST',{
-    id:testProdId,name:'Áo sơ mi Linen Test',price:499000,category:'tops',cut:'shirt',gender:'male',
-    color:'Trắng',occasions:['office','casual'],defaultStock:7,image:testImgData,
-  },201);
-  assert.equal(created.product.id,testProdId);
-  assert.equal(created.product.stock.M,7);
-  const fetchedProd = await a(`/products/${testProdId}`);
-  assert.equal(fetchedProd.product.name,'Áo sơ mi Linen Test');
-  assert.equal(fetchedProd.product.gender,'male');
-
-  // Admin sửa sản phẩm hiện có (RBAC: member -> 403, admin -> 200)
-  await a(`/admin/products/${testProdId}`, 'PATCH', { name: 'Hack', price: 100000 }, 403);
-  const edited = await b(`/admin/products/${testProdId}`, 'PATCH', {
-    name: 'Áo sơ mi Linen Đã Sửa', price: 529000, color: 'Be cát',
-  }, 200);
-  assert.equal(edited.product.name, 'Áo sơ mi Linen Đã Sửa');
-  assert.equal(edited.product.price, 529000);
-  assert.equal(edited.product.stock.M, 7);
-  const refetched = await a(`/products/${testProdId}`);
-  assert.equal(refetched.product.name, 'Áo sơ mi Linen Đã Sửa');
-  assert.equal(refetched.product.price, 529000);
-
-  // Admin thêm sản phẩm bằng link ảnh URL (.png) -> backend tự tải về, tạo .webp & .png
-  const urlProdId = 'test-url-shirt';
-  t.after(async () => {
-    unregisterProduct(urlProdId);
-    await rm(resolve(rootDir, 'frontend/public/images/products', `${urlProdId}.webp`), { force: true });
-    await rm(resolve(rootDir, 'frontend/public/images/garments', `${urlProdId}.png`), { force: true });
-    await rm(resolve(rootDir, 'dist/images/products', `${urlProdId}.webp`), { force: true });
-    await rm(resolve(rootDir, 'dist/images/garments', `${urlProdId}.png`), { force: true });
-  });
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = async (url, init) => {
-    if (String(url) === 'https://example.com/demo-shirt.png') {
-      return new Response(png, { status: 200, headers: { 'Content-Type': 'image/png' } });
-    }
-    return origFetch(url, init);
+  const listing = {
+    name: 'Áo sơ mi Linen Test', price: 499000, category: 'tops', cut: 'shirt', gender: 'male',
+    color: 'Trắng', occasions: ['office','casual'], stock: { M: 7 }, image: 'data:image/png;base64,' + png.toString('base64'),
   };
-  try {
-    const fromUrl = await b('/admin/products', 'POST', {
-      id: urlProdId, name: 'Áo URL Test', price: 399000, category: 'tops', color: 'Đen',
-      image: 'https://example.com/demo-shirt.png',
-    }, 201);
-    assert.match(fromUrl.product.image, /products\/test-url-shirt\.webp$/);
-    assert.match(fromUrl.product.garmentImage, /garments\/test-url-shirt\.png$/);
-  } finally {
-    globalThis.fetch = origFetch;
-  }
+  await a('/admin/products', 'POST', listing, 403);
+  const {product} = await b('/admin/products', 'POST', listing, 201);
+  assert.equal(product.image, '/api/products/' + product.id + '/image');
+  assert.equal(product.stock.M, 7);
+  assert.equal(product.stock.L, 0);
+  const fetched = await a('/products/' + product.id);
+  assert.equal(fetched.product.name, listing.name);
+  assert.equal(fetched.product.gender, listing.gender);
+  assert.equal(products.length, 17);
 });

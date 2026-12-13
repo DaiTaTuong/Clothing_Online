@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { byId, products, registerProduct } from '../../data/catalog.mjs';
+import { products } from '../../data/catalog.mjs';
+import { loadCatalog } from './modules/catalog.mjs';
 import { createStore, hashPassword, day, digest, fail, now, uuid } from './platform/store.mjs';
 import { isCognitoEnabled } from './platform/cognito.mjs';
 import { createJobs } from './modules/tryon/jobs.mjs';
@@ -64,7 +65,6 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
   const store = await createStore(file);
   await store.seedInventory(products);
   await store.seedProducts(products);
-  for (const custom of await store.listCustomProducts()) registerProduct(custom);
   const jobs = await createJobs(store);
   const { get, run } = store;
 
@@ -134,7 +134,8 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     };
   }
 
-  function cartInfo(cart) {
+  async function cartInfo(cart, byId) {
+    if (!byId) byId = await loadCatalog(store, cart.map(line => line.productId));
     const items = cart.flatMap(line => {
       const product = byId.get(line.productId);
       return product ? [{ ...line, product, subtotal: product.price * line.quantity }] : [];
@@ -158,7 +159,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
       profileVersion,
       faceId: state.faceId && (await jobs.readMedia(s.owner, state.faceId)) ? state.faceId : null,
       conversationId,
-      cart: cartInfo(state.cart),
+      cart: await cartInfo(state.cart),
       addresses: Array.isArray(state.addresses) ? state.addresses : [],
       settings: { ...providerSettings(), demoAdmin: demo, cognitoEnabled: isCognitoEnabled() },
     };
@@ -169,6 +170,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     await store.txn(async () => {
       const guest = await store.state(from.owner);
       const account = await store.state(to.owner);
+      const byId = await loadCatalog(store, guest.cart.map(line => line.productId));
       for (const line of guest.cart) {
         const product = byId.get(line.productId);
         if (!product) continue;

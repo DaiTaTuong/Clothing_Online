@@ -43,18 +43,24 @@ export function App(){
     if(top)window.scrollTo({top:0,behavior:'instant'});
   },[]);
   useEffect(()=>{const pop=()=>{setRoute(location());setMenu(false);setDialog(null);};window.addEventListener('popstate',pop);return()=>window.removeEventListener('popstate',pop);},[]);
-  const refreshCatalog=useCallback(()=>setCatalogVersion(v=>v+1),[]);
+  const refreshCatalog=useCallback(product=>{
+    if(product)setProducts(current=>({[product.id]:product,...current}));
+    setCatalogVersion(version=>version+1);
+  },[]);
   useEffect(()=>{
     let active=true;setInitError('');
-    api('/session').then(s=>{if(active)setSession(s);return api('/products?gender=all&limit=100');}).then(r=>{if(active)setProducts(Object.fromEntries(r.items.map(p=>[p.id,p])));}).catch(e=>{if(active)setInitError(e.message);});
+    api('/session').then(result=>{if(active)setSession(result);}).catch(error=>{if(active)setInitError(error.message);});
     return()=>{active=false;};
   },[redo]);
   useEffect(()=>{
-    if(!catalogVersion&&!session?.profileVersion)return;
-    let active=true;
-    api('/products?gender=all&limit=100').then(r=>{if(active)setProducts(Object.fromEntries(r.items.map(p=>[p.id,p])));}).catch(()=>{});
-    return()=>{active=false;};
-  },[catalogVersion,session?.profileVersion]);
+    if(!session)return;
+    const abort=new AbortController();
+    const inventory=session.user?.role==='admin'&&session.settings?.demoAdmin;
+    api(inventory?'/recommendations?gender=all':'/recommendations','GET',undefined,abort.signal)
+      .then(result=>setProducts(Object.fromEntries(result.results.map(({product})=>[product.id,product]))))
+      .catch(error=>{if(error.name!=='AbortError')setInitError(error.message);});
+    return()=>abort.abort();
+  },[catalogVersion,session?.user?.id,session?.profileVersion,redo]);
   const [path,raw]=route.split('?'), params=new URLSearchParams(raw), query=params.get('q')||'';
   const fitting=path==='/fitting-room', account=path==='/account'||path==='/login', checkout=path==='/checkout', shop=!fitting&&!account&&!checkout;
   const standaloneAuth=account&&Boolean(session)&&!session.user;

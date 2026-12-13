@@ -3,6 +3,7 @@ import {ArrowLeft, ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, KeyRo
 import {categoryNames,fitSize,genders,measurements,money,productTotalStock,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl} from '../../app/api.js';
 import {Dialog,Empty,IconButton,Link} from '../../components/ui/index.jsx';
+import {ProductDialog} from './ProductDialog.jsx';
 
 const ORDER_STEPS = [
   { key: 'placed', label: 'Đã đặt' },
@@ -430,132 +431,22 @@ function ChangePasswordDialog({close,notify}) {
     </form>
   </Dialog>;
 }
-function AddProductDialog({product=null,close,onCreated,notify}) {
-  const isEdit = Boolean(product);
-  const CUTS_BY_CAT = {
-    tops: [['shirt','Áo sơ mi'],['tee','Áo thun / Polo'],['tank','Áo sát nách / Hai dây'],['wrap','Áo vạt chéo'],['blazer','Áo khoác / Blazer']],
-    bottoms: [['pants','Quần dài / Quần tây'],['skirt','Chân váy']],
-    dresses: [['dress','Đầm liền']],
-  };
-  const [form,setForm]=useState({
-    id: product?.id || '',
-    name: product?.name || '',
-    price: String(product?.price ?? 499000),
-    category: product?.category || 'tops',
-    cut: product?.cut || CUTS_BY_CAT[product?.category || 'tops']?.[0]?.[0] || 'shirt',
-    gender: product?.gender || 'unisex',
-    color: product?.color || '',
-    defaultStock: '5',
-    badge: product?.badge ?? 'Mới',
-    description: product?.description || '',
-    occasions: Array.isArray(product?.occasions) && product.occasions.length ? product.occasions : ['casual'],
-    image: product?.image || '',
-    garmentImage: '',
-  });
-  const [busy,setBusy]=useState(false),[error,setError]=useState('');
-  const setField=(k,v)=>setForm(s=>({...s,[k]:v}));
-  const changeCategory=cat=>{
-    const nextCut=CUTS_BY_CAT[cat]?.[0]?.[0]||'';
-    setForm(s=>({...s,category:cat,cut:nextCut,gender:cat==='dresses'?'female':s.gender}));
-  };
-  const toggleOccasion=occ=>setForm(s=>({
-    ...s,
-    occasions:s.occasions.includes(occ)?s.occasions.filter(x=>x!==occ):[...s.occasions,occ],
-  }));
-  const readFileAsDataUrl=(file,field)=>{
-    if(!file)return;
-    if(file.size>8*1024*1024){setError('Ảnh tối đa 8 MB.');return;}
-    const reader=new FileReader();
-    reader.onload=()=>setField(field,String(reader.result||''));
-    reader.onerror=()=>setError('Không đọc được tệp ảnh.');
-    reader.readAsDataURL(file);
-  };
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if(busy)return;
-    setError('');
-    if(!form.image){setError('Vui lòng chọn ảnh sản phẩm.');return;}
-    setBusy(true);
-    try {
-      const payload = {
-        name:form.name.trim(),
-        price:Number(form.price),
-        category:form.category,
-        cut:form.cut,
-        gender:form.gender,
-        color:form.color.trim(),
-        badge:form.badge.trim(),
-        description:form.description.trim(),
-        occasions:form.occasions.length?form.occasions:['casual'],
-        ...(isEdit && form.id.trim() && form.id.trim() !== product.id ? { newId: form.id.trim().toLowerCase() } : {}),
-        ...(isEdit ? {} : { defaultStock:Number(form.defaultStock) }),
-        ...(form.image && (!isEdit || form.image !== product.image) ? { image:form.image } : {}),
-        ...(form.garmentImage ? { garmentImage:form.garmentImage } : {}),
-      };
-      const res = isEdit
-        ? await api(`/admin/products/${encodeURIComponent(product.id)}`, 'PATCH', payload)
-        : await api('/admin/products', 'POST', { ...payload, image: form.image, badge: payload.badge || 'Mới' });
-      notify?.(isEdit ? `Đã cập nhật sản phẩm "${res.product.name}".` : `Đã thêm sản phẩm "${res.product.name}".`);
-      onCreated?.(res.product);
-      close();
-    } catch (ex) {
-      setError(ex.message || (isEdit ? 'Không thể cập nhật sản phẩm.' : 'Không thể thêm sản phẩm.'));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return <Dialog title={isEdit ? 'Sửa sản phẩm' : 'Thêm sản phẩm mới'} eyebrow="QUẢN TRỊ DANH MỤC" close={close}>
-    <form className="form-stack" onSubmit={handleSubmit}>
-      {isEdit&&<label>Mã sản phẩm (ID)<input required pattern="[a-z0-9-]{2,48}" value={form.id} onChange={e=>setField('id',e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,''))} placeholder="vd: terracotta-tee"/><small className="muted">Chỉ gồm chữ thường không dấu, số và dấu gạch ngang (-).</small></label>}
-      <label>Tên sản phẩm<input required minLength={2} maxLength={80} value={form.name} onChange={e=>setField('name',e.target.value)} placeholder="VD: Áo sơ mi Linen Trắng"/></label>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'10px'}}>
-        <label>Giá bán (VNĐ)<input type="number" required min={10000} max={50000000} step={1000} value={form.price} onChange={e=>setField('price',e.target.value)}/></label>
-        <label>Màu sắc<input required maxLength={40} value={form.color} onChange={e=>setField('color',e.target.value)} placeholder="VD: Trắng ngà, Đen..."/></label>
-      </div>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:'10px'}}>
-        <label>Danh mục<select value={form.category} onChange={e=>changeCategory(e.target.value)}>
-          <option value="tops">Áo</option><option value="bottoms">Quần &amp; váy</option><option value="dresses">Đầm liền</option>
-        </select></label>
-        <label>Kiểu dáng<select value={form.cut} onChange={e=>setField('cut',e.target.value)}>
-          {(CUTS_BY_CAT[form.category]||[]).map(([v,l])=><option key={v} value={v}>{l}</option>)}
-        </select></label>
-        <label>Giới tính<select value={form.gender} onChange={e=>setField('gender',e.target.value)}>
-          <option value="female">Nữ</option><option value="male">Nam</option><option value="unisex">Unisex</option>
-        </select></label>
-      </div>
-      <div style={{display:'grid',gridTemplateColumns:isEdit?'1fr':'1fr 1fr',gap:'10px'}}>
-        {!isEdit&&<label>Tồn kho mỗi size (XS–3XL)<input type="number" min={0} max={10000} step={1} value={form.defaultStock} onChange={e=>setField('defaultStock',e.target.value)}/></label>}
-        <label>Nhãn nổi bật<input maxLength={24} value={form.badge} onChange={e=>setField('badge',e.target.value)} placeholder="Mới / Bán chạy..."/></label>
-      </div>
-      <div>
-        <small style={{display:'block',marginBottom:'6px',fontWeight:600}}>Dịp mặc phù hợp</small>
-        <div style={{display:'flex',gap:'14px',flexWrap:'wrap'}}>
-          {[['office','Đi làm'],['casual','Dạo phố / Đi chơi'],['formal','Dự tiệc']].map(([k,label])=><label key={k} style={{display:'inline-flex',alignItems:'center',gap:'6px',cursor:'pointer',fontWeight:400}}>
-            <input type="checkbox" checked={form.occasions.includes(k)} onChange={()=>toggleOccasion(k)}/> {label}
-          </label>)}
-        </div>
-      </div>
-      <label>Ảnh sản phẩm (chọn tệp để tự tải lên Supabase Storage · JPG/PNG/WebP)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>readFileAsDataUrl(e.target.files?.[0],'image')}/></label>
-      <label>Hoặc dán link ảnh Supabase có sẵn<input type="url" value={form.image.startsWith('data:')?'':form.image} onChange={e=>setField('image',e.target.value)} placeholder="https://...supabase.co/storage/v1/object/public/product-images/..."/></label>
-      {form.image&&<div style={{display:'flex',alignItems:'center',gap:'12px'}}>
-        <img src={form.image} alt="Xem trước sản phẩm" style={{width:'72px',height:'96px',objectFit:'cover',borderRadius:'6px',border:'1px solid var(--line)'}}/>
-        <small className="muted">Ảnh này sẽ tự lưu lên Supabase Storage (bucket product-images) và dùng cho cả Cửa hàng lẫn AI thử đồ.</small>
-      </div>}
-      <label>Ảnh trang phục riêng cho thử đồ AI (tùy chọn)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>readFileAsDataUrl(e.target.files?.[0],'garmentImage')}/></label>
-      <label>Mô tả ngắn<textarea rows={2} maxLength={300} value={form.description} onChange={e=>setField('description',e.target.value)} placeholder="Chất liệu, phom dáng, gợi ý phối đồ..."/></label>
-      {error&&<p role="alert" className="error">{error}</p>}
-      <button className="btn btn-primary wide" disabled={busy}>{busy?'Đang lưu sản phẩm...':(isEdit?'Lưu thay đổi':'Thêm vào cửa hàng')} {isEdit?<Check size={16}/>:<Plus size={16}/>}</button>
-    </form>
-  </Dialog>;
-}
 export function Account({session,products,navigate,onSession,onContinueGuest,editProfile,notify,onCatalogChange,onSaveAddresses}) {
   const [mode,setMode]=useState('login'),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
-  const [pendingEmail,setPendingEmail]=useState(''),[pwDialog,setPwDialog]=useState(false),[addrDialog,setAddrDialog]=useState(false),[addProdDialog,setAddProdDialog]=useState(false),[editingProd,setEditingProd]=useState(null);
+  const [pendingEmail,setPendingEmail]=useState(''),[pwDialog,setPwDialog]=useState(false),[addrDialog,setAddrDialog]=useState(false);
   const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[adminOrders,setAdminOrders]=useState(null),[overview,setOverview]=useState(null);
   const [cancellingId,setCancellingId]=useState(''),[payingOrderId,setPayingOrderId]=useState(''),[confirmingPayId,setConfirmingPayId]=useState(''),[updatingStatusId,setUpdatingStatusId]=useState('');
   const [invSearch,setInvSearch]=useState(''),[invDrafts,setInvDrafts]=useState({}),[savingInvKey,setSavingInvKey]=useState('');
+  const [productDialog,setProductDialog]=useState(false);
   const [adminOrderPage,setAdminOrderPage]=useState(1);
   const ADMIN_ORDERS_PER_PAGE = 5;
+  const canManageProducts=session?.user?.role==='admin'&&session.settings?.demoAdmin;
+  const [newProductId,setNewProductId]=useState('');
+  const newProductCard=useRef(null);
+  useEffect(()=>{
+    if(!newProductId)return;
+    newProductCard.current?.scrollIntoView({block:'center'});
+  },[newProductId]);
   const cognitoOn = Boolean(session?.settings?.cognitoEnabled);
   useEffect(()=>{let active=true;setHistory(null);setOrders(null);setAdminOrders(null);setOverview(null);setAdminOrderPage(1);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'){api('/admin/orders').then(r=>{if(active)setAdminOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(()=>{});if(session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}}return()=>{active=false;};},[session?.user?.id]);
   async function cancelOrder(orderId) {
@@ -589,20 +480,28 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
       notify?.(`Đơn #${orderId.slice(0, 8).toUpperCase()}: ${msg}`);
     } catch (e) { setError(e.message); } finally { setUpdatingStatusId(''); }
   }
+  function refreshInventory(product) {
+    onCatalogChange?.(product);
+    api('/admin/overview').then(setOverview).catch(()=>{});
+  }
+  function productCreated(product) {
+    setProductDialog(false);
+    setInvSearch('');
+    refreshInventory(product);
+    notify('Đã đăng bán ' + product.name + '.');
+    setNewProductId(product.id);
+  }
   async function updateInventory(productId, size, payload, label) {
     const key = `${productId}:${size}`;
     setSavingInvKey(key);setError('');
     try {
       const res = await api('/admin/inventory', 'PATCH', { productId, size, ...payload });
       setInvDrafts(prev => { const next = { ...prev }; delete next[key]; return next; });
-      onCatalogChange?.();
-      if (session?.settings?.demoAdmin) {
-        api('/admin/overview').then(r => setOverview(r)).catch(() => {});
-      }
+      refreshInventory();
       notify?.(`Đã cập nhật tồn kho ${label} (size ${size}): ${res.previous} → ${res.quantity}.`);
     } catch (e) { setError(e.message); } finally { setSavingInvKey(''); }
   }
-  const productList = Object.values(products || {});
+  const productList = Object.values(products || {}).sort((first,second)=>second.createdAt.localeCompare(first.createdAt));
   const invQuery = invSearch.trim().toLowerCase();
   const filteredInventory = invQuery
     ? productList.filter(p => p.name.toLowerCase().includes(invQuery) || p.id.toLowerCase().includes(invQuery))
@@ -689,7 +588,10 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
   }
   if (!session) return <main className="shell page-loading" aria-busy="true">Đang tải tài khoản…</main>;
   if (session.user) return <main className="shell account-page">
-    <div className="page-head"><span className="eyebrow"><span/> FORME° ACCOUNT</span><h1>Chào {session.user.name}.</h1><p>{session.user.email}</p></div>
+    <div className="page-head account-heading">
+      <div><span className="eyebrow"><span/> FORME° ACCOUNT</span><h1>Chào {session.user.name}.</h1><p>{session.user.email}</p></div>
+      {canManageProducts&&<button type="button" className="btn btn-primary" onClick={()=>setProductDialog(true)}><Plus size={18}/> Thêm sản phẩm mới</button>}
+    </div>
     <div className="account-layout">
       <div className="account-tools">
         <button className="account-row" onClick={editProfile}><Ruler size={19}/><span>Hồ sơ vóc dáng</span><ChevronRight size={17}/></button>
@@ -773,27 +675,22 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
           </section>;
         })()}
 
-        {session.user.role==='admin'&&<section className="admin-inventory-section">
+        {canManageProducts&&<section className="admin-inventory-section">
           <div className="admin-inventory-head">
             <div>
-              <h2 style={{display:'flex',alignItems:'center',gap:'8px'}}><ShoppingBag size={19}/> Quản lý sản phẩm &amp; tồn kho (Admin)</h2>
-              <p className="muted" style={{margin:'4px 0 0'}}>Thêm sản phẩm mới hoặc chỉnh số lượng từng size / nhập thêm nhanh (+10).</p>
+              <h2><ShoppingBag size={19}/> Sản phẩm và tồn kho</h2>
+              <p className="muted">Chỉnh số lượng từng size hoặc nhập nhanh 10 sản phẩm.</p>
             </div>
-            <div style={{display:'flex',gap:'8px',alignItems:'center',flexWrap:'wrap'}}>
-              <button type="button" className="btn btn-primary btn-sm" onClick={()=>setAddProdDialog(true)}><Plus size={15}/> Thêm sản phẩm mới</button>
-              <input type="search" className="admin-inventory-search" value={invSearch} onChange={e=>setInvSearch(e.target.value)} placeholder="Tìm tên hoặc mã sản phẩm..." aria-label="Tìm sản phẩm trong kho"/>
-            </div>
+            <button type="button" className="btn btn-outline" onClick={()=>setProductDialog(true)}><Plus size={16}/> Thêm mới</button>
+            <input type="search" className="admin-inventory-search" value={invSearch} onChange={e=>setInvSearch(e.target.value)} placeholder="Tìm tên hoặc mã sản phẩm..." aria-label="Tìm sản phẩm trong kho"/>
           </div>
-          {!filteredInventory.length?<p className="muted">Không tìm thấy sản phẩm phù hợp.</p>:<div className="admin-inv-list">{filteredInventory.map(p=><article className="admin-inv-card" key={p.id}>
-            <div className="admin-inv-top" style={{justifyContent:'space-between'}}>
-              <div style={{display:'flex',gap:'12px',alignItems:'center',minWidth:0}}>
-                <img src={p.image} alt={p.name}/>
-                <div>
-                  <strong>{p.name}</strong>
-                  <small>{p.id} · {categoryNames[p.category]||p.category} · {money(p.price)} · Tổng kho: <b>{productTotalStock(p)}</b></small>
-                </div>
+          {!filteredInventory.length?<p className="muted">Không tìm thấy sản phẩm phù hợp.</p>:<div className="admin-inv-list">{filteredInventory.map(p=><article className="admin-inv-card" key={p.id} ref={p.id===newProductId?newProductCard:null}>
+            <div className="admin-inv-top">
+              <img src={p.image} alt={p.name}/>
+              <div>
+                <strong>{p.name}</strong>
+                <small>{p.id} · {categoryNames[p.category]||p.category} · {money(p.price)} · Tổng kho: <b>{productTotalStock(p)}</b></small>
               </div>
-              <button type="button" className="btn btn-outline btn-sm" onClick={()=>setEditingProd(p)}><Pencil size={13}/> Sửa</button>
             </div>
             <div className="admin-inv-sizes">{Object.entries(p.stock||{}).map(([size,qty])=>{
               const key=`${p.id}:${size}`;
@@ -815,9 +712,8 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
       </section>
     </div>{error&&<p className="error" role="alert">{error}</p>}
     {pwDialog&&<ChangePasswordDialog close={()=>setPwDialog(false)} notify={notify}/>}
+    {canManageProducts&&productDialog&&<ProductDialog close={()=>setProductDialog(false)} onCreated={productCreated}/>}
     {addrDialog&&<AddressBookDialog addresses={session.addresses||[]} defaultName={session.user.name} close={()=>setAddrDialog(false)} onSave={onSaveAddresses}/>}
-    {addProdDialog&&<AddProductDialog close={()=>setAddProdDialog(false)} notify={notify} onCreated={()=>{onCatalogChange?.();api('/admin/overview').then(r=>setOverview(r)).catch(()=>{});}}/>}
-    {editingProd&&<AddProductDialog product={editingProd} close={()=>setEditingProd(null)} notify={notify} onCreated={()=>{onCatalogChange?.();api('/admin/overview').then(r=>setOverview(r)).catch(()=>{});}}/>}
   </main>;
   const headings = {
     login: 'Đăng nhập hoặc tạo tài khoản',

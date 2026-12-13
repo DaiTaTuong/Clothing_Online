@@ -127,6 +127,7 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     const memberAdmin = await client('/api/admin/overview');
     assert.equal(memberAdmin.status, 403);
     assert.equal(memberAdmin.data.code, 'FORBIDDEN');
+    assert.equal((await client('/api/admin/products', 'POST', {})).status, 403);
 
     const adminClient = createClient();
     const adminLogin = await adminClient('/api/auth/login', 'POST', {
@@ -478,5 +479,52 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     assert.equal(unsupported.status, 422);
     const unavailable = await client('/api/ai/try-on', 'POST', { personImage: image, items: [{ id: 'rose-knit' }] });
     assert.equal(unavailable.status, 503);
+  });
+
+  await t.test('Người bán đăng sản phẩm có ảnh và tồn kho theo size, khách tìm, thử và đặt mua', async () => {
+    const buyer = createClient();
+    const seller = createClient();
+    const path = '/api/admin/products';
+    assert.equal((await buyer(path, 'POST', {})).status, 403);
+    assert.equal((await seller('/api/auth/login', 'POST', { email: 'studio@forme.demo', password: 'FormeStudio2026!' })).status, 200);
+    const before = (await seller('/api/admin/overview')).data;
+    const photo = await sharp({ create: { width: 320, height: 420, channels: 3, background: '#daab84' } }).jpeg().toBuffer();
+    const input = {
+      name: 'Áo sơ mi Alba', category: 'tops', cut: 'shirt', color: 'Be', price: 350000,
+      image: 'data:image/jpeg;base64,' + photo.toString('base64'), stock: { M: 2, XL: 3 },
+      description: 'Chất liệu linen', occasions: ['office'], gender: 'female', form: 'relaxed',
+    };
+    for (const invalid of [{ name: '  ' }, { price: -1 }, { cut: 'pants' }, { stock: { M: 0 } }, { stock: { M: 1.5 } }, { stock: { X: 1 } }]) {
+      assert.equal((await seller(path, 'POST', { ...input, ...invalid })).status, 422);
+    }
+    assert.equal((await seller(path, 'POST', { ...input, image: 'data:image/jpeg;base64,YWJjZA==' })).status, 400);
+    assert.equal((await seller('/api/admin/overview')).data.products, before.products);
+    const created = await seller(path, 'POST', input);
+    assert.equal(created.status, 201);
+    const { product } = created.data;
+    const overview = (await seller('/api/admin/overview')).data;
+    assert.equal(overview.products, before.products + 1);
+    assert.equal(overview.inventoryUnits, before.inventoryUnits + 5);
+    assert.equal(product.stock.S, 0);
+    assert.equal(product.stock.M, 2);
+    assert.ok(!byId.has(product.id));
+    assert.deepEqual((await buyer('/api/products/' + product.id)).data.product, product);
+    const response = await fetch(origin + product.image);
+    assert.equal(response.headers.get('content-type'), 'image/webp');
+    assert.equal((await sharp(Buffer.from(await response.arrayBuffer())).metadata()).format, 'webp');
+    const search = await buyer('/api/search', 'POST', { q: 'Alba', size: 'M', occasion: 'office' });
+    assert.equal(search.data.results[0].productId, product.id);
+    const outfit = await buyer('/api/stylist/validate-outfit', 'POST', { productIds: [product.id] });
+    assert.equal(outfit.data.orderedItems[0].garmentImage, product.image);
+    const line = { productId: product.id, size: 'M' };
+    assert.equal((await buyer('/api/cart/items', 'POST', { ...line, size: 'L' })).status, 422);
+    assert.equal((await buyer('/api/cart/items', 'POST', line)).data.total, input.price);
+    const order = await buyer('/api/orders', 'POST', { shippingInfo: { fullName: 'An Trần', phone: '0901234567', address: '12 Nguyễn Trãi' } });
+    assert.equal(order.status, 201);
+    assert.equal(order.data.order.items[0].image, product.image);
+    assert.equal((await buyer('/api/products/' + product.id)).data.product.stock.M, 1);
+    assert.equal((await seller('/api/admin/inventory', 'PATCH', { ...line, quantity: 0 })).status, 200);
+    const remaining = await buyer('/api/search', 'POST', { q: 'Alba', size: 'M' });
+    assert.ok(!remaining.data.results.some(record => record.productId === product.id));
   });
 });

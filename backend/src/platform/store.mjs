@@ -138,10 +138,13 @@ const PG_SCHEMA = `
     price INTEGER NOT NULL,
     image_url TEXT NOT NULL,
     garment_image_url TEXT NOT NULL,
-    meta TEXT,
     updated BIGINT NOT NULL
   );
-  ALTER TABLE products ADD COLUMN IF NOT EXISTS meta TEXT;
+  CREATE TABLE IF NOT EXISTS product_listings (
+    product_id TEXT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+    details TEXT NOT NULL,
+    image BYTEA NOT NULL
+  );
 `;
 
 const SQLITE_SCHEMA = `
@@ -158,7 +161,8 @@ const SQLITE_SCHEMA = `
   CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY,owner TEXT NOT NULL,items TEXT NOT NULL,shipping_info TEXT NOT NULL,payment_method TEXT NOT NULL,subtotal INTEGER NOT NULL,discount INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL,status TEXT NOT NULL,payment_status TEXT NOT NULL DEFAULT 'unpaid',estimated_delivery TEXT,cancelled_at INTEGER,try_on_job_id TEXT,created INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS orders_owner ON orders(owner,created);
   CREATE TABLE IF NOT EXISTS inventory (product_id TEXT NOT NULL,size TEXT NOT NULL,quantity INTEGER NOT NULL CHECK (quantity >= 0),updated INTEGER NOT NULL,PRIMARY KEY (product_id,size));
-  CREATE TABLE IF NOT EXISTS products (id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,cut TEXT NOT NULL DEFAULT '',color TEXT NOT NULL DEFAULT '',price INTEGER NOT NULL,image_url TEXT NOT NULL,garment_image_url TEXT NOT NULL,meta TEXT,updated INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS products (id TEXT PRIMARY KEY,name TEXT NOT NULL,category TEXT NOT NULL,cut TEXT NOT NULL DEFAULT '',color TEXT NOT NULL DEFAULT '',price INTEGER NOT NULL,image_url TEXT NOT NULL,garment_image_url TEXT NOT NULL,updated INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS product_listings (product_id TEXT PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,details TEXT NOT NULL,image BLOB NOT NULL);
 `;
 
 function buildHelpers({ get, all, run, txn, close, kind, db }) {
@@ -197,16 +201,14 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       },
     };
   };
-  const imagesCache = cachedLoader(async () => {
-    const rows = await all('SELECT id, image_url, garment_image_url FROM products');
-    const map = new Map();
-    for (const r of rows) {
-      map.set(r.id, { image: r.image_url, garmentImage: r.garment_image_url });
-    }
-    return map;
-  });
-  const stockCache = cachedLoader(async () => {
-    const rows = await all('SELECT product_id, size, quantity FROM inventory');
+  const readCatalogRows = (ids = []) => all(
+    'SELECT p.*, l.details FROM products p LEFT JOIN product_listings l ON l.product_id=p.id' +
+    (ids.length ? ' WHERE p.id IN (' + ids.map(() => '?').join(',') + ')' : ' ORDER BY p.updated DESC, p.id'), ...ids
+  );
+  const catalogCache = cachedLoader(readCatalogRows);
+  const readStockMap = async (ids = []) => {
+    const rows = await all('SELECT product_id, size, quantity FROM inventory' +
+      (ids.length ? ' WHERE product_id IN (' + ids.map(() => '?').join(',') + ')' : ''), ...ids);
     const map = new Map();
     for (const r of rows) {
       let entry = map.get(r.product_id);
@@ -217,7 +219,8 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       entry[r.size] = Number(r.quantity);
     }
     return map;
-  });
+  };
+  const stockCache = cachedLoader(readStockMap);
   const soldCache = cachedLoader(async () => {
     const rows = await all("SELECT items FROM orders WHERE status != 'cancelled'");
     const map = new Map();
@@ -291,9 +294,28 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         : 'ON CONFLICT(id) DO NOTHING';
       await run(`INSERT INTO products (id, name, category, cut, color, price, image_url, garment_image_url, updated) VALUES ${tuples.join(',')} ${conflict}`, ...params);
     });
-    imagesCache.invalidate();
+    catalogCache.invalidate();
   };
-  const getProductImagesMap = () => imagesCache.get();
+  const createListing = async (product, details, image) => {
+    await txn(async () => {
+      await run(
+        'INSERT INTO products (id, name, category, cut, color, price, image_url, garment_image_url, updated) VALUES (?,?,?,?,?,?,?,?,?)',
+        product.id, product.name, product.category, product.cut, product.color, product.price, product.image, product.garmentImage, now()
+      );
+      await run('INSERT INTO product_listings (product_id, details, image) VALUES (?,?,?)', product.id, JSON.stringify(details), image);
+      await seedInventory([product]);
+    });
+    catalogCache.invalidate();
+    stockCache.invalidate();
+  };
+  const listCatalogRows = (ids = []) => ids.length ? readCatalogRows(ids) : catalogCache.get();
+  const getListingImage = async productId => {
+    const row = await get('SELECT image FROM product_listings WHERE product_id=?', productId);
+    return row ? Buffer.from(row.image) : null;
+  };
+  const getProductImagesMap = async () => new Map((await listCatalogRows()).map(row => [
+    row.id, { image: row.image_url, garmentImage: row.garment_image_url },
+  ]));
   const getProductImages = async productId => {
     const row = await get('SELECT image_url, garment_image_url FROM products WHERE id=?', productId);
     return row ? { image: row.image_url, garmentImage: row.garment_image_url } : null;
@@ -306,117 +328,9 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       now(),
       productId
     );
-    imagesCache.invalidate();
+    catalogCache.invalidate();
   };
-  const createProduct = async product => {
-    const ts = now();
-    const meta = JSON.stringify({
-      gender: product.gender,
-      occasions: product.occasions,
-      tones: product.tones,
-      form: product.form,
-      badge: product.badge,
-      description: product.description,
-      hex: product.hex,
-      createdAt: product.createdAt,
-    });
-    await txn(async () => {
-      await run(
-        'INSERT INTO products (id, name, category, cut, color, price, image_url, garment_image_url, meta, updated) VALUES (?,?,?,?,?,?,?,?,?,?)',
-        product.id,
-        product.name,
-        product.category,
-        product.cut || '',
-        product.color || '',
-        Number(product.price),
-        product.image,
-        product.garmentImage,
-        meta,
-        ts
-      );
-      for (const [size, qty] of Object.entries(product.stock || {})) {
-        await run(
-          'INSERT INTO inventory (product_id, size, quantity, updated) VALUES (?,?,?,?) ON CONFLICT(product_id, size) DO UPDATE SET quantity=excluded.quantity, updated=excluded.updated',
-          product.id,
-          size,
-          Math.max(0, Number(qty) || 0),
-          ts
-        );
-      }
-    });
-    imagesCache.invalidate();
-    stockCache.invalidate();
-    return product;
-  };
-  const updateProduct = async product => {
-    const ts = now();
-    const meta = JSON.stringify({
-      gender: product.gender,
-      occasions: product.occasions,
-      tones: product.tones,
-      form: product.form,
-      badge: product.badge,
-      description: product.description,
-      hex: product.hex,
-      createdAt: product.createdAt,
-    });
-    await run(
-      `INSERT INTO products (id, name, category, cut, color, price, image_url, garment_image_url, meta, updated)
-       VALUES (?,?,?,?,?,?,?,?,?,?)
-       ON CONFLICT(id) DO UPDATE SET
-         name=excluded.name,
-         category=excluded.category,
-         cut=excluded.cut,
-         color=excluded.color,
-         price=excluded.price,
-         image_url=excluded.image_url,
-         garment_image_url=excluded.garment_image_url,
-         meta=excluded.meta,
-         updated=excluded.updated`,
-      product.id,
-      product.name,
-      product.category,
-      product.cut || '',
-      product.color || '',
-      Number(product.price),
-      product.image,
-      product.garmentImage,
-      meta,
-      ts
-    );
-    imagesCache.invalidate();
-    return product;
-  };
-  const renameProductId = async (oldId, newId) => {
-    const ts = now();
-    await txn(async () => {
-      await run('UPDATE products SET id=?, updated=? WHERE id=?', newId, ts, oldId);
-      await run('UPDATE inventory SET product_id=?, updated=? WHERE product_id=?', newId, ts, oldId);
-    });
-    imagesCache.invalidate();
-    stockCache.invalidate();
-  };
-  const listCustomProducts = async () => {
-    const rows = await all('SELECT id, name, category, cut, color, price, image_url, garment_image_url, meta FROM products WHERE meta IS NOT NULL ORDER BY updated DESC');
-    const stockMap = await getStockMap();
-    return rows.map(r => {
-      let extra = {};
-      try { extra = JSON.parse(r.meta || '{}'); } catch {}
-      return {
-        id: r.id,
-        name: r.name,
-        category: r.category,
-        cut: r.cut,
-        color: r.color,
-        price: Number(r.price),
-        image: r.image_url,
-        garmentImage: r.garment_image_url,
-        stock: stockMap.get(r.id) || undefined,
-        ...extra,
-      };
-    });
-  };
-  const getStockMap = () => stockCache.get();
+  const getStockMap = (ids = []) => ids.length ? readStockMap(ids) : stockCache.get();
   const getProductStock = async productId => {
     const rows = await all('SELECT size, quantity FROM inventory WHERE product_id=?', productId);
     if (!rows.length) return null;
@@ -640,10 +554,9 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     sweep,
     seedInventory,
     seedProducts,
-    createProduct,
-    updateProduct,
-    renameProductId,
-    listCustomProducts,
+    createListing,
+    listCatalogRows,
+    getListingImage,
     getProductImagesMap,
     getProductImages,
     setProductImages,
@@ -710,8 +623,6 @@ export async function createStore(target) {
 
   if (target !== ':memory:') mkdirSync(dirname(target), { recursive: true });
   const db = new DatabaseSync(target);
-  db.exec(SQLITE_SCHEMA);
-  try { db.exec('ALTER TABLE products ADD COLUMN meta TEXT'); } catch {}
 
   const sqliteTxStorage = new AsyncLocalStorage();
   let sqliteTxQueue = Promise.resolve();
@@ -743,5 +654,17 @@ export async function createStore(target) {
     closed = true;
     db.close();
   };
+  try {
+    db.exec(SQLITE_SCHEMA);
+    await txn(async () => {
+      const columns = new Set((await all('PRAGMA table_info(orders)')).map(column => column.name));
+      if (!columns.has('payment_status')) await run("ALTER TABLE orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'unpaid'");
+      if (!columns.has('estimated_delivery')) await run('ALTER TABLE orders ADD COLUMN estimated_delivery TEXT');
+      if (!columns.has('cancelled_at')) await run('ALTER TABLE orders ADD COLUMN cancelled_at INTEGER');
+    });
+  } catch (error) {
+    await close();
+    throw error;
+  }
   return buildHelpers({ get, all, run, txn, close, kind: 'sqlite', db });
 }
