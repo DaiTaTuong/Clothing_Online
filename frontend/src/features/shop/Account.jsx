@@ -35,6 +35,13 @@ const PAYMENT_STATUS_TEXT = {
   failed: 'Lỗi giao dịch',
 };
 const formatDeliveryDate = iso => (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : 'Dự kiến 3 ngày tới');
+const formatOrderTime = iso => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())} · ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+};
 const cleanEnv = v => String(v || '').trim().replace(/^["'<]+|["'>]+$/g, '');
 const buildPaymentQrUrl = order => {
   const bank = cleanEnv(import.meta.env.VITE_PAYMENT_BANK) || 'MB';
@@ -288,6 +295,7 @@ export function Cart({cart,session,close,update,onOrderCreated,onCatalogChange,o
         <p className="muted" style={{margin:'6px 0 0'}}>Mã đơn: <strong>{order.orderId.slice(0, 8).toUpperCase()}</strong></p>
         <p className="muted" style={{margin:'4px 0 0'}}>Trạng thái đơn: <strong>{ORDER_STATUS_TEXT[order.status] || order.status}</strong></p>
         <p className="muted" style={{margin:'4px 0 0'}}>Thanh toán: <strong>{PAYMENT_STATUS_TEXT[order.paymentStatus || 'unpaid'] || order.paymentStatus}</strong></p>
+        <p className="muted" style={{margin:'4px 0 0'}}>Thời điểm chốt đơn: <strong>{formatOrderTime(order.createdAt)}</strong></p>
         <p className="muted" style={{margin:'4px 0 0'}}>Ngày giao dự kiến: <strong>{formatDeliveryDate(order.estimatedDelivery)}</strong></p>
         <p className="muted" style={{margin:'4px 0 0'}}>Người nhận: {order.shippingInfo.fullName} · {order.shippingInfo.phone}</p>
         <p className="muted" style={{margin:'4px 0 0'}}>Địa chỉ: {order.shippingInfo.address}</p>
@@ -430,6 +438,8 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
   const [cancellingId,setCancellingId]=useState(''),[payingOrderId,setPayingOrderId]=useState(''),[confirmingPayId,setConfirmingPayId]=useState(''),[updatingStatusId,setUpdatingStatusId]=useState('');
   const [invSearch,setInvSearch]=useState(''),[invDrafts,setInvDrafts]=useState({}),[savingInvKey,setSavingInvKey]=useState('');
   const [productDialog,setProductDialog]=useState(false);
+  const [adminOrderPage,setAdminOrderPage]=useState(1);
+  const ADMIN_ORDERS_PER_PAGE = 5;
   const canManageProducts=session?.user?.role==='admin'&&session.settings?.demoAdmin;
   const [newProductId,setNewProductId]=useState('');
   const newProductCard=useRef(null);
@@ -438,7 +448,7 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
     newProductCard.current?.scrollIntoView({block:'center'});
   },[newProductId]);
   const cognitoOn = Boolean(session?.settings?.cognitoEnabled);
-  useEffect(()=>{let active=true;setHistory(null);setOrders(null);setAdminOrders(null);setOverview(null);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'){api('/admin/orders').then(r=>{if(active)setAdminOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(()=>{});if(session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}}return()=>{active=false;};},[session?.user?.id]);
+  useEffect(()=>{let active=true;setHistory(null);setOrders(null);setAdminOrders(null);setOverview(null);setAdminOrderPage(1);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'){api('/admin/orders').then(r=>{if(active)setAdminOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(()=>{});if(session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}}return()=>{active=false;};},[session?.user?.id]);
   async function cancelOrder(orderId) {
     setCancellingId(orderId);setError('');
     try {
@@ -600,6 +610,7 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
               </div>
               <small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small>
               <small>{o.shippingInfo.fullName} · {o.shippingInfo.phone} · {o.paymentMethod.toUpperCase()}</small>
+              <small>Chốt đơn: {formatOrderTime(o.createdAt)}</small>
               <small>Ngày giao dự kiến: {formatDeliveryDate(o.estimatedDelivery)}{o.tryOnJobId?' · Đã thử đồ AI':''}</small>
             </div>
             <div className="cart-line-end">
@@ -622,29 +633,47 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
           </div>}
         </article>)}</div>}
 
-        {session.user.role==='admin'&&adminOrders&&<section className="admin-orders-section">
-          <h2 style={{marginTop:'32px',display:'flex',alignItems:'center',gap:'8px'}}><Shield size={19}/> Quản lý vận đơn (Admin)</h2>
-          <p className="muted" style={{margin:'4px 0 12px'}}>Cập nhật trạng thái vận chuyển và thanh toán cho tất cả đơn hàng của khách.</p>
-          {!adminOrders.length?<p className="muted">Chưa có đơn hàng nào cần xử lý.</p>:<div className="order-cards">{adminOrders.map(o=><article className="order-card" key={'adm-'+o.orderId}>
-            <div className="order-card-top">
+        {session.user.role==='admin'&&adminOrders&&(()=>{
+          const totalAdminPages = Math.max(1, Math.ceil(adminOrders.length / ADMIN_ORDERS_PER_PAGE));
+          const safeAdminPage = Math.min(Math.max(1, adminOrderPage), totalAdminPages);
+          const pagedAdminOrders = adminOrders.slice((safeAdminPage - 1) * ADMIN_ORDERS_PER_PAGE, safeAdminPage * ADMIN_ORDERS_PER_PAGE);
+          return <section className="admin-orders-section">
+            <div style={{marginTop:'32px',display:'flex',justifyContent:'space-between',alignItems:'flex-end',gap:'12px',flexWrap:'wrap'}}>
               <div>
-                <div className="order-title-row">
-                  <strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong>
-                  <span className={`pay-pill${o.paymentStatus==='paid'?' is-paid':''}`}>{ORDER_STATUS_TEXT[o.status]||o.status} · {PAYMENT_STATUS_TEXT[o.paymentStatus||'unpaid']||o.paymentStatus}</span>
-                </div>
-                <small>{o.shippingInfo.fullName} · {o.shippingInfo.phone} · {o.shippingInfo.address}</small>
-                <small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small>
+                <h2 style={{display:'flex',alignItems:'center',gap:'8px',margin:0}}><Shield size={19}/> Quản lý vận đơn (Admin)</h2>
+                <p className="muted" style={{margin:'4px 0 12px'}}>Cập nhật trạng thái vận chuyển và thanh toán cho tất cả đơn hàng của khách.</p>
               </div>
-              <div className="cart-line-end"><strong>{money(o.total)}</strong><small>{o.paymentMethod.toUpperCase()}</small></div>
+              {adminOrders.length>0&&<small className="muted" style={{marginBottom:'12px'}}>Tổng {adminOrders.length} đơn · Trang {safeAdminPage}/{totalAdminPages}</small>}
             </div>
-            <div className="order-card-actions">
-              {o.status==='pending_payment'&&<button type="button" className="btn btn-primary btn-sm" disabled={confirmingPayId===o.orderId} onClick={()=>confirmOrderPayment(o.orderId)}><Check size={14}/> Xác nhận đã thanh toán</button>}
-              {o.status==='confirmed'&&<button type="button" className="btn btn-primary btn-sm" disabled={updatingStatusId===o.orderId} onClick={()=>updateOrderStatus(o.orderId,'shipped')}><Truck size={14}/> Giao cho vận chuyển</button>}
-              {o.status==='shipped'&&<button type="button" className="btn btn-primary btn-sm" disabled={updatingStatusId===o.orderId} onClick={()=>updateOrderStatus(o.orderId,'delivered')}><PackageCheck size={14}/> Hoàn tất giao &amp; thanh toán</button>}
-              {o.status==='delivered'&&<span className="pay-pill is-paid"><Check size={12}/> Đã giao &amp; Đã thanh toán</span>}
-            </div>
-          </article>)}</div>}
-        </section>}
+            {!adminOrders.length?<p className="muted">Chưa có đơn hàng nào cần xử lý.</p>:<>
+              <div className="order-cards">{pagedAdminOrders.map(o=><article className="order-card" key={'adm-'+o.orderId}>
+                <div className="order-card-top">
+                  <div>
+                    <div className="order-title-row">
+                      <strong>Đơn #{o.orderId.slice(0,8).toUpperCase()}</strong>
+                      <span className={`pay-pill${o.paymentStatus==='paid'?' is-paid':''}`}>{ORDER_STATUS_TEXT[o.status]||o.status} · {PAYMENT_STATUS_TEXT[o.paymentStatus||'unpaid']||o.paymentStatus}</span>
+                    </div>
+                    <small>{o.shippingInfo.fullName} · {o.shippingInfo.phone} · {o.shippingInfo.address}</small>
+                    <small>{o.items.map(i=>`${i.name} (${i.size}×${i.quantity})`).join(', ')}</small>
+                    <small>Chốt đơn: {formatOrderTime(o.createdAt)}</small>
+                  </div>
+                  <div className="cart-line-end"><strong>{money(o.total)}</strong><small>{o.paymentMethod.toUpperCase()}</small></div>
+                </div>
+                <div className="order-card-actions">
+                  {o.status==='pending_payment'&&<button type="button" className="btn btn-primary btn-sm" disabled={confirmingPayId===o.orderId} onClick={()=>confirmOrderPayment(o.orderId)}><Check size={14}/> Xác nhận đã thanh toán</button>}
+                  {o.status==='confirmed'&&<button type="button" className="btn btn-primary btn-sm" disabled={updatingStatusId===o.orderId} onClick={()=>updateOrderStatus(o.orderId,'shipped')}><Truck size={14}/> Giao cho vận chuyển</button>}
+                  {o.status==='shipped'&&<button type="button" className="btn btn-primary btn-sm" disabled={updatingStatusId===o.orderId} onClick={()=>updateOrderStatus(o.orderId,'delivered')}><PackageCheck size={14}/> Hoàn tất giao &amp; thanh toán</button>}
+                  {o.status==='delivered'&&<span className="pay-pill is-paid"><Check size={12}/> Đã giao &amp; Đã thanh toán</span>}
+                </div>
+              </article>)}</div>
+              {totalAdminPages>1&&<nav aria-label="Phân trang vận đơn" style={{display:'flex',justifyContent:'center',alignItems:'center',gap:'6px',marginTop:'14px',flexWrap:'wrap'}}>
+                <button type="button" className="btn btn-outline btn-sm" disabled={safeAdminPage<=1} onClick={()=>setAdminOrderPage(p=>Math.max(1,p-1))}><ArrowLeft size={14}/> Trước</button>
+                {Array.from({length:totalAdminPages},(_,i)=>i+1).map(n=><button key={n} type="button" className={`btn btn-sm ${n===safeAdminPage?'btn-primary':'btn-outline'}`} aria-current={n===safeAdminPage?'page':undefined} onClick={()=>setAdminOrderPage(n)}>{n}</button>)}
+                <button type="button" className="btn btn-outline btn-sm" disabled={safeAdminPage>=totalAdminPages} onClick={()=>setAdminOrderPage(p=>Math.min(totalAdminPages,p+1))}>Sau <ArrowRight size={14}/></button>
+              </nav>}
+            </>}
+          </section>;
+        })()}
 
         {canManageProducts&&<section className="admin-inventory-section">
           <div className="admin-inventory-head">

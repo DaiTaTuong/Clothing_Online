@@ -64,6 +64,16 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
   const sisterOutfit=ranked({q:'phối đồ cho em gái'},sampleProfile).results;
   assert.equal(sisterOutfit.length,2);
   assert.ok(sisterOutfit.every(r=>r.product.gender==='female'||r.product.gender==='unisex'));
+  const noFalseBo=ranked({q:'phối bộ đồ đi tiệc'},{...sampleProfile,gender:'female'}).results;
+  assert.ok(noFalseBo.length>0 && noFalseBo.every(r=>r.product.gender==='female'||r.product.gender==='unisex'));
+  const naturalMale=ranked({q:'mình là nam, tư vấn đồ đi chơi'},sampleProfile).results;
+  assert.ok(naturalMale.length>0 && naturalMale.every(r=>r.product.gender==='male'||r.product.gender==='unisex'));
+  const maleFormal=ranked({q:'đồ nam đi tiệc'},sampleProfile).results;
+  assert.ok(maleFormal.length>0 && maleFormal.every(r=>r.product.gender==='male'||r.product.gender==='unisex'));
+  const rememberMale=answer('gợi ý áo đi làm',sampleProfile,null,[{role:'user',text:'mình là nam cao 1m75'}]);
+  assert.ok(rememberMale.cards.length>0 && rememberMale.cards.every(r=>r.product.gender==='male'||r.product.gender==='unisex'));
+  assert.equal(answer('cảm ơn',sampleProfile,null).cards.length,0);
+  assert.equal(answer('shop giao hàng mất bao lâu?',sampleProfile,null).cards.length,0);
   assert.match(answer('nên mặc cổ gì cho khuôn mặt tròn',{...sampleProfile,faceShape:'round'},null).text,/cổ chữ V/);
   const measureReply=answer('quần áo này có phải xét thêm chiều cao lẫn cân nặng ko',sampleProfile,null);
   assert.equal(measureReply.cards.length,0);
@@ -131,4 +141,18 @@ test('Khách và tài khoản giữ tách biệt dữ liệu riêng, giỏ hàng
   const admin=await b('/auth/login','POST',{email:'studio@forme.demo',password:'FormeStudio2026!'});
   assert.equal(admin.user.role,'admin');
   assert.equal((await b('/admin/overview')).products,17);
+
+  const listing = {
+    name: 'Áo sơ mi Linen Test', price: 499000, category: 'tops', cut: 'shirt', gender: 'male',
+    color: 'Trắng', occasions: ['office','casual'], stock: { M: 7 }, image: 'data:image/png;base64,' + png.toString('base64'),
+  };
+  await a('/admin/products', 'POST', listing, 403);
+  const {product} = await b('/admin/products', 'POST', listing, 201);
+  assert.equal(product.image, '/api/products/' + product.id + '/image');
+  assert.equal(product.stock.M, 7);
+  assert.equal(product.stock.L, 0);
+  const fetched = await a('/products/' + product.id);
+  assert.equal(fetched.product.name, listing.name);
+  assert.equal(fetched.product.gender, listing.gender);
+  assert.equal(products.length, 17);
 });

@@ -5,6 +5,7 @@ export const normalize = s => String(s ?? '').toLowerCase().normalize('NFD').rep
 const find = (q, pattern) => pattern.test(q);
 
 export function parseIntent(text) {
+  const rawLower = String(text ?? '').toLowerCase();
   const q = normalize(text);
   
   // Phân loại danh mục chính xác theo ngữ cảnh tiếng Việt ("quần áo" là đồ nói chung, không ép thành bottoms)
@@ -18,8 +19,13 @@ export function parseIntent(text) {
   const category = hasDress ? 'dresses' : hasBottom ? 'bottoms' : hasTop ? 'tops' : '';
   const occasion = find(q,/\b(di lam|di hoc|cong so|van phong|hop|phong van|lich su)\b/) ? 'office' : find(q,/\b(du tiec|tiec|cuoi|da hoi|su kien|sang trong)\b/) && !q.includes('cuoi tuan') ? 'formal' : find(q,/\b(dao pho|di choi|cuoi tuan|du lich|cafe|ca phe|hen ho|hang ngay)\b/) ? 'casual' : '';
   const tone = find(q,/\bda (ngam|nau|toi)\b/) ? 'deep' : find(q,/\bda sang\b/) ? 'light' : find(q,/\bda trung tinh\b/) ? 'medium' : '';
-  const gender = find(q, /\b(?:(?:do|ao|quan|set|phoi|cho|ban|phai|thoi trang|kieu)\s*nam|em trai|anh trai|ban trai|nam tinh|bo|chong)\b/) && !find(q, /\b\d+\s*nam\b/) ? 'male'
-    : find(q, /\b(?:(?:do|ao|quan|dam|vay|set|phoi|cho|ban|phai|thoi trang|kieu)\s*nu|em gai|chi gai|ban gai|nu tinh|me|vo)\b/) ? 'female' : '';
+
+  // Nhận diện giới tính chính xác (tránh nhầm "bộ đồ"/"mê"/"vỡ" với "bố"/"mẹ"/"vợ")
+  const hasMaleRaw = /(?:^|[\s,.!?])(?:bố|ba ruột|chồng)(?=$|[\s,.!?])/u.test(rawLower);
+  const hasFemaleRaw = /(?:^|[\s,.!?])(?:mẹ|vợ)(?=$|[\s,.!?])/u.test(rawLower);
+  const hasMaleNorm = (find(q, /\b(?:(?:do|ao|quan|set|phoi|cho|ban|phai|thoi trang|kieu|la|gioi tinh|khach|nguoi)\s*nam|nam gioi|con trai|dan ong|em trai|anh trai|ban trai|nam tinh|cho bo|tang bo|chong)\b/) && !find(q, /\b\d+\s*nam\b/)) || hasMaleRaw;
+  const hasFemaleNorm = find(q, /\b(?:(?:do|ao|quan|dam|vay|set|phoi|cho|ban|phai|thoi trang|kieu|la|gioi tinh|khach|nguoi)\s*nu|nu gioi|con gai|phu nu|em gai|chi gai|ban gai|nu tinh|cho me|tang me)\b/) || hasFemaleRaw;
+  const gender = hasMaleNorm && !hasFemaleNorm ? 'male' : hasFemaleNorm && !hasMaleNorm ? 'female' : '';
   const raw = q.match(/\b(?:duoi|toi da|ngan sach|khong qua|tam|khoang)\s+(\d+(?:[.,]\d+)?)\s*(trieu|tr|nghin|ngan|k|dong|vnd)?\b/);
   const budget = raw ? Math.round((raw[2] ? Number(raw[1].replace(',','.')) : Number(raw[1].replace(/[.,]/g,''))) * (['trieu','tr'].includes(raw[2]) ? 1000000 : ['nghin','ngan','k'].includes(raw[2]) ? 1000 : 1)) : null;
   const requestedSize = q.match(/\bsize (xs|s|m|l|xl|2xl|3xl)\b/)?.[1]?.toUpperCase();
@@ -146,10 +152,24 @@ export function ranked(filters = {}, profile = null, chat = false, catalog = pro
 
 export function answer(message, profile, current, history = [], catalog = products) {
   const q = normalize(message);
-  const previous = history.filter(m => m.role === 'user').at(-1)?.text || '';
+  if (/^(chao|hello|hi|xin chao|alo|hey)[ .!]*$/.test(q)) {
+    return { text: 'Chào bạn! Hôm nay bạn muốn tìm đồ hay phối set đi đâu? Cho mình biết giới tính, dịp mặc hoặc ngân sách nhé.', cards: [] };
+  }
+  if (/^(cam on|thank|thanks|ok|oke|okay|tam biet|bye)[ .!]*$/.test(q)) {
+    return { text: 'Không có chi bạn nhé! Khi nào cần tư vấn phối đồ hoặc thử đồ ảo cứ nhắn lại cho mình.', cards: [] };
+  }
+  if (/\b(doi tra|bao hanh|giao hang|phi ship|van chuyen|thanh toan|dia chi shop|o dau)\b/.test(q) && !/\b(ao|quan|dam|vay|set|phoi)\b/.test(q)) {
+    return { text: 'FORME Studio hỗ trợ giao hàng dự kiến khoảng 3 ngày, thanh toán COD, chuyển khoản VietQR, MoMo hoặc thẻ, và bạn có thể hủy đơn chưa thanh toán ngay trong mục Tài khoản. Bạn cần mình gợi ý thêm mẫu đồ nào không?', cards: [] };
+  }
+
+  const userHistory = history.filter(m => m.role === 'user');
+  const previous = userHistory.at(-1)?.text || '';
+  const historyGender = [...userHistory].reverse().map(m => parseIntent(m.text).gender).find(Boolean) || '';
   const followup = /^((con|the|neu) |duoi |tam |khoang |size |thi sao)/.test(q);
   const search = (query, filters = {}) => ranked({ q: query, ...filters }, profile, true, catalog);
   const curIntent = parseIntent(message);
+  const effectiveGender = curIntent.gender || historyGender || profile?.gender || '';
+
   let rankedRes;
   if (followup && previous && (curIntent.category || curIntent.cut)) {
     const prevIntent = parseIntent(previous);
@@ -157,27 +177,26 @@ export function answer(message, profile, current, history = [], catalog = produc
       occasion: curIntent.occasion || prevIntent.occasion,
       tone: curIntent.tone || prevIntent.tone,
       maxPrice: curIntent.budget ?? prevIntent.budget ?? '',
-      gender: curIntent.gender || prevIntent.gender,
+      gender: effectiveGender,
     });
   } else {
     const question = followup && previous ? `${previous} ${message}` : message;
-    rankedRes = search(question);
+    rankedRes = search(question, { gender: effectiveGender });
   }
   const { results, intent } = rankedRes;
   const wantSize = /\b(size|kich co|vua khong)\b/.test(q);
   const cards = (wantSize && current && !intent.category && !intent.occasion && intent.budget === null ? search(current.name).results.filter(r => r.productId === current.id) : results).slice(0,3);
 
-  if (/^(chao|hello|hi|xin chao)[ .!]*$/.test(q)) return { text:'Chào bạn! Hôm nay bạn muốn phối đồ đi đâu? Cho mình biết dịp mặc hoặc ngân sách nhé.', cards:[] };
   const wantMeasureGuide = /\b(co phai|co can|xet|tinh|dua vao|bang size|so do)\b/.test(q) && /\b(chieu cao|can nang|so do|nguc|eo|hong|size)\b/.test(q) && !intent.occasion && intent.budget === null;
   if (wantMeasureGuide) {
     const currentCard = current ? search(current.name).results.filter(r => r.productId === current.id).slice(0, 1) : [];
     const currentSize = currentCard[0]?.recommendedSize ? ` Với ${current.name}, hồ sơ hiện tại đang gợi ý tham khảo size ${currentCard[0].recommendedSize}.` : '';
     return {
-      text: `Có bạn nhé: chiều cao và cân nặng dùng để tham khảo bảng size chuẩn (XS–3XL) và độ dài dáng đồ, còn để đề xuất size sát hơn cho từng món thì hệ thống đối chiếu thêm 3 vòng ngực (áo), eo và hông (quần/đầm) trong Hồ sơ vóc dáng.${currentSize} Gợi ý size chỉ mang tính tham khảo.`,
+      text: `Có bạn nhé: hệ thống dùng chiều cao và cân nặng trong Hồ sơ vóc dáng để đối chiếu bảng size chuẩn (XS–3XL) và gợi ý size phù hợp nhất.${currentSize} Gợi ý size chỉ mang tính tham khảo, nếu phân vân giữa 2 size bạn có thể ưu tiên size lớn hơn.`,
       cards: currentCard,
     };
   }
-  if (wantSize && !profile) return { text:'Bạn thêm số đo ngực, eo và hông trong Hồ sơ vóc dáng nhé. Mình sẽ đối chiếu bảng size của từng món. Bạn vẫn có thể tự chọn size khi thêm vào giỏ.', cards };
+  if (wantSize && !profile) return { text:'Bạn cập nhật số đo chiều cao và cân nặng trong Hồ sơ vóc dáng nhé. Mình sẽ đối chiếu bảng size của từng món, và bạn vẫn có thể tự chọn size khi thêm vào giỏ.', cards };
   if (!cards.length) return { text:'Mình chưa tìm được món đáp ứng các tiêu chí này. Bạn muốn đổi ngân sách, loại trang phục hay dịp mặc?', cards };
   if (wantSize) return { text:cards.map(r=>r.recommendedSize ? `${r.product.name}: tham khảo size ${r.recommendedSize} theo số đo đã lưu.` : `${r.product.name}: chưa có size phù hợp còn hàng theo bảng mẫu.`).join(' '), cards };
   const setPricing = intent.outfit && cards.length > 1 ? calculateComboPricing(cards.map(r => r.product)) : null;
