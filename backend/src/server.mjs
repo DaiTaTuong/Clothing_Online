@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
-import { byId, products } from '../../data/catalog.mjs';
+import { byId, products, registerProduct } from '../../data/catalog.mjs';
 import { createStore, hashPassword, day, digest, fail, now, uuid } from './platform/store.mjs';
 import { isCognitoEnabled } from './platform/cognito.mjs';
 import { createJobs } from './modules/tryon/jobs.mjs';
@@ -64,6 +64,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
   const store = await createStore(file);
   await store.seedInventory(products);
   await store.seedProducts(products);
+  for (const custom of await store.listCustomProducts()) registerProduct(custom);
   const jobs = await createJobs(store);
   const { get, run } = store;
 

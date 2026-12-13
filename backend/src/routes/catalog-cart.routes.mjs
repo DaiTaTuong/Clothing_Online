@@ -77,7 +77,7 @@ export async function handleCatalogCartRoutes(ctx) {
       store.getProductImagesMap(),
       store.getSoldMap(),
     ]);
-    const limit = Math.max(1, Math.min(24, Number(params.limit) || 24));
+    const limit = Math.max(1, Math.min(100, Number(params.limit) || 50));
     const page = Math.max(1, Math.floor(Number(params.page) || 1));
     const total = results.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
