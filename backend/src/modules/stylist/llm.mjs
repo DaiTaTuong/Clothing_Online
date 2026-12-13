@@ -51,36 +51,40 @@ export async function narrate({ message, reply, history, profile, page, current 
   // Ưu tiên 1: Google Gemini API (Phương pháp 2)
   const geminiKey = process.env.GEMINI_API_KEY?.trim().replace(/^["'<]+|["'>]+$/g, '');
   if (geminiKey) {
-    try {
-      const model = process.env.GEMINI_CHAT_MODEL?.trim() || 'gemini-flash-latest';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-      const generationConfig = {
-        maxOutputTokens: 600,
-        temperature: 0.4,
-        ...(model.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-      };
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-goog-api-key': geminiKey,
-        },
-        signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [{ role: 'user', parts: [{ text: payloadText }] }],
-          generationConfig,
-        }),
-      });
-      if (response.ok) {
-        const data = await response.json();
-        const candidate = data.candidates?.[0];
-        const rawText = candidate?.content?.parts?.map(p => p.text || '').join('');
-        const text = cleanPlainText(rawText);
-        if (text && candidate?.finishReason !== 'MAX_TOKENS' && text.length <= 1100) return text;
+    const preferred = process.env.GEMINI_CHAT_MODEL?.trim();
+    const models = [...new Set([preferred, 'gemini-3.5-flash-lite', 'gemini-flash-latest'].filter(Boolean))];
+    for (const model of models) {
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const generationConfig = {
+          maxOutputTokens: 600,
+          temperature: 0.4,
+          ...(model.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        };
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-goog-api-key': geminiKey,
+          },
+          signal: AbortSignal.timeout(8000),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ role: 'user', parts: [{ text: payloadText }] }],
+            generationConfig,
+          }),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const candidate = data.candidates?.[0];
+          const rawText = candidate?.content?.parts?.map(p => p.text || '').join('');
+          const text = cleanPlainText(rawText);
+          if (text && candidate?.finishReason !== 'MAX_TOKENS' && text.length <= 1100) return text;
+        }
+        if (response.status !== 404) break;
+      } catch {
+        break;
       }
-    } catch {
-      // Fallback sang OpenAI hoặc Rules nếu Gemini lỗi
     }
   }
 

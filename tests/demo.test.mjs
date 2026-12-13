@@ -61,6 +61,9 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
   assert.ok(switchFollowup.cards.every(r=>r.product.category==='bottoms'));
   const maleOverride=ranked({q:'tìm áo nam đi chơi'},{...sampleProfile,gender:'female'}).results;
   assert.ok(maleOverride.length>0 && maleOverride.every(r=>r.product.gender==='male'||r.product.gender==='unisex'));
+  const sisterOutfit=ranked({q:'phối đồ cho em gái'},sampleProfile).results;
+  assert.equal(sisterOutfit.length,2);
+  assert.ok(sisterOutfit.every(r=>r.product.gender==='female'||r.product.gender==='unisex'));
   assert.match(answer('nên mặc cổ gì cho khuôn mặt tròn',{...sampleProfile,faceShape:'round'},null).text,/cổ chữ V/);
   const measureReply=answer('quần áo này có phải xét thêm chiều cao lẫn cân nặng ko',sampleProfile,null);
   assert.equal(measureReply.cards.length,0);

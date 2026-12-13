@@ -18,7 +18,8 @@ export function parseIntent(text) {
   const category = hasDress ? 'dresses' : hasBottom ? 'bottoms' : hasTop ? 'tops' : '';
   const occasion = find(q,/\b(di lam|di hoc|cong so|van phong|hop|phong van|lich su)\b/) ? 'office' : find(q,/\b(du tiec|tiec|cuoi|da hoi|su kien|sang trong)\b/) && !q.includes('cuoi tuan') ? 'formal' : find(q,/\b(dao pho|di choi|cuoi tuan|du lich|cafe|ca phe|hen ho|hang ngay)\b/) ? 'casual' : '';
   const tone = find(q,/\bda (ngam|nau|toi)\b/) ? 'deep' : find(q,/\bda sang\b/) ? 'light' : find(q,/\bda trung tinh\b/) ? 'medium' : '';
-  const gender = find(q, /\b(?:do|ao|quan|set|phoi|cho|ban|phai|thoi trang|kieu)?\s*nam\b/) && !find(q, /\b\d+\s*nam\b/) ? 'male' : find(q, /\b(?:do|ao|quan|dam|vay|set|phoi|cho|ban|phai|thoi trang|kieu)?\s*nu\b/) ? 'female' : '';
+  const gender = find(q, /\b(?:(?:do|ao|quan|set|phoi|cho|ban|phai|thoi trang|kieu)\s*nam|em trai|anh trai|ban trai|nam tinh|bo|chong)\b/) && !find(q, /\b\d+\s*nam\b/) ? 'male'
+    : find(q, /\b(?:(?:do|ao|quan|dam|vay|set|phoi|cho|ban|phai|thoi trang|kieu)\s*nu|em gai|chi gai|ban gai|nu tinh|me|vo)\b/) ? 'female' : '';
   const raw = q.match(/\b(?:duoi|toi da|ngan sach|khong qua|tam|khoang)\s+(\d+(?:[.,]\d+)?)\s*(trieu|tr|nghin|ngan|k|dong|vnd)?\b/);
   const budget = raw ? Math.round((raw[2] ? Number(raw[1].replace(',','.')) : Number(raw[1].replace(/[.,]/g,''))) * (['trieu','tr'].includes(raw[2]) ? 1000000 : ['nghin','ngan','k'].includes(raw[2]) ? 1000 : 1)) : null;
   const requestedSize = q.match(/\bsize (xs|s|m|l|xl|2xl|3xl)\b/)?.[1]?.toUpperCase();
@@ -43,7 +44,7 @@ export function parseIntent(text) {
   return { q, category, occasion, tone, gender, budget, cut, requestedSize, outfit, tall: /\b(hack chieu cao|chan dai|thap|nho nguoi)\b/.test(q) };
 }
 
-const stop = new Set('tim toi minh cho ban mot chiec cai dep nao can muon cac nhung loai the nao hay voi hop theo do gia mau ton kien tu van nam nu xin chao giup ho xem thu goi mac di khong ko dc duoc co phai them lay bo em anh chi shop oi ad stylist'.split(' '));
+const stop = new Set('tim toi minh cho ban mot chiec cai dep nao can muon cac nhung loai the nao hay voi hop theo do gia mau ton kien tu van nam nu gai trai me bo vo chong xin chao giup ho xem thu goi mac di khong ko dc duoc co phai them lay em anh chi shop oi ad stylist'.split(' '));
 
 export function ranked(filters = {}, profile = null, chat = false) {
   const intent = parseIntent(filters.q);
