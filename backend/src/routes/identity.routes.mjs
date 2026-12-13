@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { loadCatalog } from '../modules/catalog.mjs';
 import { measurements, styles, faceShapes, genders } from '../../../shared/contracts/index.mjs';
-import { hashPassword, checkPassword, digest, fail, now, uuid } from '../platform/store.mjs';
+import { hashPassword, checkPassword, cleanState, digest, fail, now, uuid } from '../platform/store.mjs';
 import {
   isCognitoEnabled,
   cognitoSignUp,
@@ -225,6 +225,7 @@ export async function handleIdentityRoutes(ctx) {
     }
 
     let user = await get('SELECT * FROM accounts WHERE email=?', email);
+    const isNewAccount = !user;
     let cognitoAccessToken = null;
 
     if (p.endsWith('/register')) {
@@ -273,6 +274,7 @@ export async function handleIdentityRoutes(ctx) {
     }
 
     const next = await startSession(res, user, cognitoAccessToken);
+    if (isNewAccount) await store.put(next.owner, { ...cleanState(), profileSetupPending: true });
     await mergeSession(s, next);
     const oldHash = digest(s.token);
     await run('DELETE FROM cognito_sessions WHERE token=?', oldHash);
@@ -305,7 +307,15 @@ export async function handleIdentityRoutes(ctx) {
       faceShape: Object.hasOwn(faceShapes, d.faceShape) ? d.faceShape : '',
     });
     const changed = [...Object.keys(measurements), 'tone', 'gender', 'style', 'faceShape'].some(k => profile[k] !== old.profile?.[k]);
-    await store.put(s.owner, { ...old, profile, profileVersion: old.profileVersion + Number(changed) });
+    await store.put(s.owner, { ...old, profile, profileSetupPending: false, profileVersion: old.profileVersion + Number(changed) });
+    json(res, await payload(s));
+    return true;
+  }
+
+  if (p === '/api/profile/skip' && m === 'POST') {
+    if (!s.user) throw fail(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục.');
+    const current = await state();
+    if (current.profileSetupPending) await store.put(s.owner, { ...current, profileSetupPending: false });
     json(res, await payload(s));
     return true;
   }

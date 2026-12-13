@@ -3,12 +3,13 @@ import {ArrowUpRight, ChevronRight, CircleAlert, CreditCard, Heart, Menu, Pencil
 import {genders,tones} from '../../../shared/contracts/index.mjs';
 import {api,tryUrl} from './api.js';
 import {FavoritesDrawer,IconButton,Link} from '../components/ui/index.jsx';
-import {Account,Cart,ProfileDialog,SizeDialog} from '../features/shop/Account.jsx';
+import {Account,Cart,ProfileDialog,ProfileSetup,SizeDialog} from '../features/shop/Account.jsx';
 import {Shop} from '../features/shop/Shop.jsx';
 import {Fitting} from '../features/fitting-room/Fitting.jsx';
 import {Checkout} from '../features/shop/Checkout.jsx';
 import {Chat} from '../features/chat/Chat.jsx';
 const emptyCart={items:[],count:0,total:0};
+const profileSetupPath='/onboarding/profile';
 const location=()=>window.location.pathname+window.location.search;
 export function App(){
   const [route,setRoute]=useState(location),[session,setSession]=useState(null),[products,setProducts]=useState({});
@@ -53,31 +54,36 @@ export function App(){
     return()=>{active=false;};
   },[redo]);
   useEffect(()=>{
-    if(!session)return;
+    if(!session||session.profileSetupPending)return;
     const abort=new AbortController();
     const inventory=session.user?.role==='admin'&&session.settings?.demoAdmin;
     api(inventory?'/recommendations?gender=all':'/recommendations','GET',undefined,abort.signal)
       .then(result=>setProducts(Object.fromEntries(result.results.map(({product})=>[product.id,product]))))
       .catch(error=>{if(error.name!=='AbortError')setInitError(error.message);});
     return()=>abort.abort();
-  },[catalogVersion,session?.user?.id,session?.profileVersion,redo]);
+  },[catalogVersion,session?.user?.id,session?.profileVersion,session?.profileSetupPending,redo]);
   const [path,raw]=route.split('?'), params=new URLSearchParams(raw), query=params.get('q')||'';
   const fitting=path==='/fitting-room', account=path==='/account'||path==='/login', checkout=path==='/checkout', shop=!fitting&&!account&&!checkout;
-  const standaloneAuth=account&&Boolean(session)&&!session.user;
+  const standaloneAuth=account&&session&&!session.user;
+  const setupPending=session?.user&&session.profileSetupPending;
   useEffect(()=>{
-    if(!session||session.user||guestMode)return;
-    if(path==='/'&&!query){
-      window.history.replaceState({},'','/account');
-      setRoute('/account');
-    }
-  },[session,guestMode,path,query]);
+    if(!session)return;
+    let target;
+    if(setupPending)target=profileSetupPath;
+    else if(path===profileSetupPath)target=session.user||guestMode?'/':'/account';
+    else if(!session.user&&!guestMode&&path==='/'&&!query)target='/account';
+    if(!target||path===target)return;
+    window.history.replaceState({},'',target);
+    setRoute(target);
+    window.scrollTo(0,0);
+  },[session,setupPending,guestMode,path,query]);
   const handleSession=useCallback(next=>{
     const wasAccount=window.location.pathname==='/account'||window.location.pathname==='/login';
     setSession(next);
     if(next?.user){
       sessionStorage.removeItem('forme.guest');
       setGuestMode(false);
-      if(wasAccount)navigate('/');
+      if(wasAccount&&!next.profileSetupPending)navigate('/');
     }else{
       sessionStorage.removeItem('forme.guest');
       setGuestMode(false);
@@ -91,6 +97,7 @@ export function App(){
   useEffect(()=>setSearch(query),[query]);
   const profile=session?.profile, cart=session?.cart||emptyCart;
   async function saveProfile(p,say=true){const value=await api('/profile','PUT',p);setSession(value);if(say)notify('Đã lưu hồ sơ vóc dáng.');return value;}
+  async function skipProfile(){setSession(await api('/profile/skip','POST'));}
   async function saveAddresses(addresses,say=true){const value=await api('/addresses','PUT',{addresses});setSession(value);if(say)notify('Đã cập nhật sổ địa chỉ nhận hàng.');return value;}
   async function add(p,size){const next=await api('/cart/items','POST',{productId:p.id,size});setSession(s=>({...s,cart:next}));notify(`Đã thêm ${p.name} · size ${size}`);}
   async function addOutfit(items){const next=await api('/cart/items','POST',{items});setSession(s=>({...s,cart:next}));}
@@ -105,10 +112,12 @@ export function App(){
     if(window.innerWidth<=640) setMenu(v=>!v);
     else setCollapsed(v=>!v);
   };
-  if(standaloneAuth){
+  if(setupPending)return <ProfileSetup session={session} save={saveProfile} skip={skipProfile}/>;
+  if(!session||standaloneAuth||path===profileSetupPath){
     return <>
       {initError&&<div className="boot-error auth-boot-error" role="alert"><CircleAlert size={16}/> {initError} <button className="text-button" onClick={()=>setRedo(n=>n+1)}>Tải lại</button></div>}
-      <Account session={session} onSession={handleSession} onContinueGuest={continueAsGuest} {...{products,navigate,editProfile,notify}}/>
+      {standaloneAuth?<Account session={session} onSession={handleSession} onContinueGuest={continueAsGuest} {...{products,navigate,editProfile,notify}}/>:
+        !initError&&<main className="shell page-loading" aria-busy="true">Đang tải…</main>}
       {toast&&<div className="toast" role="status">{toast}<IconButton label="Đóng thông báo" onClick={()=>setToast('')}><X size={15}/></IconButton></div>}
     </>;
   }
@@ -200,8 +209,7 @@ export function App(){
 
     <div className="app-main">
       {initError&&<div className="shell boot-error" role="alert"><CircleAlert size={16}/> {initError} <button className="text-button" onClick={()=>setRedo(n=>n+1)}>Tải lại</button></div>}
-      {!session&&path==='/'&&!query&&!guestMode?<main className="shell page-loading" aria-busy="true">Đang tải…</main>:
-        fitting?<Fitting session={session} products={products} itemId={params.get('item_id')||''} itemsParam={params.get('items')||''} look={params.get('look')} navigate={navigate} onSession={setSession} {...{saveProfile,onCart,notify}} addToCart={add} addOutfitToCart={addOutfit} onItem={setItem} onTryOnLinked={setTryOnJobId}/>:
+      {fitting?<Fitting session={session} products={products} itemId={params.get('item_id')||''} itemsParam={params.get('items')||''} look={params.get('look')} navigate={navigate} onSession={setSession} {...{saveProfile,onCart,notify}} addToCart={add} addOutfitToCart={addOutfit} onItem={setItem} onTryOnLinked={setTryOnJobId}/>:
         checkout?<Checkout session={session} onSession={setSession} onSaveAddresses={saveAddresses} navigate={navigate} tryOnJobId={params.get('tryOnJobId')||tryOnJobId} onCatalogChange={refreshCatalog} onOrderCreated={()=>{setTryOnJobId(null);refreshCatalog();}}/>:
         account?<Account session={session} onSession={handleSession} onContinueGuest={continueAsGuest} onCatalogChange={refreshCatalog} onSaveAddresses={saveAddresses} {...{products,navigate,editProfile,notify}}/>:
         <Shop {...{session,navigate,query,onCart,onDetail,products,favoriteIds,catalogVersion}} onToggleFavorite={toggleFavorite} openFavorites={()=>setDialog({type:'favorites'})} openChat={()=>setChat(true)} />}

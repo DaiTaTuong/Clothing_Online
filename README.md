@@ -97,6 +97,7 @@ npm.cmd run test:checkout
 Kịch bản đã diễn tập, lỗi đã sửa và giới hạn AI trên máy hiện tại: [Kịch bản demo E2E đã kiểm tra (08/12/2026)](docs/tuan-14/Kich_ban_demo_E2E_da_kiem_tra.md). Chạy `npm.cmd run test:e2e` để kiểm tra toàn luồng bằng Chrome với AI giả lập; AI thật cần diễn tập riêng theo tài liệu này.
 
 - **Admin demo:** `studio@forme.demo` / `FormeStudio2026!` (vào được `/api/admin/overview`).
+- **Hồ sơ vóc dáng** — Sau khi đăng ký, hoặc đăng nhập lần đầu sau khi xác thực email, người dùng mới đến `/onboarding/profile`. Chọn **Lưu và vào cửa hàng** hoặc **Để sau** để hoàn tất. Có thể chỉnh sửa sau trong **Tài khoản → Hồ sơ vóc dáng**.
 - **Đăng bán sản phẩm** — Khi bật `DEMO_ADMIN=1`, đăng nhập bằng tài khoản admin và chọn **Tài khoản → Thêm sản phẩm mới**. Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB, nhập thông tin và số lượng cho ít nhất một size rồi bấm **Đăng bán**. Ảnh này dùng cho cả cửa hàng và phòng thử đồ. Có thể chỉnh số lượng sau khi đăng ở mục **Sản phẩm và tồn kho**.
 - Kiểm tra luồng đăng bán và thêm vào giỏ trên Chrome bằng `npm.cmd run build` rồi `node scripts/seller-product-smoke.mjs`. Kịch bản dùng SQLite tạm trong bộ nhớ.
 - **Luồng End-to-End (MVP):**

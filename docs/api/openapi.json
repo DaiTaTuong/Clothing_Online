@@ -669,6 +669,41 @@
         }
       }
     },
+    "/api/profile/skip": {
+      "post": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Bỏ qua bước thiết lập hồ sơ sau khi đăng ký, giữ nguyên số đo hiện có",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Không yêu cầu thiết lập lại khi đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/overview": {
       "get": {
         "tags": [
@@ -3546,6 +3581,10 @@
           },
           "profile": {
             "$ref": "#/components/schemas/BodyProfile"
+          },
+          "profileSetupPending": {
+            "type": "boolean",
+            "description": "Tài khoản mới chưa lưu hoặc bỏ qua bước thiết lập hồ sơ vóc dáng."
           },
           "profileVersion": {
             "type": "integer",

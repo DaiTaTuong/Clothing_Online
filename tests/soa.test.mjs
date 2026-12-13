@@ -112,6 +112,12 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     assert.equal(reg.status, 201);
     assert.equal(reg.data.cart.count, 2);
     assert.equal(reg.data.profile.height, 165);
+    assert.equal(reg.data.profileSetupPending, true);
+    const skipped = await client('/api/profile/skip', 'POST');
+    assert.equal(skipped.status, 200);
+    assert.equal(skipped.data.profileSetupPending, false);
+    assert.deepEqual(skipped.data.profile, reg.data.profile);
+    assert.equal(skipped.data.profileVersion, reg.data.profileVersion);
 
     const logout = await client('/api/auth/logout', 'POST');
     assert.equal(logout.status, 200);
@@ -123,6 +129,7 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     });
     assert.equal(login.status, 200);
     assert.equal(login.data.cart.count, 2);
+    assert.equal(login.data.profileSetupPending, false);
 
     const memberAdmin = await client('/api/admin/overview');
     assert.equal(memberAdmin.status, 403);
@@ -135,6 +142,7 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
       password: 'FormeStudio2026!',
     });
     assert.equal(adminLogin.status, 200);
+    assert.equal(adminLogin.data.profileSetupPending, false);
     const overview = await adminClient('/api/admin/overview');
     assert.equal(overview.status, 200);
     assert.equal(overview.data.products, 17);
@@ -182,6 +190,28 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     await store.sweep();
     assert.equal(await store.get('SELECT * FROM sessions WHERE token=?', 'expired-tok'), undefined);
     assert.equal(await store.get('SELECT * FROM states WHERE owner=?', 'g:expired-guest'), undefined);
+  });
+
+  await t.test('Hồ sơ vóc dáng chỉ được đề nghị cho tài khoản mới đến khi lưu hoặc chọn để sau', async () => {
+    const client = createClient();
+    const credentials = { email: 'profile@forme.test', password: 'ProfileTest2026!' };
+    assert.equal((await client('/api/session')).data.profileSetupPending, false);
+    assert.equal((await client('/api/profile/skip', 'POST')).status, 401);
+    const created = await client('/api/auth/register', 'POST', { name: 'Minh Anh', ...credentials });
+    assert.equal(created.data.profileSetupPending, true);
+    assert.equal(created.data.profile, null);
+    assert.equal((await client('/api/profile', 'PUT', { ...sampleProfile, height: 0 })).status, 422);
+    assert.equal((await client('/api/session')).data.profileSetupPending, true);
+    await client('/api/auth/logout', 'POST');
+    assert.equal((await client('/api/auth/login', 'POST', credentials)).data.profileSetupPending, true);
+
+    const profile = { ...sampleProfile, height: 168, weight: 55, style: 'classic' };
+    const saved = await client('/api/profile', 'PUT', profile);
+    assert.equal(saved.data.profileSetupPending, false);
+    await client('/api/auth/logout', 'POST');
+    const returning = await client('/api/auth/login', 'POST', credentials);
+    assert.equal(returning.data.profileSetupPending, false);
+    assert.deepEqual(returning.data.profile, profile);
   });
 
   await t.test('Dịch vụ 02 (Tường): Phân trang danh mục, Tìm kiếm, Tồn kho giỏ hàng & Đơn thanh toán', async () => {

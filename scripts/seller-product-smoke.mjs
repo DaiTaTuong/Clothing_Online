@@ -85,6 +85,9 @@ try {
   });
   assert.equal(registered.status(), 201);
   await buyer.goto(base + '/account');
+  await buyer.getByRole('button', {name: 'Để sau'}).click();
+  await buyer.waitForURL(base + '/');
+  await buyer.goto(base + '/account');
   await buyer.getByRole('button', {name: 'Đăng xuất'}).waitFor();
   assert.equal(await buyer.getByRole('button', {name: 'Thêm sản phẩm mới'}).count(), 0);
   assert.deepEqual(errors, []);
