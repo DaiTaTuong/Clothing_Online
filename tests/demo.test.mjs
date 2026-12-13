@@ -30,6 +30,12 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
     ['Tìm quần hack chiều cao',p=>p.category==='bottoms'],
     ['Tư vấn đồ đi làm',p=>p.occasions.includes('office')],
     ['áo cổ bẻ',p=>p.category==='tops'],
+    ['áo polo đi chơi',p=>p.cut==='tee'&&p.occasions.includes('casual')],
+    ['tìm áo nam đi chơi',p=>p.category==='tops'&&(p.gender==='male'||p.gender==='unisex')],
+    ['quần ống loe đi làm',p=>p.cut==='pants'&&p.occasions.includes('office')],
+    ['áo hai dây đi chơi',p=>p.cut==='tank'&&p.occasions.includes('casual')],
+    ['quần ống đứng',p=>p.cut==='pants'],
+    ['đầm ôm công sở',p=>p.cut==='dress'&&p.occasions.includes('office')],
   ];
   for (const [q,accept] of cases) {
     const { results } = ranked({q},sampleProfile);
@@ -50,6 +56,11 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
   assert.match(answer('Tôi mặc size gì?',{...sampleProfile,bust:89},sampleBottom).text,/size S/);
   const followup=answer('còn dưới 500k',sampleProfile,null,[{role:'user',text:'quần đi làm'}]);
   assert.deepEqual(followup.cards.map(r=>r.productId),['cream-skirt']);
+  const switchFollowup=answer('còn quần đi làm thì sao',sampleProfile,null,[{role:'user',text:'áo sơ mi trắng ngà'}]);
+  assert.ok(switchFollowup.cards.length>0);
+  assert.ok(switchFollowup.cards.every(r=>r.product.category==='bottoms'));
+  const maleOverride=ranked({q:'tìm áo nam đi chơi'},{...sampleProfile,gender:'female'}).results;
+  assert.ok(maleOverride.length>0 && maleOverride.every(r=>r.product.gender==='male'||r.product.gender==='unisex'));
   assert.match(answer('nên mặc cổ gì cho khuôn mặt tròn',{...sampleProfile,faceShape:'round'},null).text,/cổ chữ V/);
   const measureReply=answer('quần áo này có phải xét thêm chiều cao lẫn cân nặng ko',sampleProfile,null);
   assert.equal(measureReply.cards.length,0);
