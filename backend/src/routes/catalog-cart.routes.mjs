@@ -71,12 +71,13 @@ export async function handleCatalogCartRoutes(ctx) {
   const { req, res, m, p, params, s, store, state, body, json, cartInfo } = ctx;
 
   if (p === '/api/products' && m === 'GET') {
-    const [{ results }, stockMap, imagesMap, soldMap] = await Promise.all([
-      Promise.resolve(ranked(params, (await state()).profile)),
+    const [current, stockMap, imagesMap, soldMap] = await Promise.all([
+      state(),
       store.getStockMap(),
       store.getProductImagesMap(),
       store.getSoldMap(),
     ]);
+    const { results } = ranked(params, current.profile, false, stockMap);
     const limit = Math.max(1, Math.min(100, Number(params.limit) || 50));
     const page = Math.max(1, Math.floor(Number(params.page) || 1));
     const total = results.length;
@@ -113,12 +114,13 @@ export async function handleCatalogCartRoutes(ctx) {
 
   if ((p === '/api/recommendations' && m === 'GET') || (p === '/api/search' && m === 'POST')) {
     const filters = m === 'POST' ? await body(req) : params;
-    const [out, stockMap, imagesMap, soldMap] = await Promise.all([
-      Promise.resolve(ranked(filters, (await state()).profile)),
+    const [current, stockMap, imagesMap, soldMap] = await Promise.all([
+      state(),
       store.getStockMap(),
       store.getProductImagesMap(),
       store.getSoldMap(),
     ]);
+    const out = ranked(filters, current.profile, false, stockMap);
     json(res, {
       ...out,
       results: out.results.map(r => ({ ...r, product: withLiveProduct(r.product, stockMap, imagesMap, soldMap) })),

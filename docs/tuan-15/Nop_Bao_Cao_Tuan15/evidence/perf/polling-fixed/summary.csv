@@ -1,0 +1,2 @@
+scenario,vus,requests,p50Ms,p95Ms,p99Ms,maxMs,throughputRps,errorRatePct,system5xx,rateLimited429,unexpectedErrorRatePct
+media,10,992,2.452,91.227,150.124,176.567,33.067,0,0,0,0

@@ -4,7 +4,7 @@
 **Tên dự án:** **FORME° Studio** — Hệ thống Thương mại Điện tử Thời trang tích hợp AI Stylist & Virtual Try-On  
 **Giai đoạn:** Tuần 15 — Final Defense (Giai đoạn 2)  
 **Người tổng hợp:** Nguyễn Xuân Tường *(Nhóm trưởng)*  
-**Phiên bản phát hành:** `v1.0.0`
+**Phiên bản phát hành:** `v1.0.0` · **Repository:** `https://github.com/DaiTaTuong/Clothing_Online`
 
 ---
 
@@ -13,66 +13,72 @@
 | Hạng mục / Yêu cầu ban đầu (Tuần 12) | Phạm vi MVP cam kết | Kết quả cuối cùng (Tuần 15 — `v1.0.0`) | Đánh giá |
 | :--- | :--- | :--- | :--- |
 | **Kiến trúc SOA tách biệt dịch vụ** | 5 phân hệ độc lập giao tiếp qua hợp đồng OpenAPI | 5 router độc lập (`identity`, `catalog-cart`, `stylist`, `media-jobs`, `ai-vision`) + AI Vision FastAPI microservice riêng biệt | **Đạt 100%** |
-| **Quản lý phiên, xác thực & phân quyền** | Cookie session Guest/Member/Admin, lưu số đo, TTL 24h | Hoàn thiện `HttpOnly`/`SameSite` cookie, RBAC admin, CSRF `Origin`, gộp phiên `mergeSession`, tự động dọn TTL 24h (`sweep()`) | **Đạt 100%** |
-| **Danh mục, giỏ hàng & thanh toán** | 24 sản phẩm, lọc/phân trang, giỏ hàng & checkout | Hoàn thiện 24 sản phẩm, tồn kho động trên **PostgreSQL/Supabase** (bảng `inventory`), trừ tồn kho & xóa giỏ nguyên tử khi `POST /api/orders`, `GET /api/orders/:id`, `PATCH /api/admin/inventory` | **Vượt MVP** *(đã có tồn kho động DB & API v2)* |
+| **Quản lý phiên, xác thực & phân quyền** | Cookie session Guest/Member/Admin, lưu số đo, TTL 24h | Hoàn thiện **Amazon Cognito OTP/JWT** (`aws-jwt-verify`) + fallback `scrypt`/`HttpOnly`/`SameSite`, RBAC admin, CSRF `Origin`, `mergeSession`, dọn TTL 24h (`sweep()`) | **Vượt MVP** *(tích hợp Cloud IdP Cognito)* |
+| **Danh mục, giỏ hàng & thanh toán** | 24 bộ ảnh ban đầu, lọc/phân trang, giỏ hàng & checkout | Chuẩn hóa 17 sản phẩm mẫu (từ 24 bộ ảnh gốc) + Admin CRUD (`products.meta` + Supabase Storage), tồn kho động trên **PostgreSQL/Supabase** (`inventory`), trừ/hoàn kho nguyên tử khi `POST /api/orders` & `PATCH /api/orders/:id/cancel`, API `v1 → v2` | **Vượt MVP** *(tồn kho động DB, Admin CRUD & Orders v2)* |
 | **AI Stylist & Thuật toán Layering** | Chat tiếng Việt, kiểm tra xung đột slot, thứ tự lớp | Hoàn thiện `validateAndOrderOutfit` (`bottom → top → dress → outer`), fallback `llm.mjs ↔ rules.mjs`, chống hallucination, tính ưu đãi combo 5%, concurrency `409` & rate-limit `429` | **Đạt 100%** |
-| **Media & Virtual Try-On bất đồng bộ** | Upload/Camera, `202 Accepted` + polling, 2 bước AI | Hoàn thiện Fitting Room 3 cột, Before/After `clip-path`, hỗ trợ **VITON-HD / HR-VITON** và **CatVTON** trên GPU 6GB, cache **SHA-256**, gắn `tryOnJobId` vào đơn hàng | **Đạt 100%** |
-| **Chuẩn hóa tài liệu & chất lượng API** | OpenAPI 3.0, automated test, security, performance, lifecycle | OpenAPI 3.0.3 (**32 paths**), Swagger UI (`/api/docs`), Postman Collection, `Lifecycle_Plan.md` (có demo live `v1 → v2`), `API_Quickstart_DX.md`, `Test_Report.md`, `Performance_Evidence.md`, `Security_Review.md` | **Đạt 100%** *(sau khi ghép bằng chứng của 4 thành viên)* |
+| **Media & Virtual Try-On bất đồng bộ** | Upload/Camera, `202 Accepted` + polling, 2 bước AI | Hoàn thiện Fitting Room 3 cột, Before/After `clip-path`, 3 thế hệ model (`VITON-HD → HR-VITON → CatVTON`, HR-VITON đạt SSIM `0.8629`), cache **SHA-256**, gắn `tryOnJobId` vào đơn hàng | **Đạt 100%** |
+| **Chuẩn hóa tài liệu & chất lượng API** | OpenAPI 3.0, automated test, security, performance, lifecycle | OpenAPI 3.0.3, Swagger UI (`/api/docs`), Postman Collection, `Lifecycle_Plan.md` (demo live `v1 → v2`), `API_Quickstart_DX.md`, `Test_Report.md`, `Performance_Evidence.md`, `Security_Review.md`, `Bao_cao_tien_do_Tuan15.md` & Slide 12 trang | **Đạt 95%** *(còn chờ ghép log GPU RTX 3050)* |
 
 ---
 
 ## 2. TỔNG HỢP CHẤT LƯỢNG API (BẰNG CHỨNG TUẦN 15)
 
-> *Ghi chú: Phần số liệu dưới đây được cập nhật từ kết quả chạy thực tế; các mục đánh dấu `[Chờ ghép]` sẽ được bổ sung sau khi các Lead hoàn thành phần bằng chứng chi tiết.*
-
 1. **Automated Testing & Coverage** *(Lead: Hoàng Lâm Tùng — chi tiết tại `docs/tuan-15/Test_Report.md`)*
-   - Node.js Automated Test Suite (`node --test --experimental-test-coverage tests/*.test.mjs`): **21/21 PASS (0 fail)**, line coverage đạt **>92%**.
-   - Python AI Microservice Tests (`ai-service/test_app.py`): `[Chờ Trí cập nhật kết quả + coverage]`.
-   - Phần chưa được kiểm thử & hướng khắc phục: `[Chờ Tùng tổng hợp]`.
+   - **Node.js Automated Test Suite (`tests/*.test.mjs`):** **53/53 PASS (0 fail)** trong `3,83s` (gồm cả Security 9/9, Media 8/8, Resilience 7/7, Engines 4/4, AI Vision 12/12, SOA 7/7, Checkout 4/4, Demo 2/2); độ phủ toàn bộ **83,16% line / 81,37% branch / 81,67% function** (`evidence/tests/node-tests-coverage.txt`; trước khi thêm `cognito.mjs` & Supabase upload đạt 92,85% trên bộ core 29 tests).
+   - **Security Test Suite (`tests/security.test.mjs`):** **9/9 PASS (0 fail)** trong `~2,15s` (`evidence/tests/security-test-log.txt`).
+   - **AI Python Microservice (`ai-service/test_*.py`):** **42/42 PASS (0 fail)** trong `3,7s`, branch coverage toàn service **65%** (`app.py` **79%**, `viton/images.py` **97%**) + **7/7 PASS** cho `tests/ai-gateway-resilience.test.mjs` (`evidence/tests/AI_Python_Tests_Tri.md`).
+   - **Phân tích phần chưa kiểm thử:** Nhánh `cognito.mjs` (20,38%) & Supabase Storage trong `identity.routes.mjs` (76,57%), nhánh `OPENAI_API_KEY` trong `llm.mjs`, adapter PostgreSQL thật (unit test dùng SQLite `:memory:`), và `catvton/pipeline.py` (15% do cần GPU/weights thật).
 2. **Performance & Load Testing** *(Lead: Nguyễn Phúc Thành & An Đức Minh Trí — chi tiết tại `docs/tuan-15/Performance_Evidence.md`)*
-   - Backend Load Test (Thành): **183.402 requests**, 9 lượt 30s ở 10/25/50 VUs, SQLite local; không có lỗi mạng/5xx/429. Ở 50 VUs: read p95 **40,229ms**, stateful p95 **30,795ms**, riêng upload p95 **756,907ms**. So sánh backoff giảm **82,19%** polling so với fixed 25ms; xem điều kiện, raw logs và giới hạn trong [Performance_Evidence.md](Performance_Evidence.md).
-   - AI Vision Benchmark (RTX 3050 6GB — Cache Miss vs Cache Hit SHA-256): `[Chờ Trí điền số liệu thực nghiệm]`.
+   - **Backend Load Test (Thành):** **183.402 requests**, 9 lượt × 30s ở 10/25/50 VUs, SQLite `:memory:` local; **0% lỗi** (network/5xx/429). Ở 50 VUs: Read p95 **40,229 ms** (1.780,5 req/s), Stateful p95 **30,795 ms**, Upload ảnh p95 **756,907 ms** (bottleneck base64 + Sharp). So sánh chính sách polling ở 10 VUs cho thấy backoff (100–1600ms) giảm **82,19%** lượt GET (`842 → 150`), đổi lại tăng 183,9 ms thời gian nhận biết hoàn tất.
+   - **AI Vision Benchmark (Trí):** Đã kiểm định chất lượng mô hình HR-VITON trên 2.032 cặp test VITON-HD (**SSIM 0.8629**, FID **13.75/16.18**, CLIP **26.18/27.79**) và đo tham khảo CatVTON trên RX 9060 XT (~43s/1 món, ~88s/2 món, VRAM 3,7 GB trong `README.md`). *Giới hạn minh bạch:* chưa có thư mục raw log benchmark riêng trên RTX 3050 6GB trong `evidence/ai-benchmark/` tại thời điểm tổng hợp báo cáo.
 3. **Security Review** *(Lead: Doãn Duy Lợi — chi tiết tại `docs/tuan-15/Security_Review.md`)*
-   - Đánh giá 4 trụ cột bảo mật: Authentication (**Amazon Cognito** xác thực email OTP + verify JWT bằng `aws-jwt-verify` + fallback `scrypt`/`HttpOnly`/`SHA-256` session), Authorization (RBAC & Owner Isolation), Input Validation / Parameterized SQL / Privacy TTL 24h (`store.sweep()`), Rate Limiting (`429`), CSRF `Origin` (`403`) & Logging (`requestId`).
-   - Bằng chứng kiểm thử bảo mật tự động (`tests/security.test.mjs`): **9/9 PASS (0 fail)** — đã chứng minh chặn truy cập trái phép (`401`/`403`), chống truy cập chéo (**IDOR** `404` trên Orders v1/v2, Media, Jobs, Try-ons, Conversations, Profile), chống CSRF, chống SQL Injection, dọn TTL 24h và Rate Limiting (`429`). Raw log lưu tại `docs/tuan-15/evidence/tests/security-test-log.txt`.
+   - Đánh giá đầy đủ 4 trụ cột: Authentication (Amazon Cognito OTP + `aws-jwt-verify` + fallback `scrypt`/`HttpOnly`/`SHA-256` session), Authorization (RBAC `/api/admin/*` + Owner Isolation chống IDOR trả `404`), Input Validation / Parameterized SQL / Privacy TTL 24h (`store.sweep()` 60s), Rate Limiting (`429`), CSRF `Origin` (`403`) & Logging (`requestId`).
+   - Tổng hợp **Ma trận 6 rủi ro Production (R1–R6)** cùng khuyến nghị khắc phục cụ thể (Reverse Proxy TLS/HSTS, Redis rate-limit, tắt `DEMO_ADMIN=0`, CSP/MFA Admin, AWS Secrets Manager, Bearer JWT/API Key cho B2B).
 4. **API Lifecycle & Developer Experience** *(Lead: Nguyễn Xuân Tường — chi tiết tại `docs/tuan-15/Lifecycle_Plan.md` & `docs/tuan-15/API_Quickstart_DX.md`)*
-   - Đã triển khai thực tế kịch bản **`v1 → v2`** cho Orders API (`GET /api/v1/orders` & `GET /api/orders/:id` trả header `Deprecation: true`, `Sunset`, `Link`; `GET /api/v2/orders` & `GET /api/v2/orders/:id` trả envelope `{ data, meta, links }` chuẩn hóa tiền tệ `VND` và trạng thái).
-   - Cung cấp Quickstart Guide 5 phút, hướng dẫn xác thực Cookie/CSRF, workflow tích hợp E2E và Postman Collection.
+   - Triển khai sống kịch bản **`v1 → v2`** cho Orders API (`GET /api/v1/orders` gắn header `Deprecation: true`, `Sunset: Wed, 30 Jun 2027 23:59:59 GMT`, `Link`; `GET /api/v2/orders` trả envelope `{ data, meta, links }`, tiền tệ `VND`, trạng thái `{ code, label }`) cùng lộ trình sunset 60 ngày.
+   - Cung cấp Quickstart Guide `< 5 phút`, hướng dẫn xác thực, workflow E2E 6 bước, 5 chỉ số KPIs/SLOs và Postman Collection.
 
 ---
 
-## 3. LỊCH SỬ THAY ĐỔI QUAN TRỌNG & ĐÓNG GÓP GIT
+## 3. LỊCH SỬ THAY ĐỔI QUAN TRỌNG, PULL REQUESTS & ĐÓNG GÓP GIT
 
 ### 3.1. Các mốc phát triển chính (Tuần 12 → Tuần 15)
 * **Tuần 12 (`v0.1.0`):** Thiết kế kiến trúc SOA 5 phân hệ, định nghĩa đặc tả OpenAPI ban đầu (`01..05`), xây dựng dataset 24 sản phẩm thời trang.
 * **Tuần 13 (`v0.5.0`):** Triển khai lõi 5 router backend, thuật toán Layering (`validateAndOrderOutfit`), Async Try-On Jobs (`202 Accepted`), Fitting Room UI.
-* **Tuần 14 (`v0.9.0`):** Chuyển DB sang PostgreSQL/Supabase (gồm `orders` & tồn kho động `inventory`), hoàn thiện Checkout E2E, tích hợp HR-VITON (Kaggle) & CatVTON trên GPU 6GB, hợp nhất OpenAPI 3.0.3 và bộ test tự động.
-* **Tuần 15 (`v1.0.0`):** Bổ sung `GET /api/orders/:id` (fix `Location` header & IDOR), triển khai phiên bản API `v1 → v2` kèm header `Deprecation`/`Sunset`, hoàn thiện tài liệu Lifecycle, Quickstart/DX, Security Review, Test Coverage & Performance Evidence.
+* **Tuần 14 (`v0.9.0`):** Chuyển DB sang PostgreSQL/Supabase (gồm `orders` & tồn kho động `inventory`), hoàn thiện Checkout E2E, tích hợp HR-VITON (Kaggle) & CatVTON, hợp nhất OpenAPI 3.0.3 và bộ test tự động.
+* **Tuần 15 (`v1.0.0`):** Tích hợp Amazon Cognito OTP/JWT & `tests/security.test.mjs`, triển khai Orders `v1 → v2` kèm header `Deprecation`/`Sunset`, bổ sung Seller/Admin Product UI (PR #41) & Body Profile Setup, hoàn thiện toàn bộ bộ bằng chứng chất lượng (Test/Coverage, Backend Load Test, Security Review, Lifecycle Plan, Quickstart DX & Slide 12 trang).
 
-### 3.2. Thống kê Git Contributions *(tính đến 10/12/2026 — tổng hợp theo tài khoản Git)*
+### 3.2. Quy trình Pull Requests & Code Reviews trên GitHub (`origin/main`)
+* Toàn bộ mã nguồn được phát triển theo nhánh phân hệ riêng (`Loi_SOA`, `Tuong`, `Tung`, `Tri_Tuan14`/`Tri_Tuan15_*`, `feat/tuan-15-thanh-performance-demo`, `feat/seller-product-ui`) và hợp nhất vào `main` thông qua **41 Pull Requests (`#1` → `#41`)** có rà soát xung đột hợp đồng OpenAPI & chạy kiểm thử tự động trước khi merge.
+* Các PR tiêu biểu của giai đoạn Tuần 15:
+  * **PR #29** (`feat/tuan-15-thanh-performance-demo`): Script `load-test.mjs`, `Performance_Evidence.md`, `Kich_ban_Demo_Final_Defense.md` & `tests/media-jobs.test.mjs`.
+  * **PR #34 & #35** (`Tri_Tuan15_catvton_lifecycle`, `Tri_Tuan15_rocm`): AI Model Lifecycle 3 thế hệ, `ai-service/test_*.py` (42 tests) & `ai-gateway-resilience.test.mjs` (7 tests).
+  * **PR #38** (`Loi_SOA`): Amazon Cognito OTP/JWT, `tests/security.test.mjs` (9/9 PASS), `Security_Review.md` & mục Ops/Monitoring trong `Lifecycle_Plan.md`.
+  * **PR #30, #32, #33, #39, #40** (`Tung`): Hoàn thiện AI Stylist, bộ test & báo cáo `Test_Report.md`.
+  * **PR #27, #28, #31 & #41** (`Tuong`, `feat/seller-product-ui`): Orders `v1 → v2`, `Lifecycle_Plan.md`, `API_Quickstart_DX.md`, Seller/Admin UI & tổng hợp báo cáo cuối kỳ.
 
-| Thành viên | Tài khoản Git | Số commits | Phân hệ & Đóng góp chính |
+### 3.3. Thống kê Git Contributions *(trích xuất trực tiếp `git shortlog -sn HEAD` ngày 14/12/2026 — tổng 152 commits)*
+
+| Thành viên | Tài khoản Git | Số commits (`main`) | Phân hệ & Đóng góp chính |
 | :--- | :--- | :-: | :--- |
-| **Nguyễn Xuân Tường** *(Nhóm trưởng)* | `Nguyen Xuan Tuong`, `DaiTaTuong` | 33+ | Phân hệ 02 (Catalog, Search, Cart, Checkout `POST/GET /api/orders`, `v1 → v2`), Shop/Account UI, `02-catalog-cart.json`, Postman, `Lifecycle_Plan.md`, `API_Quickstart_DX.md`, tổng hợp báo cáo/slide & release `v1.0.0`. |
-| **Doãn Duy Lợi** | `DoanLoicode`, `LoiDoancode` | 33+ | Phân hệ 01 (Gateway `server.mjs`, Identity/Auth/RBAC/Profile, `store.mjs` PostgreSQL/SQLite, `common-schemas.json`, `01-identity-profile.json`), Lead Security Review & Ops/Monitoring. |
-| **An Đức Minh Trí** | `Her55chers` | 13+ | Phân hệ 05 (`ai-service/app.py`, HR-VITON Kaggle pipeline, CatVTON, Gateway Proxy `ai-vision.routes.mjs`, SHA-256 cache, `05-ai-vision.json`), Lead AI Performance Benchmark & Model Lifecycle. |
-| **Hoàng Lâm Tùng** | `hoanglamtung261106` | 11+ | Phân hệ 03 (AI Stylist `stylist.routes.mjs`, `rules.mjs`, `llm.mjs`, `validateAndOrderOutfit`, dataset 24 SP, `03-stylist-chat.json`), Lead Automated Test Report & Coverage Analysis. |
-| **Nguyễn Phúc Thành** | `Nguyen Phuc Thanh`, `NguyenPhucThanh206` | 9+ | Phân hệ 04 (`media-jobs.routes.mjs`, `jobs.mjs`, Fitting Room UI `Fitting.jsx`, `04-media-tryon-jobs.json`, E2E smoke scripts), Lead Backend Load Testing (`Performance_Evidence.md`) & Kịch bản Demo. |
-
-*(Lưu ý: số commit sẽ được cập nhật lần cuối sau khi cả 5 thành viên merge PR Tuần 15 vào `main` trước khi gắn tag `v1.0.0`.)*
+| **Doãn Duy Lợi** | `DoanLoicode` (42), `LoiDoancode` (15) | **57** | Phân hệ 01 (Gateway `server.mjs`, Identity/Cognito OTP/RBAC/Profile, Admin Product CRUD, `store.mjs` PG/SQLite 10 bảng lõi, `common-schemas.json`), Lead Security Review (`tests/security.test.mjs`) & Ops/Monitoring. |
+| **Nguyễn Xuân Tường** *(Nhóm trưởng)* | `Nguyen Xuan Tuong` (24), `DaiTaTuong` (6) | **30** | Phân hệ 02 (Catalog, Search, Cart, Checkout `POST/GET /api/orders`, `v1 → v2`), Shop/Account/Seller UI, Postman, `Lifecycle_Plan.md`, `API_Quickstart_DX.md`, tổng hợp báo cáo/slide & release `v1.0.0`. |
+| **An Đức Minh Trí** | `Her55chers` | **26** | Phân hệ 05 (`ai-service/app.py`, HR-VITON Kaggle, CatVTON, Gateway Proxy `ai-vision.routes.mjs`, SHA-256 cache), 42 Python tests + 7 resilience tests & AI Model Lifecycle. |
+| **Hoàng Lâm Tùng** | `hoanglamtung261106` | **24** | Phân hệ 03 (AI Stylist `stylist.routes.mjs`, `rules.mjs`, `llm.mjs`, `validateAndOrderOutfit`, dataset 17 SP chuẩn hóa), Lead Automated Test Report & Coverage Analysis. |
+| **Nguyễn Phúc Thành** | `Nguyen Phuc Thanh` (13), `NguyenPhucThanh206` (2) | **15** | Phân hệ 04 (`media-jobs.routes.mjs`, `jobs.mjs`, Fitting Room UI `Fitting.jsx`, `media-jobs.test.mjs`, E2E smoke), Lead Backend Load Testing (`Performance_Evidence.md`) & Kịch bản Demo. |
 
 ---
 
 ## 4. HẠN CHẾ CÒN LẠI & BÀI HỌC KINH NGHIỆM
 
 ### 4.1. Hạn chế còn lại
-1. **Hiệu năng AI Try-On trên phần cứng cục bộ (GPU 6GB VRAM):** CatVTON chạy `fp16` với sequential offload tốn khoảng 30–45 giây/món khi Cache Miss; chưa triển khai worker queue phân tán (Redis/BullMQ) và Webhook callback cho môi trường nhiều người dùng đồng thời.
+1. **Hiệu năng AI Try-On trên phần cứng cục bộ (GPU 6GB VRAM) & thiếu raw log RTX 3050:** CatVTON chạy `fp16` với sequential offload vẫn có độ trễ cao khi Cache Miss; chưa triển khai worker queue phân tán (Redis/BullMQ) và Webhook callback, đồng thời cần bổ sung log benchmark RTX 3050 vào `evidence/ai-benchmark/`.
 2. **Chất lượng phân vùng bàn tay ở ảnh đời thường:** Mô hình `segformer_b2_clothes` gộp chung cánh tay và bàn tay vào cùng nhãn nên đôi khi ảnh hưởng chi tiết bàn tay khi thử áo tay ngắn.
-3. **Tính năng Public API & Quản lý đơn nâng cao:** Chưa có cơ chế hủy đơn hoàn tồn kho (`PATCH /api/v2/orders/:id/cancel`), chưa có API Key/OAuth2 đa tenant và chưa tích hợp cổng thanh toán thật (hiện mô phỏng phương thức `cod/bank_transfer/momo/card`).
-4. **Hạ tầng triển khai:** Chưa cấu hình HTTPS/TLS termination qua Reverse Proxy (Nginx/Cloudflare) và hệ thống giám sát tập trung (Prometheus/Grafana) cho môi trường production thực tế.
+3. **Tính năng Public API & Thanh toán trực tuyến:** Chưa tích hợp cổng thanh toán trực tuyến thật (hiện mô phỏng thanh toán + VietQR/MoMo thủ công), chưa có API Key/OAuth2 đa tenant cho đối tác B2B. *(Lưu ý: Cơ chế hủy đơn chưa thanh toán & hoàn tồn kho `PATCH /api/orders/:id/cancel` và `/api/v2/orders/:id/cancel` đã triển khai hoàn chỉnh).*
+4. **Hạ tầng triển khai Production:** Chưa cấu hình HTTPS/TLS termination qua Reverse Proxy (Nginx/Cloudflare) và hệ thống giám sát tập trung (Prometheus/Grafana); load test hiện đo trên SQLite `:memory:` local, chưa đo tải trực tiếp trên PostgreSQL từ xa.
 
 ### 4.2. Bài học kinh nghiệm
-* **Contract-first (OpenAPI 3.0) giúp 5 thành viên làm song song ít xung đột:** Khi chuẩn hóa sớm `ErrorResponse`, schema sản phẩm/đơn hàng và file JSON theo từng phân hệ, việc merge code và kiểm thử tích hợp nhanh hơn rất nhiều.
+* **Contract-First (OpenAPI 3.0) giúp 5 thành viên làm song song ít xung đột:** Khi chuẩn hóa sớm `ErrorResponse`, schema sản phẩm/đơn hàng và tách 5 file JSON theo phân hệ, việc review 41 PR và kiểm thử tích hợp diễn ra nhất quán và nhanh hơn rõ rệt.
 * **Không tin dữ liệu từ client:** Mọi phép tính giá, giảm giá combo 5%, kiểm tra tồn kho, xác định slot trang phục và quyền sở hữu (`owner`) đều phải thực hiện phía server trong transaction để tránh gian lận giá và lỗi IDOR.
-* **Tách tác vụ nặng bằng Async Request-Reply (`202 Accepted`) + Cache SHA-256:** Là chìa khóa để một dịch vụ AI nặng (30–45s) vẫn vận hành mượt trong kiến trúc web API mà không làm nghẽn các dịch vụ mua sắm cốt lõi.
-* **Chuẩn bị phiên bản & deprecation ngay từ thiết kế:** Việc tuân thủ header chuẩn (`Deprecation`, `Sunset`, `Link`) và envelope nhất quán ở `v2` giúp hệ thống dễ tiến hóa mà không phá vỡ các client đang chạy.
+* **Tách tác vụ nặng bằng Async Request-Reply (`202 Accepted`) + Cache SHA-256:** Là chìa khóa để dịch vụ AI nặng vẫn vận hành mượt trong kiến trúc web API mà không làm nghẽn các dịch vụ mua sắm cốt lõi.
+* **Chuẩn bị phiên bản hóa & deprecation ngay từ thiết kế:** Việc tuân thủ header chuẩn (`Deprecation`, `Sunset`, `Link`) và envelope nhất quán ở `v2` giúp hệ thống dễ tiến hóa mà không phá vỡ các client đang chạy.

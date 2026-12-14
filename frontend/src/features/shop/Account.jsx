@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {ArrowLeft, ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, KeyRound, LogOut, MailCheck, MapPin, Minus, PackageCheck, Pencil, Plus, Ruler, Shield, ShoppingBag, Trash2, Truck, UserRound} from 'lucide-react';
-import {categoryNames,fitSize,genders,measurements,money,productTotalStock,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
+import {categoryNames,COMBO_DISCOUNT_RATE,fitSize,genders,measurements,money,productTotalStock,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl} from '../../app/api.js';
 import {Dialog,Empty,IconButton,Link} from '../../components/ui/index.jsx';
 
@@ -70,14 +70,28 @@ export function Measurements({profile,change,sliders=false,keys=['height','weigh
   const entries = keys ? Object.entries(measurements).filter(([k]) => keys.includes(k)) : Object.entries(measurements);
   return <div className={sliders?'measurements sliders':'measurements numeric'}>{entries.map(([key,[label,min,max,unit]])=><label key={key}>
     <span>{label}{sliders&&<output>{profile[key]} {unit}</output>}</span>
-    <input aria-label={label} type={sliders?'range':'number'} min={min} max={max} required value={profile[key]} onChange={e=>change(key,e.target.value===''?'':Number(e.target.value))}/>
+    <input aria-label={label} type={sliders?'range':'number'} min={min} max={max} placeholder={sliders?undefined:min+'–'+max} required value={profile[key]} onChange={e=>change(key,e.target.value===''?'':Number(e.target.value))}/>
     {!sliders&&<small>{unit}</small>}
   </label>)}</div>;
 }
-export function ProfileDialog({session,close,navigate,save}) {
-  const [profile,setProfile]=useState({...sampleProfile,...(session.profile||{})}),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  const change=(key,v)=>setProfile(p=>({...p,[key]:v}));
-  return <Dialog title="Hồ sơ vóc dáng" eyebrow="FORME° PROFILE" close={close}><form className="form-stack" onSubmit={async e=>{e.preventDefault();setBusy(true);setError('');try{await save(profile);close();}catch(ex){setError(ex.message);}finally{setBusy(false);}}}>
+function ProfileForm({initialProfile,save,skip,children}) {
+  const [profile,setProfile]=useState(()=>({...sampleProfile,...(skip?{height:'',weight:''}:{}),...initialProfile}));
+  const [busy,setBusy]=useState(''),[error,setError]=useState('');
+  const change=(key,value)=>setProfile(current=>({...current,[key]:value}));
+  async function submit(action) {
+    if (busy) return;
+    setBusy(action);
+    setError('');
+    try {
+      if (action==='skip') await skip();
+      else await save(profile);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setBusy('');
+    }
+  }
+  return <form className="form-stack" onSubmit={event=>{event.preventDefault();submit('save');}} aria-busy={Boolean(busy)}>
     <div className="tone-field">
       <span>Giới tính ưu tiên <small>{profile.gender?genders[profile.gender]:'Tất cả'}</small></span>
       <div className="segmented" role="group" aria-label="Giới tính ưu tiên">
@@ -86,12 +100,45 @@ export function ProfileDialog({session,close,navigate,save}) {
     </div>
     <Measurements profile={profile} change={change} keys={['height','weight']}/>
     <TonePicker value={profile.tone} onChange={v=>change('tone',v)}/>
-    <label>Phong cách yêu thích<select value={profile.style} onChange={e=>change('style',e.target.value)}><option value="">Chưa chọn</option>{Object.entries(styles).map(([key,v])=><option key={key} value={key}>{v}</option>)}</select></label>
-    <label>Dáng mặt <small>(tùy chọn)</small><select value={profile.faceShape} onChange={e=>change('faceShape',e.target.value)}><option value="">Chưa chọn</option>{Object.entries(faceShapes).map(([key,v])=><option key={key} value={key}>{v}</option>)}</select></label>
+    <div className="form-stack profile-preferences">
+      <label>Phong cách yêu thích<select value={profile.style} onChange={event=>change('style',event.target.value)}><option value="">Chưa chọn</option>{Object.entries(styles).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+      <label><span>Dáng mặt <small>(tùy chọn)</small></span><select value={profile.faceShape} onChange={event=>change('faceShape',event.target.value)}><option value="">Chưa chọn</option>{Object.entries(faceShapes).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+    </div>
     {error&&<p role="alert" className="error">{error}</p>}
-    <button className="btn btn-primary" disabled={busy}>Lưu hồ sơ <ArrowRight size={17}/></button>
-    <Link className="text-button center" to={tryUrl()} navigate={navigate} onClick={close}>Mở phòng thử đồ</Link>
-  </form></Dialog>;
+    <button type="submit" className={skip?'auth-btn auth-btn--primary':'btn btn-primary'} disabled={Boolean(busy)}>
+      {busy==='save'?'Đang lưu…':skip?'Lưu và vào cửa hàng':'Lưu hồ sơ'} <ArrowRight size={17}/>
+    </button>
+    {skip&&<button type="button" className="text-button" disabled={Boolean(busy)} onClick={()=>submit('skip')}>{busy==='skip'?'Đang tiếp tục…':'Để sau'}</button>}
+    {children}
+  </form>;
+}
+export function ProfileDialog({session,close,navigate,save}) {
+  return <Dialog title="Hồ sơ vóc dáng" eyebrow="FORME° PROFILE" close={close}>
+    <ProfileForm initialProfile={session.profile} save={async profile=>{await save(profile);close();}}>
+      <Link className="text-button center" to={tryUrl()} navigate={navigate} onClick={close}>Mở phòng thử đồ</Link>
+    </ProfileForm>
+  </Dialog>;
+}
+export function ProfileSetup({session,save,skip}) {
+  return <main className="auth-layout profile-setup">
+    <div className="brandside" aria-hidden="true">
+      <img className="brandside__photo" src="/images/studio.jpg" alt=""/>
+      <div className="brandside__scrim"/>
+      <p className="brandside__title">Chọn đúng size ngay từ lần đầu.</p>
+    </div>
+    <section className="formside" aria-labelledby="setup-title">
+      <div className="form-col">
+        <div className="setup-header">
+          <div className="auth-wordmark" aria-label="FORME Studio"><strong>FORME<span>°</span></strong></div>
+          <span><Check size={16}/> Đã tạo tài khoản</span>
+        </div>
+        <h1 className="auth-form-title" id="setup-title">Hồ sơ vóc dáng</h1>
+        <p className="setup-intro">Chào {session.user.name}! Nhập số đo để FORME gợi ý kích cỡ và trang phục phù hợp với bạn.</p>
+        <ProfileForm initialProfile={session.profile} save={save} skip={skip}/>
+        <p className="setup-hint">Bạn có thể cập nhật hồ sơ bất cứ lúc nào trong <strong>Tài khoản</strong>.</p>
+      </div>
+    </section>
+  </main>;
 }
 export function SizeDialog({product:initialProduct,profile,close,navigate,add,showTry=true}) {
   const [p,setProduct]=useState(initialProduct);
@@ -219,7 +266,8 @@ export function Cart({cart,session,close,update,onOrderCreated,onCatalogChange,o
     setShowPicker(false);
   };
   const categories = new Set(cart.items.map(i => i.product?.category).filter(Boolean));
-  const discount = categories.size >= 2 ? Math.round(cart.total * 0.05) : 0;
+  const comboPercent = Math.round(COMBO_DISCOUNT_RATE * 100);
+  const discount = categories.size >= 2 ? Math.round(cart.total * COMBO_DISCOUNT_RATE) : 0;
   const finalTotal = Math.max(0, cart.total - discount);
 
   const apply=async(item,quantity)=>{
@@ -375,7 +423,7 @@ export function Cart({cart,session,close,update,onOrderCreated,onCatalogChange,o
       </select></label>
       <label>Ghi chú <small>(tùy chọn)</small><input maxLength={240} placeholder="Giao giờ hành chính..." value={shipping.note} onChange={e=>setShipping(s=>({...s,note:e.target.value}))}/></label>
       <div className="cart-total"><span>Tạm tính ({cart.count} món)</span><strong>{money(cart.total)}</strong></div>
-      {discount>0&&<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set (5%)</span><strong>-{money(discount)}</strong></div>}
+      {discount>0?<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set ({comboPercent}%)</span><strong>-{money(discount)}</strong></div>:<p className="combo-hint">Chọn thêm sản phẩm thuộc danh mục khác (Áo, Quần/Váy hoặc Đầm) để tự động giảm {comboPercent}% cho toàn đơn.</p>}
       <div className="cart-total"><span>Tổng cộng</span><strong>{money(finalTotal)}</strong></div>
       {error&&<p role="alert" className="error">{error}</p>}
       <button className="btn btn-primary wide" disabled={busy==='checkout'}>{busy==='checkout'?'Đang tạo đơn hàng...':'Xác nhận đặt hàng'} <ArrowRight size={16}/></button>
@@ -389,7 +437,7 @@ export function Cart({cart,session,close,update,onOrderCreated,onCatalogChange,o
       </article>)}</div>
       {error&&<p role="alert" className="error">{error}</p>}
       <div className="cart-total"><span>Tạm tính</span><strong>{money(cart.total)}</strong></div>
-      {discount>0&&<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set (5%)</span><strong>-{money(discount)}</strong></div>}
+      {discount>0?<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set ({comboPercent}%)</span><strong>-{money(discount)}</strong></div>:<p className="combo-hint">Chọn thêm sản phẩm thuộc danh mục khác (Áo, Quần/Váy hoặc Đầm) để tự động giảm {comboPercent}%.</p>}
       <div className="cart-total"><span>Tổng thanh toán</span><strong>{money(finalTotal)}</strong></div>
       <button className="btn btn-outline wide" disabled={!!busy} onClick={()=>{close();navigate('/checkout');}}>Đi tới Tính tiền <ArrowRight size={16}/></button>
       <button className="btn btn-primary wide" onClick={()=>{setStep('checkout');setError('');}}>Tiến hành thanh toán <ArrowRight size={16}/></button>
@@ -620,7 +668,7 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
         return;
       }
       onSession(res);
-      notify(type==='logout'?'Bạn đã đăng xuất.':type==='register'?'Đã tạo tài khoản.':'Đã đăng nhập.');
+      if (!res.profileSetupPending) notify(type==='logout'?'Bạn đã đăng xuất.':type==='register'?'Đã tạo tài khoản.':'Đã đăng nhập.');
     }catch(e){
       if (e.code === 'EMAIL_NOT_VERIFIED' && data?.email) {
         setPendingEmail(String(data.email).trim().toLowerCase());

@@ -6,20 +6,30 @@
     "description": "Phụ trách: Doãn Duy Lợi — Quản lý phiên khách/tài khoản, xác thực Cookie HttpOnly, hồ sơ vóc dáng và bảng tổng quan quản trị."
   },
   "tags": [
-    { "name": "Identity & Session", "description": "Health, Session, Auth và Merge Guest Session" },
-    { "name": "Profile & Admin", "description": "Hồ sơ số đo vóc dáng và thống kê quản trị demo" }
+    {
+      "name": "Identity & Session",
+      "description": "Health, Session, Auth và Merge Guest Session"
+    },
+    {
+      "name": "Profile & Admin",
+      "description": "Hồ sơ số đo vóc dáng và thống kê quản trị demo"
+    }
   ],
   "paths": {
     "/api/health": {
       "get": {
-        "tags": ["Identity & Session"],
+        "tags": [
+          "Identity & Session"
+        ],
         "summary": "Kiểm tra trạng thái Backend Gateway",
         "responses": {
           "200": {
             "description": "Gateway đang hoạt động",
             "content": {
               "application/json": {
-                "schema": { "$ref": "./common-schemas.json#/components/schemas/HealthResponse" }
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/HealthResponse"
+                }
               }
             }
           }
@@ -28,26 +38,38 @@
     },
     "/api/openapi.json": {
       "get": {
-        "tags": ["Identity & Session"],
+        "tags": [
+          "Identity & Session"
+        ],
         "summary": "Lấy bản hợp nhất OpenAPI 3.0 JSON của toàn bộ hệ thống",
         "responses": {
           "200": {
             "description": "Tài liệu OpenAPI 3.0 JSON hợp nhất từ 5 phân hệ",
-            "content": { "application/json": { "schema": { "type": "object" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/session": {
       "get": {
-        "tags": ["Identity & Session"],
+        "tags": [
+          "Identity & Session"
+        ],
         "summary": "Lấy thông tin phiên hiện tại (tự cấp phiên khách nếu chưa có)",
         "responses": {
           "200": {
             "description": "Thông tin phiên đầy đủ",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/SessionPayload" }
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
               }
             }
           }
@@ -56,79 +78,139 @@
     },
     "/api/auth/register": {
       "post": {
-        "tags": ["Identity & Session"],
+        "tags": [
+          "Identity & Session"
+        ],
         "summary": "Đăng ký tài khoản mới và gộp dữ liệu phiên khách",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/RegisterRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
             }
           }
         },
         "responses": {
           "201": {
             "description": "Đăng ký thành công, trả về phiên đã gộp",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SessionPayload" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
           },
           "409": {
             "description": "Email đã tồn tại (EMAIL_EXISTS)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Dữ liệu không hợp lệ (INVALID_LOGIN / INVALID_NAME)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "429": {
             "description": "Vượt giới hạn tốc độ (RATE_LIMIT)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/auth/login": {
       "post": {
-        "tags": ["Identity & Session"],
+        "tags": [
+          "Identity & Session"
+        ],
         "summary": "Đăng nhập tài khoản và gộp dữ liệu phiên khách",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
             }
           }
         },
         "responses": {
           "200": {
             "description": "Đăng nhập thành công",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SessionPayload" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
           },
           "401": {
             "description": "Sai email hoặc mật khẩu (INVALID_LOGIN)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Sai định dạng email/mật khẩu (INVALID_LOGIN)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/auth/logout": {
       "post": {
-        "tags": ["Identity & Session"],
+        "tags": [
+          "Identity & Session"
+        ],
         "summary": "Đăng xuất (thu hồi phiên Cognito nếu có) và khởi tạo phiên khách mới",
         "responses": {
           "200": {
             "description": "Đăng xuất thành công",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SessionPayload" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/auth/confirm-email": {
       "post": {
-        "tags": ["Identity & Session"],
+        "tags": [
+          "Identity & Session"
+        ],
         "summary": "Xác thực email đăng ký bằng mã OTP 6 chữ số (Amazon Cognito)",
         "requestBody": {
           "required": true,
@@ -136,10 +218,21 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email", "code"],
+                "required": [
+                  "email",
+                  "code"
+                ],
                 "properties": {
-                  "email": { "type": "string", "format": "email", "example": "loi@forme.demo" },
-                  "code": { "type": "string", "pattern": "^\\d{6}$", "example": "123456" }
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "example": "123456"
+                  }
                 }
               }
             }
@@ -148,22 +241,53 @@
         "responses": {
           "200": {
             "description": "Xác thực email thành công",
-            "content": { "application/json": { "schema": { "type": "object", "properties": { "confirmed": { "type": "boolean" }, "email": { "type": "string" }, "message": { "type": "string" } } } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "confirmed": {
+                      "type": "boolean"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Mã OTP sai hoặc đã hết hạn (INVALID_CODE / CODE_EXPIRED)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Email hoặc mã OTP không đúng định dạng",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/auth/resend-code": {
       "post": {
-        "tags": ["Identity & Session"],
+        "tags": [
+          "Identity & Session"
+        ],
         "summary": "Gửi lại mã xác thực email OTP (Amazon Cognito)",
         "requestBody": {
           "required": true,
@@ -171,9 +295,15 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email"],
+                "required": [
+                  "email"
+                ],
                 "properties": {
-                  "email": { "type": "string", "format": "email", "example": "loi@forme.demo" }
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  }
                 }
               }
             }
@@ -182,18 +312,43 @@
         "responses": {
           "200": {
             "description": "Đã gửi lại mã xác thực",
-            "content": { "application/json": { "schema": { "type": "object", "properties": { "sent": { "type": "boolean" }, "destination": { "type": "string" }, "message": { "type": "string" } } } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sent": {
+                      "type": "boolean"
+                    },
+                    "destination": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "429": {
             "description": "Vượt giới hạn gửi email (RATE_LIMIT)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/auth/forgot-password": {
       "post": {
-        "tags": ["Identity & Session"],
+        "tags": [
+          "Identity & Session"
+        ],
         "summary": "Yêu cầu gửi mã OTP đặt lại mật khẩu qua email (Amazon Cognito)",
         "requestBody": {
           "required": true,
@@ -201,9 +356,15 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email"],
+                "required": [
+                  "email"
+                ],
                 "properties": {
-                  "email": { "type": "string", "format": "email", "example": "loi@forme.demo" }
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  }
                 }
               }
             }
@@ -212,18 +373,46 @@
         "responses": {
           "200": {
             "description": "Đã gửi mã đặt lại mật khẩu",
-            "content": { "application/json": { "schema": { "type": "object", "properties": { "sent": { "type": "boolean" }, "email": { "type": "string" }, "destination": { "type": "string" }, "message": { "type": "string" } } } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sent": {
+                      "type": "boolean"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "destination": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "429": {
             "description": "Vượt giới hạn gửi email (RATE_LIMIT)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/auth/reset-password": {
       "post": {
-        "tags": ["Identity & Session"],
+        "tags": [
+          "Identity & Session"
+        ],
         "summary": "Đặt lại mật khẩu mới bằng mã OTP đã nhận qua email (Amazon Cognito)",
         "requestBody": {
           "required": true,
@@ -231,11 +420,28 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["email", "code", "newPassword"],
+                "required": [
+                  "email",
+                  "code",
+                  "newPassword"
+                ],
                 "properties": {
-                  "email": { "type": "string", "format": "email", "example": "loi@forme.demo" },
-                  "code": { "type": "string", "pattern": "^\\d{6}$", "example": "123456" },
-                  "newPassword": { "type": "string", "minLength": 8, "maxLength": 128, "example": "NewPassword2026!" }
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "example": "123456"
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128,
+                    "example": "NewPassword2026!"
+                  }
                 }
               }
             }
@@ -244,34 +450,77 @@
         "responses": {
           "200": {
             "description": "Đặt lại mật khẩu thành công",
-            "content": { "application/json": { "schema": { "type": "object", "properties": { "reset": { "type": "boolean" }, "message": { "type": "string" } } } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reset": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Mã OTP sai hoặc hết hạn",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Mật khẩu mới chưa đạt yêu cầu hoặc dữ liệu sai",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/auth/change-password": {
       "post": {
-        "tags": ["Identity & Session"],
+        "tags": [
+          "Identity & Session"
+        ],
         "summary": "Đổi mật khẩu cho người dùng đang đăng nhập (hỗ trợ cả Cognito và Local Auth)",
-        "security": [{ "SessionCookie": [] }],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["currentPassword", "newPassword"],
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ],
                 "properties": {
-                  "currentPassword": { "type": "string", "minLength": 8, "maxLength": 128 },
-                  "newPassword": { "type": "string", "minLength": 8, "maxLength": 128 }
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
                 }
               }
             }
@@ -280,22 +529,50 @@
         "responses": {
           "200": {
             "description": "Đổi mật khẩu thành công",
-            "content": { "application/json": { "schema": { "type": "object", "properties": { "changed": { "type": "boolean" }, "message": { "type": "string" } } } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "changed": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "Chưa đăng nhập hoặc sai mật khẩu hiện tại",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Mật khẩu mới trùng mật khẩu cũ hoặc chưa đủ mạnh",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/profile": {
       "get": {
-        "tags": ["Profile & Admin"],
+        "tags": [
+          "Profile & Admin"
+        ],
         "summary": "Lấy hồ sơ vóc dáng và profileVersion hiện tại",
         "responses": {
           "200": {
@@ -305,8 +582,13 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "profile": { "$ref": "#/components/schemas/BodyProfile" },
-                    "profileVersion": { "type": "integer", "minimum": 0 }
+                    "profile": {
+                      "$ref": "#/components/schemas/BodyProfile"
+                    },
+                    "profileVersion": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
                   }
                 }
               }
@@ -315,33 +597,90 @@
         }
       },
       "put": {
-        "tags": ["Profile & Admin"],
+        "tags": [
+          "Profile & Admin"
+        ],
         "summary": "Cập nhật số đo cơ thể, tông da, phong cách và dáng mặt",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/BodyProfile" }
+              "schema": {
+                "$ref": "#/components/schemas/BodyProfile"
+              }
             }
           }
         },
         "responses": {
           "200": {
             "description": "Cập nhật thành công, tăng profileVersion nếu số đo hoặc tông da thay đổi",
-            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SessionPayload" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
           },
           "422": {
             "description": "Số đo hoặc tông da ngoài ngưỡng cho phép (INVALID_PROFILE)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile/skip": {
+      "post": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Bỏ qua bước thiết lập hồ sơ sau khi đăng ký, giữ nguyên số đo hiện có",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Không yêu cầu thiết lập lại khi đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/admin/overview": {
       "get": {
-        "tags": ["Profile & Admin"],
+        "tags": [
+          "Profile & Admin"
+        ],
         "summary": "Lấy thống kê tổng quan hệ thống (chỉ dành cho admin demo)",
-        "security": [{ "SessionCookie": [] }],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Số liệu tổng quan",
@@ -350,12 +689,24 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "products": { "type": "integer" },
-                    "accounts": { "type": "integer" },
-                    "jobs": { "type": "integer" },
-                    "orders": { "type": "integer" },
-                    "inventoryUnits": { "type": "integer" },
-                    "settings": { "type": "object" }
+                    "products": {
+                      "type": "integer"
+                    },
+                    "accounts": {
+                      "type": "integer"
+                    },
+                    "jobs": {
+                      "type": "integer"
+                    },
+                    "orders": {
+                      "type": "integer"
+                    },
+                    "inventoryUnits": {
+                      "type": "integer"
+                    },
+                    "settings": {
+                      "type": "object"
+                    }
                   }
                 }
               }
@@ -363,34 +714,84 @@
           },
           "403": {
             "description": "Không đủ quyền quản trị (FORBIDDEN)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/admin/inventory": {
       "patch": {
-        "tags": ["Profile & Admin"],
+        "tags": [
+          "Profile & Admin"
+        ],
         "summary": "Tăng, giảm hoặc đặt lại số lượng tồn kho sản phẩm theo size (chỉ dành cho admin)",
-        "security": [{ "SessionCookie": [] }],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["productId", "size"],
+                "required": [
+                  "productId",
+                  "size"
+                ],
                 "properties": {
-                  "productId": { "type": "string", "example": "rose-knit" },
-                  "size": { "type": "string", "example": "M" },
-                  "delta": { "type": "integer", "description": "Số lượng tăng (+N) hoặc giảm (-N)", "example": 5 },
-                  "quantity": { "type": "integer", "minimum": 0, "description": "Đặt số lượng tồn kho cố định (không dùng cùng lúc với delta)" }
+                  "productId": {
+                    "type": "string",
+                    "example": "rose-knit"
+                  },
+                  "size": {
+                    "type": "string",
+                    "example": "M"
+                  },
+                  "delta": {
+                    "type": "integer",
+                    "description": "Số lượng tăng (+N) hoặc giảm (-N)",
+                    "example": 5
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Đặt số lượng tồn kho cố định (không dùng cùng lúc với delta)"
+                  }
                 }
               },
               "examples": {
-                "restock": { "summary": "Nhập thêm 5 sản phẩm vào kho", "value": { "productId": "rose-knit", "size": "M", "delta": 5 } },
-                "deduct": { "summary": "Giảm 2 sản phẩm trong kho", "value": { "productId": "rose-knit", "size": "M", "delta": -2 } },
-                "setExact": { "summary": "Đặt cố định tồn kho bằng 20", "value": { "productId": "rose-knit", "size": "M", "quantity": 20 } }
+                "restock": {
+                  "summary": "Nhập thêm 5 sản phẩm vào kho",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "delta": 5
+                  }
+                },
+                "deduct": {
+                  "summary": "Giảm 2 sản phẩm trong kho",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "delta": -2
+                  }
+                },
+                "setExact": {
+                  "summary": "Đặt cố định tồn kho bằng 20",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "quantity": 20
+                  }
+                }
               }
             }
           }
@@ -403,11 +804,24 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "productId": { "type": "string" },
-                    "size": { "type": "string" },
-                    "previous": { "type": "integer" },
-                    "quantity": { "type": "integer" },
-                    "stock": { "type": "object", "additionalProperties": { "type": "integer" } }
+                    "productId": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "string"
+                    },
+                    "previous": {
+                      "type": "integer"
+                    },
+                    "quantity": {
+                      "type": "integer"
+                    },
+                    "stock": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    }
                   }
                 }
               }
@@ -415,45 +829,144 @@
           },
           "403": {
             "description": "Không đủ quyền quản trị (FORBIDDEN)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
             "description": "Sản phẩm hoặc size không tồn tại (NOT_FOUND)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Dữ liệu không hợp lệ hoặc giảm quá tồn kho hiện có (INVALID_INVENTORY)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/admin/products": {
       "post": {
-        "tags": ["Profile & Admin"],
+        "tags": [
+          "Profile & Admin"
+        ],
         "summary": "Thêm sản phẩm mới vào cửa hàng và khởi tạo tồn kho (chỉ dành cho admin)",
-        "security": [{ "SessionCookie": [] }],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name", "price", "category", "color", "image"],
+                "required": [
+                  "name",
+                  "price",
+                  "category",
+                  "color",
+                  "image"
+                ],
                 "properties": {
-                  "id": { "type": "string", "description": "Mã sản phẩm tùy chọn (a-z, 0-9, -). Tự sinh từ tên nếu bỏ trống." },
-                  "name": { "type": "string", "minLength": 2, "maxLength": 80, "example": "Áo sơ mi Linen Trắng" },
-                  "price": { "type": "integer", "minimum": 10000, "maximum": 50000000, "example": 499000 },
-                  "category": { "type": "string", "enum": ["tops", "bottoms", "dresses"] },
-                  "cut": { "type": "string", "enum": ["shirt", "tee", "tank", "wrap", "blazer", "pants", "skirt", "dress"] },
-                  "gender": { "type": "string", "enum": ["female", "male", "unisex"], "default": "unisex" },
-                  "color": { "type": "string", "example": "Trắng ngà" },
-                  "occasions": { "type": "array", "items": { "type": "string", "enum": ["office", "casual", "formal"] } },
-                  "defaultStock": { "type": "integer", "minimum": 0, "maximum": 10000, "default": 5 },
-                  "badge": { "type": "string", "example": "Mới" },
-                  "description": { "type": "string" },
-                  "image": { "type": "string", "description": "Data URL (data:image/...) hoặc đường dẫn /images/... hoặc URL ảnh" },
-                  "garmentImage": { "type": "string", "description": "Ảnh tách nền cho thử đồ AI (tùy chọn, mặc định dùng ảnh sản phẩm)" }
+                  "id": {
+                    "type": "string",
+                    "description": "Mã sản phẩm tùy chọn (a-z, 0-9, -). Tự sinh từ tên nếu bỏ trống."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "example": "Áo sơ mi Linen Trắng"
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 10000,
+                    "maximum": 50000000,
+                    "example": 499000
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "tops",
+                      "bottoms",
+                      "dresses"
+                    ]
+                  },
+                  "cut": {
+                    "type": "string",
+                    "enum": [
+                      "shirt",
+                      "tee",
+                      "tank",
+                      "wrap",
+                      "blazer",
+                      "pants",
+                      "skirt",
+                      "dress"
+                    ]
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "female",
+                      "male",
+                      "unisex"
+                    ],
+                    "default": "unisex"
+                  },
+                  "color": {
+                    "type": "string",
+                    "example": "Trắng ngà"
+                  },
+                  "occasions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "office",
+                        "casual",
+                        "formal"
+                      ]
+                    }
+                  },
+                  "defaultStock": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "default": 5
+                  },
+                  "badge": {
+                    "type": "string",
+                    "example": "Mới"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "Data URL (data:image/...) hoặc đường dẫn /images/... hoặc URL ảnh"
+                  },
+                  "garmentImage": {
+                    "type": "string",
+                    "description": "Ảnh tách nền cho thử đồ AI (tùy chọn, mặc định dùng ảnh sản phẩm)"
+                  }
                 }
               }
             }
@@ -467,7 +980,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "product": { "type": "object" }
+                    "product": {
+                      "type": "object"
+                    }
                   }
                 }
               }
@@ -475,26 +990,57 @@
           },
           "403": {
             "description": "Không đủ quyền quản trị (FORBIDDEN)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "409": {
             "description": "Mã sản phẩm đã tồn tại (PRODUCT_EXISTS)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Thông tin hoặc ảnh sản phẩm không hợp lệ (INVALID_PRODUCT / INVALID_IMAGE)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
     "/api/admin/products/{id}": {
       "patch": {
-        "tags": ["Profile & Admin"],
+        "tags": [
+          "Profile & Admin"
+        ],
         "summary": "Cập nhật thông tin sản phẩm hiện có (chỉ dành cho admin)",
-        "security": [{ "SessionCookie": [] }],
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -503,17 +1049,72 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "name": { "type": "string", "minLength": 2, "maxLength": 80 },
-                  "price": { "type": "integer", "minimum": 10000, "maximum": 50000000 },
-                  "category": { "type": "string", "enum": ["tops", "bottoms", "dresses"] },
-                  "cut": { "type": "string", "enum": ["shirt", "tee", "tank", "wrap", "blazer", "pants", "skirt", "dress"] },
-                  "gender": { "type": "string", "enum": ["female", "male", "unisex"] },
-                  "color": { "type": "string" },
-                  "occasions": { "type": "array", "items": { "type": "string", "enum": ["office", "casual", "formal"] } },
-                  "badge": { "type": "string" },
-                  "description": { "type": "string" },
-                  "image": { "type": "string", "description": "Data URL, link URL ảnh (tự tải & nén .webp), hoặc đường dẫn /images/..." },
-                  "garmentImage": { "type": "string" }
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 10000,
+                    "maximum": 50000000
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "tops",
+                      "bottoms",
+                      "dresses"
+                    ]
+                  },
+                  "cut": {
+                    "type": "string",
+                    "enum": [
+                      "shirt",
+                      "tee",
+                      "tank",
+                      "wrap",
+                      "blazer",
+                      "pants",
+                      "skirt",
+                      "dress"
+                    ]
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "female",
+                      "male",
+                      "unisex"
+                    ]
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "occasions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "office",
+                        "casual",
+                        "formal"
+                      ]
+                    }
+                  },
+                  "badge": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "Data URL, link URL ảnh (tự tải & nén .webp), hoặc đường dẫn /images/..."
+                  },
+                  "garmentImage": {
+                    "type": "string"
+                  }
                 }
               }
             }
@@ -526,22 +1127,44 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": { "product": { "type": "object" } }
+                  "properties": {
+                    "product": {
+                      "type": "object"
+                    }
+                  }
                 }
               }
             }
           },
           "403": {
             "description": "Không đủ quyền quản trị (FORBIDDEN)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "404": {
             "description": "Sản phẩm không tồn tại (NOT_FOUND)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "422": {
             "description": "Dữ liệu hoặc ảnh không hợp lệ (INVALID_PRODUCT / INVALID_IMAGE)",
-            "content": { "application/json": { "schema": { "$ref": "./common-schemas.json#/components/schemas/ErrorResponse" } } }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -551,56 +1174,184 @@
     "schemas": {
       "RegisterRequest": {
         "type": "object",
-        "required": ["name", "email", "password"],
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
         "properties": {
-          "name": { "type": "string", "minLength": 2, "maxLength": 60, "example": "Doãn Duy Lợi" },
-          "email": { "type": "string", "format": "email", "maxLength": 200, "example": "loi@forme.demo" },
-          "password": { "type": "string", "minLength": 8, "maxLength": 128, "example": "FormeStudio2026!" }
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60,
+            "example": "Doãn Duy Lợi"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 200,
+            "example": "loi@forme.demo"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "example": "FormeStudio2026!"
+          }
         }
       },
       "LoginRequest": {
         "type": "object",
-        "required": ["email", "password"],
+        "required": [
+          "email",
+          "password"
+        ],
         "properties": {
-          "email": { "type": "string", "format": "email", "example": "studio@forme.demo" },
-          "password": { "type": "string", "minLength": 8, "maxLength": 128, "example": "FormeStudio2026!" }
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "studio@forme.demo"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "example": "FormeStudio2026!"
+          }
         }
       },
       "BodyProfile": {
         "type": "object",
-        "required": ["height", "weight", "bust", "waist", "hip", "tone"],
+        "required": [
+          "height",
+          "weight",
+          "bust",
+          "waist",
+          "hip",
+          "tone"
+        ],
         "properties": {
-          "height": { "type": "integer", "minimum": 145, "maximum": 190, "example": 165 },
-          "weight": { "type": "integer", "minimum": 40, "maximum": 100, "example": 54 },
-          "bust": { "type": "integer", "minimum": 65, "maximum": 135, "example": 86 },
-          "waist": { "type": "integer", "minimum": 50, "maximum": 125, "example": 69 },
-          "hip": { "type": "integer", "minimum": 70, "maximum": 145, "example": 93 },
-          "tone": { "type": "integer", "minimum": 0, "maximum": 5, "example": 2 },
-          "style": { "type": "string", "enum": ["", "minimal", "classic", "relaxed"], "example": "minimal" },
-          "faceShape": { "type": "string", "enum": ["", "oval", "round", "square", "heart"], "example": "oval" }
+          "height": {
+            "type": "integer",
+            "minimum": 145,
+            "maximum": 190,
+            "example": 165
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 40,
+            "maximum": 100,
+            "example": 54
+          },
+          "bust": {
+            "type": "integer",
+            "minimum": 65,
+            "maximum": 135,
+            "example": 86
+          },
+          "waist": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 125,
+            "example": 69
+          },
+          "hip": {
+            "type": "integer",
+            "minimum": 70,
+            "maximum": 145,
+            "example": 93
+          },
+          "tone": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "example": 2
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "",
+              "minimal",
+              "classic",
+              "relaxed"
+            ],
+            "example": "minimal"
+          },
+          "faceShape": {
+            "type": "string",
+            "enum": [
+              "",
+              "oval",
+              "round",
+              "square",
+              "heart"
+            ],
+            "example": "oval"
+          }
         }
       },
       "UserInfo": {
         "type": "object",
         "nullable": true,
         "properties": {
-          "id": { "type": "string", "format": "uuid" },
-          "name": { "type": "string" },
-          "email": { "type": "string", "format": "email" },
-          "role": { "type": "string", "enum": ["member", "admin"] },
-          "provider": { "type": "string", "enum": ["cognito", "local"] }
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "member",
+              "admin"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "cognito",
+              "local"
+            ]
+          }
         }
       },
       "SessionPayload": {
         "type": "object",
         "properties": {
-          "user": { "$ref": "#/components/schemas/UserInfo" },
-          "profile": { "$ref": "#/components/schemas/BodyProfile" },
-          "profileVersion": { "type": "integer", "minimum": 0 },
-          "faceId": { "type": "string", "nullable": true },
-          "conversationId": { "type": "string", "format": "uuid" },
-          "cart": { "type": "object" },
-          "settings": { "type": "object" }
+          "user": {
+            "$ref": "#/components/schemas/UserInfo"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/BodyProfile"
+          },
+          "profileSetupPending": {
+            "type": "boolean",
+            "description": "Tài khoản mới chưa lưu hoặc bỏ qua bước thiết lập hồ sơ vóc dáng."
+          },
+          "profileVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "faceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cart": {
+            "type": "object"
+          },
+          "settings": {
+            "type": "object"
+          }
         }
       }
     }

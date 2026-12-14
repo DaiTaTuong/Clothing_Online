@@ -10,7 +10,7 @@ Mọi thay đổi quan trọng của dự án **FORME° Studio** được ghi nh
   - Bổ sung `GET /api/v1/orders` (alias chuẩn versioning) và gắn header chuẩn RFC 8594/9745 (`X-API-Version: 1.0`, `Deprecation: true`, `Sunset`, `Link: <...>; rel="successor-version"`) trên các endpoint đọc đơn hàng `v1`.
   - Bổ sung `GET /api/v2/orders` (có phân trang `page`, `limit`, bọc envelope `{ data, meta, links }`, chuẩn hóa `pricing: { currency: "VND", subtotal, discount, total }` và `status: { code, label }`) và `GET /api/v2/orders/:id` (`X-API-Version: 2.0`).
 - **Tài liệu & Trải nghiệm Developer (DX):**
-  - Xuất bản OpenAPI 3.0.3 hợp nhất **32 paths** (`docs/api/openapi.json`) & cập nhật Postman Collection (`docs/postman/FORME_Studio_API.postman_collection.json`) với đầy đủ nhóm **Orders & API Lifecycle (`v1 → v2`)**.
+  - Xuất bản OpenAPI 3.0.3 hợp nhất **42 paths / 48 operations** (`docs/api/openapi.json`) & cập nhật Postman Collection (`docs/postman/FORME_Studio_API.postman_collection.json`) với đầy đủ nhóm **Orders & API Lifecycle (`v1 → v2`)**.
   - Bổ sung `docs/tuan-15/Lifecycle_Plan.md`, `docs/tuan-15/API_Quickstart_DX.md`, `docs/tuan-15/Bao_cao_cuoi_ky.md`.
 - **Kiểm thử tự động:**
   - Mở rộng `tests/checkout.test.mjs` kiểm chứng `Location` header, chặn IDOR trên `v1`/`v2`, header `Deprecation`/`Sunset`/`Link` và phân trang `v2`.

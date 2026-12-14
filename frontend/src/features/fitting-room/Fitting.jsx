@@ -4,7 +4,7 @@ import {
   Download, Bookmark, Trash2, History, Shirt, Layers, AlertCircle,
   ArrowRight, ArrowRightLeft, Eye, Image as ImageIcon, Timer, Sun
 } from 'lucide-react';
-import { fitSize, money } from '../../../../shared/contracts/index.mjs';
+import { calculateComboPricing, COMBO_DISCOUNT_RATE, fitSize, money } from '../../../../shared/contracts/index.mjs';
 import { api } from '../../app/api.js';
 import { Dialog, Empty, IconButton } from '../../components/ui/index.jsx';
 import { sourceImage, waitForTryOn } from './jobs.js';
@@ -398,6 +398,8 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     ? engineSlots.filter(slot => framingSlots.includes(slot))
     : (engineSlots || framingSlots || ['top']);
   const maxGarments = aiStatus?.capabilities?.maxGarments || 1;
+  const outfitPricing = calculateComboPricing(selectedItems);
+  const comboPercent = Math.round(COMBO_DISCOUNT_RATE * 100);
   const selectionError = selectedItems.length === 0
     || selectedItems.length > maxGarments
     || selectedItems.some(item => !supportedSlots.includes(item.slot));
@@ -880,15 +882,29 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
               Ảnh thử đồ mang tính tham khảo; chi tiết trang phục có thể sai khác và không xác nhận độ vừa của size.
             </p>
             {selectedItems.length > 0 && (
-              <div className="fitting-purchase-actions">
-                <button className="btn btn-outline" disabled={!session || addingSet} onClick={() => handleAddOutfitToCart()}>
-                  <ShoppingBag size={16} /> {addingSet && !buyingSet ? 'Đang thêm...' : `Thêm cả bộ (${selectedItems.length})`}
-                </button>
-                <button className="btn btn-primary" disabled={!session || addingSet} onClick={() => handleAddOutfitToCart(true)}>
-                  {buyingSet ? <LoaderCircle size={16} className="spin" /> : <ArrowRight size={16} />}
-                  {buyingSet ? 'Đang chuyển tới tính tiền...' : 'Mua ngay cả bộ (Đi tới Tính tiền)'}
-                </button>
-              </div>
+              <>
+                <div className={`fitting-combo-note${outfitPricing.comboApplied ? ' is-applied' : ''}`}>
+                  {outfitPricing.comboApplied ? (
+                    <>
+                      <strong>Ưu đãi phối set ({comboPercent}%): -{money(outfitPricing.discount)}</strong>
+                      <span>Tạm tính {money(outfitPricing.subtotal)} → Còn <b>{money(outfitPricing.total)}</b></span>
+                    </>
+                  ) : (
+                    <span>
+                      Tạm tính bộ đồ: <b>{money(outfitPricing.subtotal)}</b> · Chọn thêm món thuộc danh mục khác (Áo / Quần &amp; váy / Đầm) để giảm {comboPercent}%.
+                    </span>
+                  )}
+                </div>
+                <div className="fitting-purchase-actions">
+                  <button className="btn btn-outline" disabled={!session || addingSet} onClick={() => handleAddOutfitToCart()}>
+                    <ShoppingBag size={16} /> {addingSet && !buyingSet ? 'Đang thêm...' : `Thêm cả bộ (${selectedItems.length})`}
+                  </button>
+                  <button className="btn btn-primary" disabled={!session || addingSet} onClick={() => handleAddOutfitToCart(true)}>
+                    {buyingSet ? <LoaderCircle size={16} className="spin" /> : <ArrowRight size={16} />}
+                    {buyingSet ? 'Đang chuyển tới tính tiền...' : 'Mua ngay cả bộ (Đi tới Tính tiền)'}
+                  </button>
+                </div>
+              </>
             )}
           </div>
         </section>

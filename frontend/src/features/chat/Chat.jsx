@@ -4,7 +4,7 @@ import {money} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl,trySetUrl} from '../../app/api.js';
 import {IconButton,Link} from '../../components/ui/index.jsx';
 const prompts=['Phối đồ đi chơi cuối tuần','Màu nào tôn da mình?','Tìm quần hack chiều cao'];
-export function Chat({open,setOpen,session,products,navigate,page,productId}) {
+export function Chat({open,setOpen,session,products,navigate,page,productId,outfitIds}) {
   const [messages,setMessages]=useState([]),[value,setValue]=useState(''),[pending,setPending]=useState(''),[error,setError]=useState('');
   const bottom=useRef(null), identity=useRef(''), sending=useRef(false);
   useEffect(()=>{let active=true;identity.current=session?.conversationId;setMessages([]);setPending('');setError('');sending.current=false;if(session?.conversationId)api('/conversations/'+session.conversationId).then(r=>{if(active)setMessages(r.messages);}).catch(()=>{});return()=>{active=false;};},[session?.conversationId]);
@@ -13,7 +13,7 @@ export function Chat({open,setOpen,session,products,navigate,page,productId}) {
     const text=message.trim(), id=identity.current;
     if(!text||!session||sending.current)return;
     sending.current=true;setValue('');setPending(text);setError('');
-    try{const result=await api('/chat','POST',{message:text,page,productId});if(id===identity.current)setMessages(result.messages);}
+    try{const result=await api('/chat','POST',{message:text,page,productId,outfitIds});if(id===identity.current)setMessages(result.messages);}
     catch(e){if(id===identity.current){setError(e.message);setValue(text);}}
     finally{if(id===identity.current){sending.current=false;setPending('');}}
   }

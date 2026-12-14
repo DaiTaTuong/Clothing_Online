@@ -155,6 +155,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     return {
       user,
       profile,
+      profileSetupPending: Boolean(user && state.profileSetupPending),
       profileVersion,
       faceId: state.faceId && (await jobs.readMedia(s.owner, state.faceId)) ? state.faceId : null,
       conversationId,

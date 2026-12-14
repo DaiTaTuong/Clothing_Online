@@ -1,14 +1,21 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowUpRight, ChevronRight, CircleAlert, CreditCard, Heart, Menu, Pencil, Ruler, Search, Shirt, ShoppingBag, Sparkles, Store, UserRound, X} from 'lucide-react';
-import {genders,tones} from '../../../shared/contracts/index.mjs';
+import {COMBO_DISCOUNT_RATE, genders,tones} from '../../../shared/contracts/index.mjs';
 import {api,tryUrl} from './api.js';
 import {FavoritesDrawer,IconButton,Link} from '../components/ui/index.jsx';
-import {Account,Cart,ProfileDialog,SizeDialog} from '../features/shop/Account.jsx';
+import {Account,Cart,ProfileDialog,ProfileSetup,SizeDialog} from '../features/shop/Account.jsx';
 import {Shop} from '../features/shop/Shop.jsx';
 import {Fitting} from '../features/fitting-room/Fitting.jsx';
 import {Checkout} from '../features/shop/Checkout.jsx';
 import {Chat} from '../features/chat/Chat.jsx';
 const emptyCart={items:[],count:0,total:0};
+const profileSetupPath='/onboarding/profile';
+const comboPercent=Math.round(COMBO_DISCOUNT_RATE*100);
+const promoItems=[
+  `ƯU ĐÃI PHỐI SET: GIẢM ${comboPercent}% KHI MUA TỪ 2 DANH MỤC KHÁC NHAU (ÁO + QUẦN/VÁY HOẶC ĐẦM)`,
+  'TỰ ĐỘNG ÁP DỤNG TẠI GIỎ HÀNG & CHECKOUT — KHÔNG CẦN NHẬP MÃ',
+  'THỬ ĐỒ AI MIỄN PHÍ TRƯỚC KHI ĐẶT · ĐẶT CẢ BỘ NHANH TẠI PHÒNG THỬ ĐỒ',
+];
 const location=()=>window.location.pathname+window.location.search;
 export function App(){
   const [route,setRoute]=useState(location),[session,setSession]=useState(null),[products,setProducts]=useState({});
@@ -46,32 +53,39 @@ export function App(){
   const refreshCatalog=useCallback(()=>setCatalogVersion(v=>v+1),[]);
   useEffect(()=>{
     let active=true;setInitError('');
-    api('/session').then(s=>{if(active)setSession(s);return api('/products?gender=all&limit=100');}).then(r=>{if(active)setProducts(Object.fromEntries(r.items.map(p=>[p.id,p])));}).catch(e=>{if(active)setInitError(e.message);});
+    api('/session').then(result=>{if(active)setSession(result);}).catch(error=>{if(active)setInitError(error.message);});
     return()=>{active=false;};
   },[redo]);
   useEffect(()=>{
-    if(!catalogVersion&&!session?.profileVersion)return;
-    let active=true;
-    api('/products?gender=all&limit=100').then(r=>{if(active)setProducts(Object.fromEntries(r.items.map(p=>[p.id,p])));}).catch(()=>{});
-    return()=>{active=false;};
-  },[catalogVersion,session?.profileVersion]);
+    if(!session||session.profileSetupPending)return;
+    const abort=new AbortController();
+    api('/products?gender=all&limit=100','GET',undefined,abort.signal)
+      .then(result=>setProducts(Object.fromEntries(result.items.map(p=>[p.id,p]))))
+      .catch(error=>{if(error.name!=='AbortError')setInitError(error.message);});
+    return()=>abort.abort();
+  },[catalogVersion,session?.user?.id,session?.profileVersion,session?.profileSetupPending,redo]);
   const [path,raw]=route.split('?'), params=new URLSearchParams(raw), query=params.get('q')||'';
   const fitting=path==='/fitting-room', account=path==='/account'||path==='/login', checkout=path==='/checkout', shop=!fitting&&!account&&!checkout;
-  const standaloneAuth=account&&Boolean(session)&&!session.user;
+  const standaloneAuth=account&&session&&!session.user;
+  const setupPending=session?.user&&session.profileSetupPending;
   useEffect(()=>{
-    if(!session||session.user||guestMode)return;
-    if(path==='/'&&!query){
-      window.history.replaceState({},'','/account');
-      setRoute('/account');
-    }
-  },[session,guestMode,path,query]);
+    if(!session)return;
+    let target;
+    if(setupPending)target=profileSetupPath;
+    else if(path===profileSetupPath)target=session.user||guestMode?'/':'/account';
+    else if(!session.user&&!guestMode&&path==='/'&&!query)target='/account';
+    if(!target||path===target)return;
+    window.history.replaceState({},'',target);
+    setRoute(target);
+    window.scrollTo(0,0);
+  },[session,setupPending,guestMode,path,query]);
   const handleSession=useCallback(next=>{
     const wasAccount=window.location.pathname==='/account'||window.location.pathname==='/login';
     setSession(next);
     if(next?.user){
       sessionStorage.removeItem('forme.guest');
       setGuestMode(false);
-      if(wasAccount)navigate('/');
+      if(wasAccount&&!next.profileSetupPending)navigate('/');
     }else{
       sessionStorage.removeItem('forme.guest');
       setGuestMode(false);
@@ -85,6 +99,7 @@ export function App(){
   useEffect(()=>setSearch(query),[query]);
   const profile=session?.profile, cart=session?.cart||emptyCart;
   async function saveProfile(p,say=true){const value=await api('/profile','PUT',p);setSession(value);if(say)notify('Đã lưu hồ sơ vóc dáng.');return value;}
+  async function skipProfile(){setSession(await api('/profile/skip','POST'));}
   async function saveAddresses(addresses,say=true){const value=await api('/addresses','PUT',{addresses});setSession(value);if(say)notify('Đã cập nhật sổ địa chỉ nhận hàng.');return value;}
   async function add(p,size){const next=await api('/cart/items','POST',{productId:p.id,size});setSession(s=>({...s,cart:next}));notify(`Đã thêm ${p.name} · size ${size}`);}
   async function addOutfit(items){const next=await api('/cart/items','POST',{items});setSession(s=>({...s,cart:next}));}
@@ -99,10 +114,12 @@ export function App(){
     if(window.innerWidth<=640) setMenu(v=>!v);
     else setCollapsed(v=>!v);
   };
-  if(standaloneAuth){
+  if(setupPending)return <ProfileSetup session={session} save={saveProfile} skip={skipProfile}/>;
+  if(!session||standaloneAuth||path===profileSetupPath){
     return <>
       {initError&&<div className="boot-error auth-boot-error" role="alert"><CircleAlert size={16}/> {initError} <button className="text-button" onClick={()=>setRedo(n=>n+1)}>Tải lại</button></div>}
-      <Account session={session} onSession={handleSession} onContinueGuest={continueAsGuest} {...{products,navigate,editProfile,notify}}/>
+      {standaloneAuth?<Account session={session} onSession={handleSession} onContinueGuest={continueAsGuest} {...{products,navigate,editProfile,notify}}/>:
+        !initError&&<main className="shell page-loading" aria-busy="true">Đang tải…</main>}
       {toast&&<div className="toast" role="status">{toast}<IconButton label="Đóng thông báo" onClick={()=>setToast('')}><X size={15}/></IconButton></div>}
     </>;
   }
@@ -193,16 +210,25 @@ export function App(){
     </aside>
 
     <div className="app-main">
+      <div className="promo-marquee" role="region" aria-label="Thông báo ưu đãi phối set">
+        <div className="promo-marquee-track">
+          <div className="promo-marquee-group">
+            {promoItems.map((text,i)=><span className="promo-marquee-item" key={i}><Sparkles size={13} aria-hidden="true"/> {text}</span>)}
+          </div>
+          <div className="promo-marquee-group" aria-hidden="true">
+            {promoItems.map((text,i)=><span className="promo-marquee-item" key={'dup-'+i}><Sparkles size={13} aria-hidden="true"/> {text}</span>)}
+          </div>
+        </div>
+      </div>
       {initError&&<div className="shell boot-error" role="alert"><CircleAlert size={16}/> {initError} <button className="text-button" onClick={()=>setRedo(n=>n+1)}>Tải lại</button></div>}
-      {!session&&path==='/'&&!query&&!guestMode?<main className="shell page-loading" aria-busy="true">Đang tải…</main>:
-        fitting?<Fitting session={session} products={products} itemId={params.get('item_id')||''} itemsParam={params.get('items')||''} look={params.get('look')} navigate={navigate} onSession={setSession} {...{saveProfile,onCart,notify}} addToCart={add} addOutfitToCart={addOutfit} onItem={setItem} onTryOnLinked={setTryOnJobId}/>:
+      {fitting?<Fitting session={session} products={products} itemId={params.get('item_id')||''} itemsParam={params.get('items')||''} look={params.get('look')} navigate={navigate} onSession={setSession} {...{saveProfile,onCart,notify}} addToCart={add} addOutfitToCart={addOutfit} onItem={setItem} onTryOnLinked={setTryOnJobId}/>:
         checkout?<Checkout session={session} onSession={setSession} onSaveAddresses={saveAddresses} navigate={navigate} tryOnJobId={params.get('tryOnJobId')||tryOnJobId} onCatalogChange={refreshCatalog} onOrderCreated={()=>{setTryOnJobId(null);refreshCatalog();}}/>:
         account?<Account session={session} onSession={handleSession} onContinueGuest={continueAsGuest} onCatalogChange={refreshCatalog} onSaveAddresses={saveAddresses} {...{products,navigate,editProfile,notify}}/>:
         <Shop {...{session,navigate,query,onCart,onDetail,products,favoriteIds,catalogVersion}} onToggleFavorite={toggleFavorite} openFavorites={()=>setDialog({type:'favorites'})} openChat={()=>setChat(true)} />}
       <footer className="site-footer"><div className="shell footer-inner"><Link to="/" navigate={navigate} className="brand"><strong>FORME<span>°</span></strong><small>STUDIO</small></Link><span>© {new Date().getFullYear()} FORME Studio</span><Link to={tryUrl()} navigate={navigate}>Phòng thử đồ <ArrowUpRight size={15}/></Link></div></footer>
     </div>
 
-    {session&&!account&&!checkout&&<Chat open={chat} setOpen={setChat} session={session} {...{products,navigate}} page={fitting?'fitting':'shop'} productId={fitting?item:undefined}/>}
+    {session&&!account&&!checkout&&<Chat open={chat} setOpen={setChat} session={session} {...{products,navigate}} page={fitting?'fitting':'shop'} productId={fitting?item:undefined} outfitIds={fitting?(params.get('items')?params.get('items').split(',').filter(Boolean):(item?[item]:[])):[]}/>}
     {dialog?.type==='profile'&&session&&<ProfileDialog {...{session,close,navigate}} save={saveProfile}/>}
     {dialog?.type==='size'&&<SizeDialog product={dialog.product} showTry={dialog.showTry} {...{profile,close,navigate,add}}/>}
     {dialog?.type==='cart'&&<Cart {...{cart,session,close,notify,tryOnJobId,navigate}} update={updateCart} onSaveAddresses={saveAddresses} onCatalogChange={refreshCatalog} onOrderCreated={nextCart=>{setSession(s=>({...s,cart:nextCart||emptyCart}));setTryOnJobId(null);refreshCatalog();}}/>}

@@ -723,6 +723,10 @@ export async function createStore(target) {
   const db = new DatabaseSync(target);
   db.exec(SQLITE_SCHEMA);
   try { db.exec('ALTER TABLE products ADD COLUMN meta TEXT'); } catch {}
+  const orderColumns = new Set(db.prepare('PRAGMA table_info(orders)').all().map(column => column.name));
+  if (!orderColumns.has('payment_status')) db.exec("ALTER TABLE orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'unpaid'");
+  if (!orderColumns.has('estimated_delivery')) db.exec('ALTER TABLE orders ADD COLUMN estimated_delivery TEXT');
+  if (!orderColumns.has('cancelled_at')) db.exec('ALTER TABLE orders ADD COLUMN cancelled_at INTEGER');
 
   const sqliteTxStorage = new AsyncLocalStorage();
   let sqliteTxQueue = Promise.resolve();

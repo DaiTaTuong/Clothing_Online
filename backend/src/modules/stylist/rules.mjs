@@ -152,23 +152,70 @@ export function ranked(filters = {}, profile = null, chat = false, stockMap = nu
   return { intent, results };
 }
 
-export function answer(message, profile, current, history = [], stockMap = null) {
-  const q = normalize(message);
-  if (/^(chao|hello|hi|xin chao|alo|hey)[ .!]*$/.test(q)) {
-    return { text: 'Chào bạn! Hôm nay bạn muốn tìm đồ hay phối set đi đâu? Cho mình biết giới tính, dịp mặc hoặc ngân sách nhé.', cards: [] };
+export function detectPronouns(text) {
+  const q = normalize(text);
+  if (!/\b(xung|goi|xung ho|cach xung)\b/.test(q)) return null;
+  if (/\b(xung em|goi anh|la anh)\b/.test(q) && /\b(anh|em)\b/.test(q) && !/\bchi\b/.test(q)) {
+    return { bot: 'em', user: 'anh' };
   }
-  if (/^(cam on|thank|thanks|ok|oke|okay|tam biet|bye)[ .!]*$/.test(q)) {
-    return { text: 'Không có chi bạn nhé! Khi nào cần tư vấn phối đồ hoặc thử đồ ảo cứ nhắn lại cho mình.', cards: [] };
+  if (/\b(xung em|goi chi|la chi)\b/.test(q) && /\bchi\b/.test(q)) {
+    return { bot: 'em', user: 'chị' };
+  }
+  if (/\b(xung em|goi ban|la ban)\b/.test(q) && /\bem\b/.test(q)) {
+    return { bot: 'em', user: 'bạn' };
+  }
+  if (/\b(xung minh|goi ban|mac dinh)\b/.test(q)) {
+    return { bot: 'mình', user: 'bạn' };
+  }
+  if (/\b(goi toi|la toi|xung shop)\b/.test(q)) {
+    return { bot: 'shop', user: 'bạn' };
+  }
+  return null;
+}
+
+export function applyPronouns(text, pronouns) {
+  if (!text || !pronouns) return text;
+  const bot = pronouns.bot || 'mình';
+  const user = pronouns.user || 'bạn';
+  if (bot === 'mình' && user === 'bạn') return text;
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  return String(text)
+    .replace(/(^|[\s.!?,])Mình(?=$|[\s.!?,])/g, `$1${cap(bot)}`)
+    .replace(/(^|[\s.!?,])mình(?=$|[\s.!?,])/g, `$1${bot}`)
+    .replace(/(^|[\s.!?,])Bạn(?=$|[\s.!?,])/g, `$1${cap(user)}`)
+    .replace(/(^|[\s.!?,])bạn(?=$|[\s.!?,])/g, `$1${user}`);
+}
+
+export function answer(message, profile, current, history = [], stockMap = null, pronouns = null) {
+  const q = normalize(message);
+  const replyWith = (text, cards = []) => ({ text: applyPronouns(text, pronouns), cards });
+  const curIntent = parseIntent(message);
+  const hasShoppingSignal = Boolean(
+    curIntent.category || curIntent.occasion || curIntent.cut || curIntent.budget !== null || curIntent.outfit || curIntent.tall || curIntent.requestedSize
+  );
+
+  const requestedPronouns = detectPronouns(message);
+  if (requestedPronouns && !hasShoppingSignal) {
+    const active = requestedPronouns;
+    return {
+      text: applyPronouns(`Dạ vâng, từ giờ mình sẽ xưng "${active.bot}" và gọi bạn là "${active.user}" nhé! Bạn đang muốn tìm đồ hay phối set cho dịp nào ạ?`, active),
+      cards: [],
+    };
+  }
+  if (!hasShoppingSignal && /^(?:xin\s+)?(?:chao|hello|hi|alo|hey)(?:\s+(?:shop|em|anh|chi|ban|ad|stylist|nha|nhe|oi|a|ne|voi)){0,3}[ .!?]*$/.test(q)) {
+    return replyWith('Chào bạn! Hôm nay bạn muốn tìm đồ hay phối set đi đâu? Cho mình biết giới tính, dịp mặc hoặc ngân sách nhé.');
+  }
+  if (!hasShoppingSignal && /^(?:cam on|thank|thanks|ok|oke|okay|tam biet|bye)(?:\s+(?:shop|em|anh|chi|ban|ad|stylist|nhieu|lam|nha|nhe|a|ne)){0,4}[ .!?]*$/.test(q)) {
+    return replyWith('Không có chi bạn nhé! Khi nào cần tư vấn phối đồ hoặc thử đồ ảo cứ nhắn lại cho mình.');
   }
   if (/\b(doi tra|bao hanh|giao hang|phi ship|van chuyen|thanh toan|dia chi shop|o dau)\b/.test(q) && !/\b(ao|quan|dam|vay|set|phoi)\b/.test(q)) {
-    return { text: 'FORME Studio hỗ trợ giao hàng dự kiến khoảng 3 ngày, thanh toán COD, chuyển khoản VietQR, MoMo hoặc thẻ, và bạn có thể hủy đơn chưa thanh toán ngay trong mục Tài khoản. Bạn cần mình gợi ý thêm mẫu đồ nào không?', cards: [] };
+    return replyWith('FORME Studio hỗ trợ giao hàng dự kiến khoảng 3 ngày, thanh toán COD, chuyển khoản VietQR, MoMo hoặc thẻ, và bạn có thể hủy đơn chưa thanh toán ngay trong mục Tài khoản. Bạn cần mình gợi ý thêm mẫu đồ nào không?');
   }
 
   const userHistory = history.filter(m => m.role === 'user');
   const previous = userHistory.at(-1)?.text || '';
   const historyGender = [...userHistory].reverse().map(m => parseIntent(m.text).gender).find(Boolean) || '';
   const followup = /^((con|the|neu) |duoi |tam |khoang |size |thi sao)/.test(q);
-  const curIntent = parseIntent(message);
   const effectiveGender = curIntent.gender || historyGender || profile?.gender || '';
 
   let rankedRes;
@@ -193,14 +240,14 @@ export function answer(message, profile, current, history = [], stockMap = null)
   if (wantMeasureGuide) {
     const currentCard = current ? ranked({ q: current.name }, profile, true, stockMap).results.filter(r => r.productId === current.id).slice(0, 1) : [];
     const currentSize = currentCard[0]?.recommendedSize ? ` Với ${current.name}, hồ sơ hiện tại đang gợi ý tham khảo size ${currentCard[0].recommendedSize}.` : '';
-    return {
-      text: `Có bạn nhé: hệ thống dùng chiều cao và cân nặng trong Hồ sơ vóc dáng để đối chiếu bảng size chuẩn (XS–3XL) và gợi ý size phù hợp nhất.${currentSize} Gợi ý size chỉ mang tính tham khảo, nếu phân vân giữa 2 size bạn có thể ưu tiên size lớn hơn.`,
-      cards: currentCard,
-    };
+    return replyWith(
+      `Có bạn nhé: hệ thống dùng chiều cao và cân nặng trong Hồ sơ vóc dáng để đối chiếu bảng size chuẩn (XS–3XL) và gợi ý size phù hợp nhất.${currentSize} Gợi ý size chỉ mang tính tham khảo, nếu phân vân giữa 2 size bạn có thể ưu tiên size lớn hơn.`,
+      currentCard,
+    );
   }
-  if (wantSize && !profile) return { text:'Bạn cập nhật số đo chiều cao và cân nặng trong Hồ sơ vóc dáng nhé. Mình sẽ đối chiếu bảng size của từng món, và bạn vẫn có thể tự chọn size khi thêm vào giỏ.', cards };
-  if (!cards.length) return { text:'Mình chưa tìm được món đáp ứng các tiêu chí này. Bạn muốn đổi ngân sách, loại trang phục hay dịp mặc?', cards };
-  if (wantSize) return { text:cards.map(r=>r.recommendedSize ? `${r.product.name}: tham khảo size ${r.recommendedSize} theo số đo đã lưu.` : `${r.product.name}: chưa có size phù hợp còn hàng theo bảng mẫu.`).join(' '), cards };
+  if (wantSize && !profile) return replyWith('Bạn cập nhật số đo chiều cao và cân nặng trong Hồ sơ vóc dáng nhé. Mình sẽ đối chiếu bảng size của từng món, và bạn vẫn có thể tự chọn size khi thêm vào giỏ.', cards);
+  if (!cards.length) return replyWith('Mình chưa tìm được món đáp ứng các tiêu chí này. Bạn muốn đổi ngân sách, loại trang phục hay dịp mặc?', cards);
+  if (wantSize) return replyWith(cards.map(r=>r.recommendedSize ? `${r.product.name}: tham khảo size ${r.recommendedSize} theo số đo đã lưu.` : `${r.product.name}: chưa có size phù hợp còn hàng theo bảng mẫu.`).join(' '), cards);
   const setPricing = intent.outfit && cards.length > 1 ? calculateComboPricing(cards.map(r => r.product)) : null;
   const setup = setPricing
     ? (setPricing.comboApplied
@@ -211,5 +258,5 @@ export function answer(message, profile, current, history = [], stockMap = null)
   const advice = /\b(mau nao|mau gi|ton da)\b/.test(q) && profile ? ` Với tông ${tones[profile.tone].name.toLowerCase()}, thử ${cards[0].product.color.toLowerCase()} để tạo điểm nhấn.` :
     intent.tall ? ' Cạp cao và đường dọc có thể tạo cảm giác chân dài hơn.' : ` ${cards[0].product.description}`;
   const neck = profile?.faceShape && /\b(co ao|khuon mat|co gi)\b/.test(q) ? (['round','square'].includes(profile.faceShape) ? ' Bạn có thể thử cổ chữ V hoặc cổ mở.' : ' Bạn có thể thử cổ vuông hoặc cổ tròn theo sở thích.') : '';
-  return { text:setup+advice+neck, cards };
+  return replyWith(setup+advice+neck, cards);
 }
