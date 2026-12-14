@@ -27,7 +27,7 @@ Cập nhật `DATABASE_URL` (PostgreSQL/Supabase hoặc `.runtime/forme.sqlite` 
 # (Tùy chọn) Chạy PostgreSQL local bằng Docker
 docker compose up -d
 
-# Tạo đủ 7 bảng (accounts, sessions, states, media, jobs, usage, orders) và seed tài khoản mẫu
+# Tạo đủ 10 bảng (accounts, sessions, cognito_sessions, states, media, jobs, usage, orders, inventory, products) và seed tài khoản mẫu
 npm.cmd run db:seed
 ```
 

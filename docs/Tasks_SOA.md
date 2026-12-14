@@ -10,7 +10,7 @@
 ## 📌 NGUYÊN TẮC THIẾT KẾ VÀ PHẠM VI DỰ ÁN
 
 1. **Phân tách Trách nhiệm Giao diện & Dịch vụ Rõ ràng (5 Thành viên):**
-   * **Doãn Duy Lợi** phụ trách **UI giao diện chung** cho cả nhóm (`frontend/src/app/App.jsx`, `components/ui/index.jsx`, `styles.css`, Auth & Onboarding `ProfileSetup`), **Quản trị sản phẩm & tồn kho** (`AddProductDialog`, nút **Sửa**, `POST /api/admin/products`, `PATCH /api/admin/products/:id` với Supabase Storage + `products.meta`), **Backend API Gateway** (`backend/src/server.mjs`), **Database Adapter** PostgreSQL/Supabase & SQLite (`backend/src/platform/store.mjs` — 10 bảng), tích hợp **Amazon Cognito** (`backend/src/platform/cognito.mjs`), Privacy Engine TTL 24h và **Lead Security Review** (`tests/security.test.mjs`).
+   * **Doãn Duy Lợi** phụ trách **UI giao diện chung** cho cả nhóm (`frontend/src/app/App.jsx`, `components/ui/index.jsx`, `styles.css`, Auth & Onboarding `ProfileSetup`), **Quản trị sản phẩm & tồn kho** (`AddProductDialog`, nút **Sửa**, `POST /api/admin/products`, `PATCH /api/admin/products/:id` với Supabase Storage + `products.meta`), **Backend API Gateway** (`backend/src/server.mjs`), **Database Adapter** PostgreSQL/Supabase & SQLite (`backend/src/platform/store.mjs` — **10 bảng**), tích hợp **Amazon Cognito** (`backend/src/platform/cognito.mjs`), Privacy Engine TTL 24h và **Lead Security Review** (`tests/security.test.mjs`).
    * **Nguyễn Xuân Tường** *(Nhóm trưởng)* phụ trách phân hệ **Catalog, Search, Cart & Checkout Orders** (`catalog-cart.routes.mjs`), giao diện Cửa hàng (`Shop.jsx`), Thanh toán (`Checkout.jsx`), quản lý đơn hàng & tồn kho (`Account.jsx`, `PATCH /api/admin/inventory`), **Orders Lifecycle `v1 → v2`**, tài liệu DX (`API_Quickstart_DX.md`, `Lifecycle_Plan.md`, Postman), Release `v1.0.0` và tổng hợp báo cáo/slide.
    * **Hoàng Lâm Tùng** phụ trách **AI Stylist (AI-First LLM + Rule Ranking)** (`stylist.routes.mjs` qua `assistWithLlm()`, `rules.mjs` theo `stockMap`, `llm.mjs`), thuật toán giải quyết xung đột slot & phân tầng `validateAndOrderOutfit` kèm ưu đãi **combo 5%** (`calculateComboPricing`), chuẩn hóa **Dataset 17 sản phẩm mẫu hiện hành** trong `data/catalog.mjs` (`registerProduct`/`unregisterProduct`) và **Lead Automated Test Report & Coverage Analysis** (`Test_Report.md`).
    * **Nguyễn Phúc Thành** phụ trách **Media TTL & Async Try-On Jobs** (`media-jobs.routes.mjs`, `jobs.mjs` — `202 Accepted` + Polling `GET /api/jobs/:id`), **Giao diện Phòng thử đồ 3 cột** (`Fitting.jsx`, `jobs.js` — Camera Silhouette Guide, đo sáng, đếm ngược `3s/5s`, `keepBackground`, Before/After `clip-path`, lịch sử `?look=`, mua cả bộ), `tests/media-jobs.test.mjs`, **Lead Backend Load Testing** (`scripts/load-test.mjs`, `Performance_Evidence.md`) và kịch bản Demo Bảo vệ.
@@ -30,7 +30,7 @@
 - **PHẦN 1. BẢN THIẾT KẾ KIẾN TRÚC HỆ THỐNG (SYSTEM ARCHITECTURE & DESIGN)**
   - 1.1. Sơ đồ Kiến trúc Tổng thể (SOA System Blueprint)
   - 1.2. Thiết kế Phòng phối đồ AI & Camera Guide (`Nguyễn Phúc Thành`)
-  - 1.3. Thiết kế Backend Gateway, PostgreSQL/SQLite, Amazon Cognito & UI Giao diện chung (`Doãn Duy Lợi`)
+  - 1.3. Thiết kế Backend Gateway, PostgreSQL/SQLite (10 bảng lõi), Amazon Cognito & UI Giao diện chung (`Doãn Duy Lợi`)
   - 1.4. Thiết kế AI Stylist, Thuật toán Layering & Dataset (`Hoàng Lâm Tùng`)
   - 1.5. Thiết kế AI Vision Pipeline 2 Bước & Vòng đời 3 thế hệ VTON (`An Đức Minh Trí`)
   - 1.6. Chuẩn hóa Hợp đồng API Dùng chung (OpenAPI 3.0.3 JSON Specifications)
@@ -47,7 +47,7 @@
 - **PHẦN 4. TỔNG HỢP ENDPOINT, ĐẢM BẢO THIẾT KẾ API, MÔ HÌNH DỮ LIỆU & ERD**
   - 4.1. Danh sách đầy đủ Endpoint của ứng dụng (Backend Gateway SOA + AI Microservice)
   - 4.2. Cơ chế Đảm bảo Thiết kế API (API Design Assurance & SOA Quality Attributes)
-  - 4.3. Mô hình Dữ liệu (11 Bảng PostgreSQL/SQLite + Catalog tĩnh)
+  - 4.3. Mô hình Dữ liệu (10 Bảng PostgreSQL/SQLite + Catalog tĩnh)
   - 4.4. Mô hình Quan hệ Thực thể (ERD)
 - **PHẦN 5. ĐẶC TẢ USE CASES & BIỂU ĐỒ TUẦN TỰ (SEQUENCE DIAGRAMS)**
   - 5.1. Các tác nhân (Actors)
@@ -79,7 +79,7 @@
 │                         (Doãn Duy Lợi thiết kế & phát triển lõi)                     │
 │  • 5 SOA Routers độc lập: identity | catalog-cart (v1→v2) | stylist | media-jobs | ai │
 │  • Amazon Cognito IdP (cognito.mjs, aws-jwt-verify) + Local scrypt fallback          │
-│  • Dual DB Store (PostgreSQL/Supabase & SQLite `:memory:`) — 11 bảng dữ liệu          │
+│  • Dual DB Store (PostgreSQL/Supabase & SQLite `:memory:`) — 10 bảng đồng bộ         │
 │  • Privacy Engine (store.sweep() mỗi 60s dọn TTL 24h), CSRF Origin, Rate-limit       │
 │  • Async Try-On Queue (202 Accepted) + Content-Addressed SHA-256 Cache               │
 └───────────┬─────────────────────────────┬───────────────────────────────┬────────────┘
@@ -137,7 +137,7 @@ Thành viên **Nguyễn Phúc Thành** phụ trách thiết kế và lập trìn
 
 ---
 
-### 1.3. Thiết kế Cơ bản: Backend Gateway, Database (11 Bảng), Amazon Cognito & UI Chung (`Doãn Duy Lợi`)
+### 1.3. Thiết kế Cơ bản: Backend Gateway, Database (10 Bảng lõi), Amazon Cognito & UI Chung (`Doãn Duy Lợi`)
 
 Thành viên **Doãn Duy Lợi** thiết kế và phát triển lõi Backend Gateway (`backend/src/server.mjs`, `backend/src/platform/store.mjs`, `backend/src/platform/cognito.mjs`, `backend/src/routes/identity.routes.mjs`) đồng thời xây dựng **UI giao diện chung cho cả nhóm** (`frontend/src/app/App.jsx`, `frontend/src/components/ui/index.jsx`, `frontend/src/styles.css`, Auth & Onboarding `ProfileSetup`).
 
@@ -153,7 +153,7 @@ Thành viên **Doãn Duy Lợi** thiết kế và phát triển lõi Backend Gat
   * **Quản lý mật khẩu & Đăng xuất toàn cục:** `ForgotPasswordCommand`, `ConfirmForgotPasswordCommand`, `ChangePasswordCommand`, `GlobalSignOutCommand`.
   * **Bảo mật Token:** `access_token` lưu phía server trong bảng `cognito_sessions` (gắn với SHA-256 hash của cookie `forme_sid`), tuyệt đối **không lưu token vào `localStorage`** trên trình duyệt. Khi không cấu hình biến môi trường Cognito (hoặc tài khoản demo admin), hệ thống tự động fallback sang xác thực nội bộ bằng `scrypt` + `timingSafeEqual`.
 
-#### 3. Lược đồ Cơ sở Dữ liệu Dual-Engine PostgreSQL & SQLite — 11 Bảng (`backend/src/platform/store.mjs`)
+#### 3. Lược đồ Cơ sở Dữ liệu Dual-Engine PostgreSQL & SQLite — 10 Bảng lõi (`backend/src/platform/store.mjs`)
 `createStore(target)` tự động nhận diện `postgresql://` (Supabase Session Pooler / Docker PostgreSQL dùng `pg` `Pool` + `AsyncLocalStorage` transaction) hoặc SQLite (`.runtime/forme.sqlite` / `:memory:` cho test nhanh):
 ```sql
 -- 1. accounts: Tài khoản người dùng (Cognito sub hoặc UUID) & Quản trị
@@ -170,7 +170,7 @@ Thành viên **Doãn Duy Lợi** thiết kế và phát triển lõi Backend Gat
 -- 9. inventory: Tồn kho động theo size (product_id, size, quantity CHECK >= 0, updated; PK(product_id, size))
 -- 10. products: Danh mục sản phẩm (17 mẫu seed + sản phẩm Admin thêm/sửa kèm cột JSON meta & URL ảnh Supabase/local)
 ```
-*(Ghi chú: Toàn bộ schema 10 bảng được định nghĩa đồng bộ trong `PG_SCHEMA` và `SQLITE_SCHEMA` tại `backend/src/platform/store.mjs` kèm bộ nhớ đệm 30 giây `cachedLoader` cho catalog/inventory/images/soldCount và tự động `invalidate()` khi đặt/hủy đơn, thêm/sửa sản phẩm hoặc cập nhật kho).*
+*(Ghi chú: Toàn bộ schema 10 bảng được định nghĩa đồng bộ trong `PG_SCHEMA` và `SQLITE_SCHEMA` tại `backend/src/platform/store.mjs` kèm bộ nhớ đệm 30 giây `cachedLoader` cho catalog/inventory/images/soldCount và tự động `invalidate()` khi đặt/hủy đơn, thêm/sửa sản phẩm hoặc cập nhật kho. Bảng **`cognito_sessions`** lưu `access_token` Cognito phía server gắn với SHA-256 của cookie `forme_sid` để thực hiện `ChangePasswordCommand` và `GlobalSignOutCommand` khi user dùng Cognito mà không lộ token ra trình duyệt.)*
 
 #### 4. Cơ chế Bảo mật Dữ liệu & Tự động Xóa ảnh sau 24h (Privacy Engine)
 * Mọi ảnh và lượt thử đồ của phiên khách được gán thời hạn `expires = now() + 86400000` (24 giờ). Khi người dùng đăng nhập và bấm **Lưu kết quả** (hoặc khi `mergeSession()` chuyển dữ liệu khách sang tài khoản), thời hạn được gia hạn lên **30 ngày**.
@@ -306,9 +306,9 @@ Dự án chia đều cho **5 thành viên (20% khối lượng / người)**, k�
 
 | Thành viên | File đặc tả JSON & Router SOA | Phân hệ Web / Hệ thống / AI & QA Tuần 15 | Tỷ trọng |
 | :--- | :--- | :--- | :---: |
-| **Doãn Duy Lợi** | `docs/api/common-schemas.json`<br>`docs/api/01-identity-profile.json`<br>`backend/src/routes/identity.routes.mjs` | **UI Giao diện chung, API Gateway, Dual DB (11 bảng), Amazon Cognito & Lead Security Review:** Navigation rail, `ProfileSetup`, Auth OTP/JWT (`cognito.mjs`), `store.mjs` (PG/SQLite), TTL 24h `sweep()`, `tests/security.test.mjs`, `Security_Review.md` & Ops trong `Lifecycle_Plan.md` | **20%** |
+| **Doãn Duy Lợi** | `docs/api/common-schemas.json`<br>`docs/api/01-identity-profile.json`<br>`backend/src/routes/identity.routes.mjs` | **UI Giao diện chung, API Gateway, Dual DB (10 bảng PG/SQLite), Amazon Cognito & Lead Security Review:** Navigation rail, `ProfileSetup`, Auth OTP/JWT (`cognito.mjs`), `store.mjs` (PG/SQLite), TTL 24h `sweep()`, `tests/security.test.mjs`, `Security_Review.md` & Ops trong `Lifecycle_Plan.md` | **20%** |
 | **Nguyễn Xuân Tường** *(Nhóm trưởng)* | `docs/api/02-catalog-cart.json`<br>`backend/src/routes/catalog-cart.routes.mjs` | **Shop, Checkout, Seller/Admin Product UI, Orders `v1 → v2` & Final Release:** Catalog/Search/Cart/Orders, tồn kho động & hủy đơn hoàn kho, `ProductDialog.jsx`, `Deprecation`/`Sunset`/`Link` (`v1→v2`), `Lifecycle_Plan.md`, `API_Quickstart_DX.md`, Postman, tag `v1.0.0`, Báo cáo & Slide | **20%** |
-| **Hoàng Lâm Tùng** | `docs/api/03-stylist-chat.json`<br>`backend/src/routes/stylist.routes.mjs` | **AI Stylist, Layering, Dataset & Lead Automated Test Report:** `validateAndOrderOutfit` + combo 5%, `rules.mjs` ↔ `llm.mjs` (Gemini JSON/OpenAI fallback), Dataset 17 SP chuẩn hóa, tổng hợp `Test_Report.md` & phân tích coverage Node.js (`92.85% line`) | **20%** |
+| **Hoàng Lâm Tùng** | `docs/api/03-stylist-chat.json`<br>`backend/src/routes/stylist.routes.mjs` | **AI Stylist, Layering, Dataset & Lead Automated Test Report:** `validateAndOrderOutfit` + combo 5%, `rules.mjs` ↔ `llm.mjs` (Gemini JSON/OpenAI fallback), Dataset 17 SP chuẩn hóa, tổng hợp `Test_Report.md` & phân tích coverage Node.js (`53/53 PASS`, Line `83.16%`, Branch `81.37%`) | **20%** |
 | **Nguyễn Phúc Thành** | `docs/api/04-media-tryon-jobs.json`<br>`backend/src/routes/media-jobs.routes.mjs` | **Fitting Room UI, Media/Jobs & Lead Backend Load Testing:** `Fitting.jsx` (Layout 3 cột, Camera Guide, Countdown 3s/5s, `keepBackground`, Before/After `clip-path`, lịch sử `?look=`, mua cả bộ), `tests/media-jobs.test.mjs`, `scripts/load-test.mjs`, `Performance_Evidence.md` & Kịch bản Demo | **20%** |
 | **An Đức Minh Trí** | `docs/api/05-ai-vision.json`<br>`backend/src/routes/ai-vision.routes.mjs` | **AI Vision Microservice (FastAPI), 3 thế hệ VTON & Resilience:** `CatVTON` (`SegFormer-B2-Clothes`, CUDA/ROCm), `HR-VITON` (Kaggle/local `SSIM 0.8629`), `VITON-HD`, SHA-256 Cache, `ai-service/test_*.py` (42 tests) + `scripts/hrviton` (18 tests) + `tests/ai-gateway-resilience.test.mjs` (7 tests) & AI Model Lifecycle | **20%** |
 
@@ -316,8 +316,8 @@ Dự án chia đều cho **5 thành viên (20% khối lượng / người)**, k�
 
 ### 2.2. Chi tiết đầu việc từng thành viên (API + Web/AI + QA)
 
-#### 1. Doãn Duy Lợi — API Gateway, PostgreSQL/SQLite (11 Bảng), Amazon Cognito, UI Giao diện chung & Lead Security
-* **L1 (API JSON, Gateway & DB):** Hoàn thiện `common-schemas.json`, `01-identity-profile.json`, `identity.routes.mjs` (16 ops OpenAPI + `/api/docs` + `/api/addresses`), `server.mjs` và `store.mjs` (Dual Adapter PostgreSQL Supabase/Docker & SQLite, 11 bảng, `cachedLoader` 30s).
+#### 1. Doãn Duy Lợi — API Gateway, PostgreSQL/SQLite (10 Bảng), Amazon Cognito, UI Giao diện chung & Lead Security
+* **L1 (API JSON, Gateway & DB):** Hoàn thiện `common-schemas.json`, `01-identity-profile.json`, `identity.routes.mjs` (16 ops OpenAPI + `/api/docs` + `/api/addresses`), `server.mjs` và `store.mjs` (Dual Adapter PostgreSQL Supabase/Docker & SQLite, 10 bảng đồng bộ, `cachedLoader` 30s).
 * **L2 (Amazon Cognito & Bảo mật):** Tích hợp `cognito.mjs` (OTP email 6 số, JWT `aws-jwt-verify`, quên/đặt lại/đổi mật khẩu, `GlobalSignOut`, `cognito_sessions`), Cookie `HttpOnly; SameSite=Lax`, CSRF `Origin` (`403`), Rate-limit (`429`), Merge Guest Session (`mergeSession`), RBAC Admin (`403`) & cập nhật kho `PATCH /api/admin/inventory`.
 * **L3 (UI Giao diện chung & Privacy TTL 24h):** Xây dựng App Shell/Navigation Rail (`App.jsx`, `styles.css`), **băng chuyền thông báo ưu đãi đầu trang (`promo-marquee`)**, Shared UI (`components/ui/index.jsx`), giao diện Auth OTP & Onboarding `ProfileSetup` (`/onboarding/profile`); duy trì `store.sweep()` dọn dữ liệu hết hạn mỗi 60s.
 * **L4 (Security Review & Kiểm thử):** Viết `tests/security.test.mjs` (**9/9 PASS**, chứng minh Anti-IDOR `404`, Auth, RBAC, CSRF, SQLi, TTL 24h, Rate-limit), lập `docs/tuan-15/Security_Review.md` (Ma trận rủi ro R1–R6) và mục Release/Monitoring/Incident trong `Lifecycle_Plan.md`.
@@ -332,7 +332,7 @@ Dự án chia đều cho **5 thành viên (20% khối lượng / người)**, k�
 * **T1 (API JSON & Router):** Hoàn thiện `03-stylist-chat.json` và `stylist.routes.mjs` (`GET /api/conversations/:id`, `POST /api/chat`, `POST /api/stylist/validate-outfit`).
 * **T2 (Concurrency & Fallback LLM):** Kiểm soát `chatBusy` (`409`), `SESSION_CHANGED` (`409`), rate-limit (`20 req/phút`), tích hợp Gemini JSON mode / OpenAI fallback mượt về `rules.mjs`, chống prompt injection và hallucination `productId`.
 * **T3 (Thuật toán Layering, Combo 5% & Dataset):** Hoàn thiện `validateAndOrderOutfit` (giải quyết xung đột `top/bottom/outer/dress`, sắp xếp `bottom → top → dress → outer`) tích hợp `calculateComboPricing` (giảm 5% khi >= 2 danh mục) và chuẩn hóa 17 sản phẩm mẫu `data/catalog.mjs` (`gender`, `stock[XS..3XL]`, `.webp` & `.png`).
-* **T4 (Lead Test Report & Coverage Analysis):** Mở rộng test Stylist (20 kịch bản tiếng Việt, prompt injection), chạy đo độ phủ Node.js (`--experimental-test-coverage`: **29/29 PASS**, Line **92.85%**, Branch **80.23%**) và tổng hợp `docs/tuan-15/Test_Report.md` (bao gồm phân tích uncovered areas).
+* **T4 (Lead Test Report & Coverage Analysis):** Mở rộng test Stylist (20 kịch bản tiếng Việt, prompt injection), chạy đo độ phủ Node.js (`--experimental-test-coverage`: toàn bộ 8 file **53/53 PASS**, Line **83.16%**, Branch **81.37%**, Funcs **81.67%**) và tổng hợp `docs/tuan-15/Test_Report.md` (bao gồm phân tích uncovered areas).
 
 #### 4. Nguyễn Phúc Thành — Media, Async Try-On Jobs, Fitting Room UI & Lead Load Testing
 * **Th1 (API JSON & Router):** Hoàn thiện `04-media-tryon-jobs.json`, `media-jobs.routes.mjs` và `backend/src/modules/tryon/jobs.mjs` (`POST/GET/DELETE /api/media`, Async `202 Accepted` + `GET /api/jobs/:id`, `GET/PATCH /api/try-ons`, gia hạn TTL 30 ngày cho member, hàng đợi `queueAiTryOn` kèm `AI_MAX_QUEUE` & `AI_DAILY_LIMIT`).
@@ -371,9 +371,9 @@ Dự án chia đều cho **5 thành viên (20% khối lượng / người)**, k�
 
 | Thành viên | File đặc tả JSON & Router | Nhiệm vụ Web / Hệ thống / AI / QA | Tỷ trọng |
 | :--- | :--- | :--- | :---: |
-| **Doãn Duy Lợi** | `common-schemas.json` + `01-identity-profile.json` + `identity.routes.mjs` | Gateway, PG/SQLite (11 bảng), Amazon Cognito OTP/JWT, UI giao diện chung, TTL 24h, Security Review (`9/9`) & Ops | **20%** |
+| **Doãn Duy Lợi** | `common-schemas.json` + `01-identity-profile.json` + `identity.routes.mjs` | Gateway, PG/SQLite (10 bảng lõi), Amazon Cognito OTP/JWT, UI giao diện chung, TTL 24h, Security Review (`9/9`) & Ops | **20%** |
 | **Nguyễn Xuân Tường** | `02-catalog-cart.json` + `catalog-cart.routes.mjs` | Shop UI, Search/Cart, Checkout Orders, Seller/Admin Product UI, Orders `v1→v2`, Lifecycle/DX, Release `v1.0.0` & Báo cáo | **20%** |
-| **Hoàng Lâm Tùng** | `03-stylist-chat.json` + `stylist.routes.mjs` | AI Stylist (LLM/Rules), Layering + Combo 5%, Dataset 17 SP, Lead Test Report & Coverage (`92.85%`) | **20%** |
+| **Hoàng Lâm Tùng** | `03-stylist-chat.json` + `stylist.routes.mjs` | AI Stylist (LLM/Rules), Layering + Combo 5%, Dataset 17 SP, Lead Test Report & Coverage (`53/53 PASS`, `83.16%`) | **20%** |
 | **Nguyễn Phúc Thành** | `04-media-tryon-jobs.json` + `media-jobs.routes.mjs` | Fitting Room 3 cột, Camera Guide, Before/After, Async `202`/Polling, Load Test (`183.402` req) & Demo Script | **20%** |
 | **An Đức Minh Trí** | `05-ai-vision.json` + `ai-vision.routes.mjs` | AI Microservice (`CatVTON` + `HR-VITON` + `VITON-HD`, CUDA/ROCm), Cache SHA-256, 42 Python + 7 Resilience tests & Model Lifecycle | **20%** |
 | **TỔNG** | **6 file JSON OpenAPI + 5 Router Modules + FastAPI** | **Full-stack SOA + Web + AI Vision Pipeline + QA Suite** | **100%** |
@@ -384,11 +384,11 @@ Dự án chia đều cho **5 thành viên (20% khối lượng / người)**, k�
 
 ### 3.1. Kế hoạch phân chia nhiệm vụ theo từng tuần (Tuần 12–15: `v0.1.0 → v1.0.0`)
 
-Dự án phát triển qua **4 mốc tuần liên tiếp** (Tuần 12 → Tuần 15, hoàn tất `14/12/2026` với `144 commits` và `41 Pull Requests` trên `main`):
+Dự án phát triển qua **4 mốc tuần liên tiếp** (Tuần 12 → Tuần 15, hoàn tất `14/12/2026` với `152 commits` và `41 Pull Requests` trên `main`):
 * **Tuần 1 (`v0.1.0`, Tuần 12: `30/11 – 06/12/2026`, N1–N7):** Khởi tạo nền tảng SOA 5 router, chốt OpenAPI JSON ban đầu, triển khai các dịch vụ cốt lõi, Bước 1 AI Vision, Camera Guide và huấn luyện HR-VITON trên Kaggle.
 * **Tuần 2 (`v0.5.0`, Tuần 13: `07/12 – 13/12/2026`, N8–N14):** Tích hợp xuyên suốt End-to-End (Bước 2 AI, Gateway Cache & TTL 24h, Amazon Cognito + UI chung, Chatbot → Fitting Room → Cart → Checkout), chạy kiểm thử & báo cáo giai đoạn đầu.
 * **Tuần 14 (`v0.9.0`, Technical Evaluation):** Chuyển DB chính sang **PostgreSQL (Supabase/Docker)** kèm bảng `orders` & tồn kho động `inventory`, tích hợp **CatVTON** (`SegFormer-B2-Clothes`, tối đa 3 món/lượt) bên cạnh HR-VITON, hợp nhất OpenAPI 3.0.3 & Swagger UI.
-* **Tuần 15 (`v1.0.0`, Final Defense — Chất lượng API & Đóng gói Sản phẩm):** Hoàn thiện **Cognito OTP/JWT** + `ProfileSetup` + Sổ địa chỉ, **Orders `v1 → v2`** (`Deprecation`/`Sunset`/`Link`) + hủy đơn hoàn kho, **Seller/Admin Product UI**, **Security Review** (`9/9` PASS), **Load Testing** (`183.402` req), **Automated Test & Coverage** (`92.85%` Node + `42` Python + `7` Resilience), `Lifecycle_Plan.md`, `API_Quickstart_DX.md` và Slide bảo vệ.
+* **Tuần 15 (`v1.0.0`, Final Defense — Chất lượng API & Đóng gói Sản phẩm):** Hoàn thiện **Cognito OTP/JWT** + `ProfileSetup` + Sổ địa chỉ, **Orders `v1 → v2`** (`Deprecation`/`Sunset`/`Link`) + hủy đơn hoàn kho, **Seller/Admin Product UI**, **Security Review** (`9/9` PASS), **Load Testing** (`183.402` req), **Automated Test & Coverage** (`53/53` Node `83.16%` + `42` Python + `7` Resilience), `Lifecycle_Plan.md`, `API_Quickstart_DX.md` và Slide bảo vệ.
 
 #### A. Phân công chi tiết Tuần 1 (Thứ Hai 30/11/2026 – Chủ Nhật 06/12/2026)
 
@@ -418,7 +418,7 @@ Dự án phát triển qua **4 mốc tuần liên tiếp** (Tuần 12 → Tuần
 | :--- | :--- | :--- | :--- |
 | **Doãn Duy Lợi** | **Lead Security Review** & Ops/Monitoring | • Bổ sung đầy đủ Cognito endpoints (`confirm-email`, `resend-code`, `forgot-password`, `reset-password`, `change-password`), `ProfileSetup` (`/onboarding/profile` + `POST /api/profile/skip`), Sổ địa chỉ (`GET/PUT /api/addresses`), bảng `cognito_sessions`, cập nhật kho (`PATCH /api/admin/inventory`).<br>• Viết `tests/security.test.mjs` (**9/9 PASS**), đánh giá 4 trụ cột bảo mật + Risk Matrix R1–R6 và mục Ops/Monitoring trong `Lifecycle_Plan.md`. | • `Security_Review.md`, `tests/security.test.mjs`<br>• `Lifecycle_Plan.md` §4 (Ops/Monitoring)<br>• `Huong_dan_chay_demo_Loi_Tuan15.md` |
 | **Nguyễn Xuân Tường** *(Nhóm trưởng)* | **Lead Lifecycle `v1 → v2`**, **DX** & **Release `v1.0.0`** | • Triển khai tồn kho động (`inventory`) + trừ/hoàn kho nguyên tử khi đặt/hủy đơn (`PATCH /api/orders/:id/cancel`), trạng thái thanh toán/vận đơn (`GET /api/admin/orders`, `PATCH /api/orders/:id/status`, `POST /api/orders/:id/payment`), quản lý đơn hàng & kho (`Account.jsx`, `PATCH /api/admin/inventory`).<br>• Triển khai live Orders **`v1 → v2`** (`Deprecation`/`Sunset`/`Link`, envelope `{ data, meta, links }`); xuất OpenAPI 3.0.3 (42 paths / 48 ops), Postman Collection, `Lifecycle_Plan.md`, `API_Quickstart_DX.md`, `CHANGELOG.md`, tag `v1.0.0`, `Bao_cao_cuoi_ky.md` & Slide 12 trang. | • `Lifecycle_Plan.md` §1–2, `API_Quickstart_DX.md`<br>• `Bao_cao_cuoi_ky.md`, `Bao_cao_tien_do_Tuan15.md`<br>• `Slide_Tuan15_Final_Defense.pptx`, `openapi.json` |
-| **Hoàng Lâm Tùng** | **Lead Automated Test Report & Coverage** | • Hoàn thiện test Stylist (20 kịch bản tiếng Việt, fallback `llm.mjs ↔ rules.mjs`, prompt injection, `409`/`429`).<br>• Chạy đo độ phủ toàn dự án (`node --test --experimental-test-coverage`: **29/29 PASS**, Line **92.85%**, Branch **80.23%**, Funcs **89.70%**) và tổng hợp `Test_Report.md` kèm phân tích phần chưa kiểm thử. | • `Test_Report.md`<br>• `evidence/tests/node-tests-coverage.txt` |
+| **Hoàng Lâm Tùng** | **Lead Automated Test Report & Coverage** | • Hoàn thiện test Stylist (20 kịch bản tiếng Việt, fallback `llm.mjs ↔ rules.mjs`, prompt injection, `409`/`429`).<br>• Chạy đo độ phủ toàn dự án (`node --test --experimental-test-coverage`: **53/53 PASS**, Line **83.16%**, Branch **81.37%**, Funcs **81.67%**) và tổng hợp `Test_Report.md` kèm phân tích phần chưa kiểm thử. | • `Test_Report.md`<br>• `evidence/tests/node-tests-coverage.txt` |
 | **Nguyễn Phúc Thành** | **Lead Backend Load Testing** & Demo | • Viết `tests/media-jobs.test.mjs` (IDOR `404`, `413`, `429`), thiết kế `scripts/load-test.mjs` chạy 9 lượt × 30s ở 10/25/50 VUs (**183.402 requests**, 0% lỗi; đối chứng Polling Backoff giảm **82,19%** lượt GET), lập `Performance_Evidence.md`.<br>• Hoàn thiện `scripts/e2e-demo-smoke.mjs`, `Kich_ban_Demo_Final_Defense.md` và bộ 7–10 ảnh chụp E2E (`evidence/demo/`). | • `scripts/load-test.mjs`, `Performance_Evidence.md`<br>• `evidence/perf/` (`charts.svg`, `summary.json`)<br>• `Kich_ban_Demo_Final_Defense.md`, `Ban_giao_Thanh_Tuan15.md` |
 | **An Đức Minh Trí** | **Lead AI Python Tests, Resilience & Model Lifecycle** | • Nâng cấp **CatVTON** (`SegFormer-B2-Clothes`, CUDA + AMD ROCm) là engine mặc định thế hệ 3; giữ **HR-VITON** (gen 2) & **VITON-HD** (gen 1) có rollback & kiểm soát `VTON_VERSION_MISMATCH`.<br>• Hoàn thiện **42 tests** Python (`ai-service/test_*.py`, coverage 65%, `app.py` 79%, `images.py` 97%), **18 tests** `scripts/hrviton`, **7 tests** `tests/ai-gateway-resilience.test.mjs` và mục **AI Model Lifecycle** trong `Lifecycle_Plan.md`. | • `AI_Python_Tests_Tri.md`, `python-ai-service-tests.txt`<br>• `ai-gateway-resilience-test.txt`<br>• `Lifecycle_Plan.md` §3 |
 
@@ -449,7 +449,7 @@ Dự án phát triển qua **4 mốc tuần liên tiếp** (Tuần 12 → Tuần
    * **Local gen-4 EMA (step 30.000):** **SSIM = 0.8629** (↑), **FID paired / unpaired = 13.75 / 16.18** (↓), **CLIP Score paired / unpaired = 26.18 / 27.79** (↑).
    * Kết hợp số đo thực nghiệm **CatVTON** tham khảo trên AMD RX 9060 XT (~43s/1 món, ~88s/2 món, VRAM đỉnh 3,7 GB).
 2. **Bằng chứng Kiểm thử Tự động & Độ phủ Mã nguồn (`Test_Report.md` — Tùng, Lợi, Thành, Trí, Tường):**
-   * **Node.js Core + Media Suite:** **29/29 PASS (0 fail)** trong `2,25s`, coverage **92,85% line / 80,23% branch / 89,70% function**.
+   * **Toàn bộ Node.js Automated Test Suite (`tests/*.test.mjs`):** **53/53 PASS (0 fail)** trong `3,83s`, coverage **83,16% line / 81,37% branch / 81,67% function** (trước khi thêm `cognito.mjs` & Supabase upload đạt 92,85% trên bộ core 29 tests).
    * **Security Test Suite (`tests/security.test.mjs`):** **9/9 PASS (0 fail)** trong `~1,8s` (Auth, RBAC, IDOR, CSRF, SQLi, TTL 24h, Rate-limit).
    * **AI Python Microservice (`ai-service/test_*.py`):** **42/42 PASS (0 fail)** trong `3,7s` (`app.py` 79% branch, `viton/images.py` 97% branch) + **18/18 PASS** `scripts/hrviton` + **7/7 PASS** `tests/ai-gateway-resilience.test.mjs`.
 3. **Bằng chứng Hiệu năng & Load Testing (`Performance_Evidence.md` — Thành):**
@@ -463,8 +463,8 @@ Dự án phát triển qua **4 mốc tuần liên tiếp** (Tuần 12 → Tuần
 ### 3.4. Phân chia thuyết trình và kịch bản demo
 
 * **Nguyễn Xuân Tường *(Nhóm trưởng)*:** Mở đầu kiến trúc tổng quan SOA, demo luồng Shop → Checkout → Seller Product UI, trình bày **API Lifecycle (`v1 → v2` live)**, **API as a Product & DX** và tổng kết dự án.
-* **Doãn Duy Lợi:** Trình bày Kiến trúc Backend Gateway, Dual DB PostgreSQL/SQLite (11 bảng), **Amazon Cognito OTP/JWT**, **UI giao diện chung**, **Security Review (IDOR/CSRF/TTL 24h)** — chạy live `tests/security.test.mjs` (`9/9 PASS`) và mục Ops/Monitoring.
-* **Hoàng Lâm Tùng:** Trình bày AI Stylist (`rules.mjs ↔ llm.mjs`), thuật toán Layering `validateAndOrderOutfit` + combo 5%, Dataset và **Automated Test Report + Code Coverage (`92.85%`)** — chạy live `node --test --experimental-test-coverage`.
+* **Doãn Duy Lợi:** Trình bày Kiến trúc Backend Gateway, Dual DB PostgreSQL/SQLite (10 bảng đồng bộ), **Amazon Cognito OTP/JWT**, **UI giao diện chung**, **Security Review (IDOR/CSRF/TTL 24h)** — chạy live `tests/security.test.mjs` (`9/9 PASS`) và mục Ops/Monitoring.
+* **Hoàng Lâm Tùng:** Trình bày AI Stylist (`rules.mjs ↔ llm.mjs`), thuật toán Layering `validateAndOrderOutfit` + combo 5%, Dataset và **Automated Test Report + Code Coverage (`53/53 PASS`, `83.16%`)** — chạy live `node --test --experimental-test-coverage`.
 * **Nguyễn Phúc Thành:** Trình bày thiết kế Phòng thử đồ 3 cột (`Fitting.jsx`), Camera Silhouette Guide, Async `202 Accepted` + Polling và **Backend Load Testing (`183.402` requests, Polling Backoff `-82,19%`)** — chạy live `scripts/load-test.mjs` & điều phối kịch bản Demo E2E.
 * **An Đức Minh Trí:** Trình bày AI Vision Pipeline 2 bước (`SegFormer-B2-Clothes` / `DWPose + LIP20`), vòng đời 3 thế hệ model (**CatVTON → HR-VITON → VITON-HD**), SHA-256 Cache, kiểm thử Python (**42 tests**) + Resilience (**7 tests**) và các chỉ số học thuật (**SSIM 0.8629, FID, CLIP**).
 
@@ -548,7 +548,7 @@ Hệ thống gồm **42 paths / 48 operations** chuẩn hóa trong `docs/api/ope
 
 ---
 
-### 4.3. Mô hình Dữ liệu (11 Bảng PostgreSQL/SQLite + Catalog tĩnh)
+### 4.3. Mô hình Dữ liệu (10 Bảng PostgreSQL/SQLite + Catalog tĩnh)
 
 Hệ thống hỗ trợ song song **PostgreSQL (Supabase / Docker)** cho môi trường thật và **SQLite** (`.runtime/forme.sqlite` / `:memory:`) cho kiểm thử tự động với **10 bảng quan hệ** trong `backend/src/platform/store.mjs`, kết hợp danh mục nền `data/catalog.mjs`:
 
@@ -815,10 +815,10 @@ sequenceDiagram
 
 ### 5.5. Bố cục Slide Thuyết trình Bảo vệ (Tuần 15)
 
-* **Slide 1–2 — Kiến trúc SOA & Kết quả Mở rộng vượt MVP:** Giới thiệu 5 phân hệ SOA + FastAPI AI Microservice + Amazon Cognito + Dual DB PostgreSQL/SQLite (11 bảng), hoàn thiện **42 paths / 48 operations** OpenAPI 3.0.3 và **11 Use Cases**.
+* **Slide 1–2 — Kiến trúc SOA & Kết quả Mở rộng vượt MVP:** Giới thiệu 5 phân hệ SOA + FastAPI AI Microservice + Amazon Cognito + Dual DB PostgreSQL/SQLite (10 bảng đồng bộ), hoàn thiện **42 paths / 48 operations** OpenAPI 3.0.3 và **11 Use Cases**.
 * **Slide 3–5 — Bằng chứng Chất lượng (Testing, Load Test & AI Benchmark):**
-  * **Test & Coverage (`Test_Report.md`):** Node **29/29 PASS** (**92.85% line / 80.23% branch**), Python AI **42/42 PASS**, HR-VITON **18/18 PASS**, Resilience **7/7 PASS**, Security **9/9 PASS**.
+  * **Test & Coverage (`Test_Report.md`):** Node **53/53 PASS** (**83.16% line / 81.37% branch**), Python AI **42/42 PASS**, HR-VITON **18/18 PASS**, Resilience **7/7 PASS**, Security **9/9 PASS**.
   * **Performance (`Performance_Evidence.md`):** **183.402 requests**, 0% lỗi ở 10–50 VUs; Polling Backoff giảm **82,19%** lượt GET; HR-VITON đạt **SSIM 0.8629**.
 * **Slide 6–7 — Bảo mật Đa lớp & Anti-IDOR (`Security_Review.md`):** Amazon Cognito OTP/JWT (`aws-jwt-verify`), `scrypt`, Cookie `HttpOnly` + SHA-256 session, CSRF `Origin`, RBAC, cách ly `owner` chống IDOR (`404`), Privacy TTL 24h (`sweep()`) & Ma trận rủi ro `R1–R6`.
 * **Slide 8–10 — API Lifecycle (`v1 → v2`), Model Lifecycle & DX (`Lifecycle_Plan.md`, `API_Quickstart_DX.md`):** Demo live `GET /api/v1/orders` (`Deprecation`/`Sunset`/`Link`) → `GET /api/v2/orders`, vòng đời 3 thế hệ AI (`VITON-HD → HR-VITON → CatVTON`), Quickstart `< 5 phút` & Postman Collection.
-* **Slide 11–12 — Tổng kết, Git Contributions & Demo Trực tiếp:** 144 commits / 41 PRs, hạn chế còn lại & kịch bản Demo Tuần 15.
+* **Slide 11–12 — Tổng kết, Git Contributions & Demo Trực tiếp:** 152 commits / 41 PRs, hạn chế còn lại & kịch bản Demo Tuần 15.

@@ -13,7 +13,7 @@
 - **Chế độ Production / Cloud IdP (Amazon Cognito — `backend/src/platform/cognito.mjs`):**
   - Tích hợp **Amazon Cognito User Pool** (`ap-southeast-1_Oj58td0vB`, region Singapore) cho đầy đủ luồng sản phẩm thật: đăng ký gửi mã OTP 6 số xác thực email (`SignUp` / `ConfirmSignUp` / `ResendConfirmationCode`), đăng nhập (`USER_PASSWORD_AUTH` kèm `SECRET_HASH` HMAC-SHA256 phía server), quên/đặt lại mật khẩu qua OTP email (`ForgotPassword` / `ConfirmForgotPassword`), đổi mật khẩu (`ChangePassword`) và thu hồi phiên toàn cục khi đăng xuất (`GlobalSignOut`).
   - Xác minh chữ ký **ID Token JWT** bằng thư viện chính chủ **`aws-jwt-verify`** đối chiếu JWKS (`iss`, `aud`/`client_id`, `token_use`, `exp`) thay vì tự giải mã thủ công.
-  - **Không lưu refresh/access token vào `localStorage`** trên trình duyệt (chống đánh cắp token qua XSS): Backend lưu `access_token` trong bảng riêng `cognito_sessions` gắn với hash phiên và tự động xóa khi đăng xuất hoặc hết hạn.
+  - **Không lưu refresh/access token vào `localStorage`** trên trình duyệt (chống đánh cắp token qua XSS): Backend lưu `access_token` trong bảng riêng **`cognito_sessions`** (khóa chính là SHA-256 hash của cookie `forme_sid`) để phục vụ gọi AWS Cognito **`ChangePasswordCommand`** khi user đổi mật khẩu và **`GlobalSignOutCommand`** khi đăng xuất, sau đó tự động xóa hoặc để `store.sweep()` thu hồi khi hết hạn.
 - **Chế độ Local Fallback (`backend/src/platform/store.mjs`):**
   - Mật khẩu hash bằng **`scrypt`** với `salt` ngẫu nhiên 16 byte riêng từng tài khoản (`randomBytes(16)`), độ dài khóa 64 byte.
   - So sánh mật khẩu bằng **`timingSafeEqual`** (có kiểm tra độ dài buffer trước khi so sánh) để chống tấn công timing attack.
@@ -81,8 +81,8 @@ node --test --experimental-test-coverage tests/security.test.mjs
 | 7 | Privacy Engine dọn dữ liệu hết hạn TTL 24h (`store.sweep()`) | Xóa sạch session, `cognito_sessions`, state khách, media và jobs hết hạn | **PASS** |
 | 8 | Rate limiting chống brute-force trên `/api/auth/login` | Vượt 30 lần/15 phút trả về `429 RATE_LIMIT` kèm `requestId` | **PASS** |
 
-- **Tổng kết:** `9/9 PASS (0 fail)` trong `~1.8s` (log gốc lưu tại `docs/tuan-15/evidence/tests/security-test-log.txt`).
-- **Độ phủ (Coverage) khi chạy toàn bộ test suite (`npm test` + `--experimental-test-coverage`):** Xem chi tiết bảng coverage ở mục 4.
+- **Tổng kết:** `9/9 PASS (0 fail)` trong `~2.15s` (log gốc lưu tại `docs/tuan-15/evidence/tests/security-test-log.txt`).
+- **Độ phủ (Coverage) khi chạy toàn bộ test suite (`npm test` + `--experimental-test-coverage`):** Toàn bộ 8 file test Node.js đạt **53/53 PASS (0 fail)**, tổng độ phủ **83.16% line / 81.37% branch / 81.67% function** (chi tiết trong `docs/tuan-15/Test_Report.md`).
 
 ---
 
