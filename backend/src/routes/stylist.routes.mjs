@@ -1,5 +1,4 @@
-import { byId as defaultCatalog } from '../../../data/catalog.mjs';
-import { loadCatalog } from '../modules/catalog.mjs';
+import { byId, products } from '../../../data/catalog.mjs';
 import { calculateComboPricing, fitSize } from '../../../shared/contracts/index.mjs';
 import { digest, fail, uuid } from '../platform/store.mjs';
 import { answer, detectPronouns } from '../modules/stylist/rules.mjs';
@@ -7,7 +6,7 @@ import { assistWithLlm } from '../modules/stylist/llm.mjs';
 
 const SLOT_ORDER = { bottom: 1, top: 2, dress: 3, outer: 4 };
 
-export function validateAndOrderOutfit(productIds, byId = defaultCatalog) {
+export function validateAndOrderOutfit(productIds) {
   const slots = { top: null, bottom: null, outer: null, dress: null };
   const notifications = [];
 
@@ -73,7 +72,7 @@ export async function handleStylistRoutes(ctx) {
     if (!Array.isArray(d.productIds) || d.productIds.length === 0) {
       throw fail(422, 'INVALID_OUTFIT', 'Cần cung cấp danh sách productIds hợp lệ.');
     }
-    const result = validateAndOrderOutfit(d.productIds, await loadCatalog(store, d.productIds));
+    const result = validateAndOrderOutfit(d.productIds);
     if (result.orderedItems.length === 0) {
       throw fail(422, 'INVALID_OUTFIT', 'Không tìm thấy sản phẩm hợp lệ trong danh mục.');
     }
@@ -89,47 +88,64 @@ export async function handleStylistRoutes(ctx) {
     rate('chat:' + s.owner, 20, 60000);
     chatBusy.add(s.owner);
     try {
-      const current = await state();
-      const catalog = await loadCatalog(store);
-      const catalogList = [...catalog.values()];
-      const product = catalog.get(d.productId);
+      const [current, stockMap] = await Promise.all([state(), store.getStockMap()]);
+      const product = byId.get(d.productId);
+      const liveCatalog = products.map(item => {
+        const liveStock = stockMap.get(item.id);
+        return liveStock ? { ...item, stock: liveStock } : item;
+      });
+      const liveById = new Map(liveCatalog.map(item => [item.id, item]));
+      const page = d.page === 'fitting' ? 'fitting' : 'shop';
       const nextPronouns = detectPronouns(message);
       const activePronouns = nextPronouns || current.chatPronouns || { bot: 'mình', user: 'bạn' };
-      const fallback = answer(message, current.profile, product, current.messages, catalogList, activePronouns);
       const fittingItems = Array.isArray(d.outfitIds) ? d.outfitIds.filter(id => typeof id === 'string').slice(0, 6) : [];
-      const llmReply = await assistWithLlm({
+
+      const fallback = answer(message, current.profile, product, current.messages, stockMap, activePronouns);
+      const llmResult = await assistWithLlm({
         message,
         history: current.messages,
         profile: current.profile,
-        page: d.page === 'fitting' ? 'fitting' : 'shop',
-        current: product,
-        catalog: catalogList,
+        page,
+        current: product ? liveById.get(product.id) || product : null,
+        catalog: liveCatalog,
         fallback,
         cart: current.cart,
         pronouns: activePronouns,
         fittingItems,
       });
+
+      let assistantText;
+      let cards;
+      if (llmResult) {
+        assistantText = llmResult.text;
+        cards = Array.isArray(llmResult.productIds)
+          ? llmResult.productIds
+            .map(id => liveById.get(id))
+            .filter(prod => prod && Object.values(prod.stock || {}).some(qty => Number(qty) > 0))
+            .slice(0, 3)
+            .map(prod => ({
+              productId: prod.id,
+              recommendedSize: fitSize(prod, current.profile),
+            }))
+          : fallback.cards.map(r => ({ productId: r.productId, recommendedSize: r.recommendedSize }));
+      } else {
+        assistantText = fallback.text;
+        cards = fallback.cards.map(r => ({ productId: r.productId, recommendedSize: r.recommendedSize }));
+      }
+
       if (!(await get('SELECT token FROM sessions WHERE token=?', digest(s.token)))) {
         throw fail(409, 'SESSION_CHANGED', 'Phiên đã thay đổi.');
       }
       const latest = await state(), stamp = new Date().toISOString();
       if (nextPronouns) latest.chatPronouns = nextPronouns;
-      const finalText = llmReply?.text || fallback.text;
-      const finalCards = Array.isArray(llmReply?.productIds)
-        ? llmReply.productIds
-            .map(id => catalog.get(id))
-            .filter(p => p && Object.values(p.stock || {}).some(qty => Number(qty) > 0))
-            .slice(0, 3)
-            .map(p => ({ productId: p.id, recommendedSize: fitSize(p, current.profile) }))
-        : fallback.cards.map(r => ({ productId: r.productId, recommendedSize: r.recommendedSize }));
       latest.messages = [
         ...latest.messages,
         { id: uuid(), role: 'user', text: message, createdAt: stamp },
         {
           id: uuid(),
           role: 'assistant',
-          text: finalText,
-          cards: finalCards,
+          text: assistantText,
+          cards,
           createdAt: stamp,
         },
       ].slice(-40);

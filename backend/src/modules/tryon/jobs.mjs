@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { setTimeout as delay } from 'node:timers/promises';
-import { loadCatalog } from '../catalog.mjs';
+import { byId } from '../../../../data/catalog.mjs';
 import { mannequin } from '../../../../shared/contracts/mannequin.mjs';
 import { sampleProfile } from '../../../../shared/contracts/index.mjs';
 import { day, digest, fail, now, uuid } from '../../platform/store.mjs';
@@ -84,7 +84,6 @@ export async function createJobs(store) {
     const state = await store.state(owner);
     if (body.profileVersion !== state.profileVersion) throw fail(409, 'STALE_PROFILE', 'Hồ sơ đã thay đổi. Hãy tải lại phiên.');
     const profile = state.profile || sampleProfile;
-    const byId = await loadCatalog(store, [body.productId, body.outfit?.topId, body.outfit?.bottomId, body.outfit?.dressId]);
     const product = type === 'try-on' ? byId.get(body.productId) : null;
     if (type === 'try-on' && !product) throw fail(404, 'NOT_FOUND', 'Sản phẩm không tồn tại.');
     const mode = type === 'avatar' ? (body.useFace === true ? 'face' : '2d') : (body.mode === 'ai' ? 'ai' : '2d');

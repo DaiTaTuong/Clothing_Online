@@ -19,11 +19,6 @@ export const sizeGuide = {
 export const sampleProfile = { height: 165, weight: 54, bust: 86, waist: 69, hip: 93, tone: 2, gender: '', style: '', faceShape: '' };
 export const genders = { female: 'Nữ', male: 'Nam', unisex: 'Cả hai' };
 export const categoryNames = { tops: 'Áo', bottoms: 'Quần & váy', dresses: 'Đầm liền' };
-export const productCuts = {
-  tops: { tee: 'Áo thun', shirt: 'Áo sơ mi', tank: 'Áo sát nách', knit: 'Áo len', wrap: 'Áo vạt chéo', blazer: 'Áo khoác' },
-  bottoms: { pants: 'Quần dài', jeans: 'Quần jeans', shorts: 'Quần short', skirt: 'Chân váy' },
-  dresses: { dress: 'Đầm liền', shirtDress: 'Đầm sơ mi', slip: 'Đầm hai dây', wrap: 'Đầm vạt chéo' },
-};
 export const occasionNames = { office: 'Đi làm', casual: 'Dạo phố', formal: 'Dự tiệc' };
 export const styles = { minimal: 'Tối giản', classic: 'Thanh lịch', relaxed: 'Thoải mái' };
 export const faceShapes = { oval: 'Trái xoan', round: 'Tròn', square: 'Vuông', heart: 'Trái tim' };

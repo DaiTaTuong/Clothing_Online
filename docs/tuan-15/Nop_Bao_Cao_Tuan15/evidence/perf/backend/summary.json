@@ -1,0 +1,796 @@
+{
+  "metadata": {
+    "startedAt": "2026-12-11T17:19:18.616Z",
+    "node": "v24.20.0",
+    "os": "Windows_NT 10.0.26300 x64",
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12450H",
+    "logicalCpus": 12,
+    "ramGiB": 15.708,
+    "database": "SQLite :memory: (new app per run)",
+    "topology": "client + server, single Node process, HTTP loopback",
+    "ai": "none; actual sharp 2D renderer, not CatVTON",
+    "image": {
+      "width": 512,
+      "height": 768,
+      "pngBytes": 1182593,
+      "jsonBytes": 1576826
+    },
+    "options": {
+      "vus": [
+        10,
+        25,
+        50
+      ],
+      "duration": 30,
+      "warmup": 2,
+      "scenarios": [
+        "read",
+        "stateful",
+        "media"
+      ],
+      "polling": "backoff",
+      "out": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\docs\\tuan-15\\evidence\\perf\\backend"
+    },
+    "percentileMethod": "nearest rank; complete response body; includes non-2xx and network failures",
+    "window": "Stop starting requests at deadline; include in-flight completion in samples and throughput denominator; pacing sleep excluded from drain.",
+    "warmup": "same workload, distinct sessions; samples discarded; measured sessions bootstrapped before measurement",
+    "gitRevision": "9d3a0884bad2d73edf2aebd8106498ea37c3afea",
+    "sharp": "0.34.5",
+    "finishedAt": "2026-12-11T17:24:14.352Z"
+  },
+  "runs": [
+    {
+      "id": "read-10-backoff",
+      "scenario": "read",
+      "vus": 10,
+      "polling": "backoff",
+      "windowSeconds": 30,
+      "elapsedSeconds": 30.012,
+      "requests": 18960,
+      "p50Ms": 15.736,
+      "p95Ms": 24.522,
+      "p99Ms": 30.888,
+      "maxMs": 87.122,
+      "throughputRps": 631.747,
+      "statuses": {
+        "200": 18960
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "endpoints": {
+        "products": {
+          "requests": 9480,
+          "p50Ms": 15.826,
+          "p95Ms": 24.654,
+          "p99Ms": 30.662,
+          "maxMs": 60.242,
+          "throughputRps": 315.874,
+          "statuses": {
+            "200": 9480
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 9480,
+          "p50Ms": 15.636,
+          "p95Ms": 24.274,
+          "p99Ms": 31.418,
+          "maxMs": 87.122,
+          "throughputRps": 315.874,
+          "statuses": {
+            "200": 9480
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 18960,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "read-25-backoff",
+      "scenario": "read",
+      "vus": 25,
+      "polling": "backoff",
+      "windowSeconds": 30,
+      "elapsedSeconds": 30.028,
+      "requests": 16600,
+      "p50Ms": 43.301,
+      "p95Ms": 63.318,
+      "p99Ms": 77.746,
+      "maxMs": 106.751,
+      "throughputRps": 552.817,
+      "statuses": {
+        "200": 16600
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "endpoints": {
+        "products": {
+          "requests": 8300,
+          "p50Ms": 43.011,
+          "p95Ms": 63.719,
+          "p99Ms": 79.12,
+          "maxMs": 106.751,
+          "throughputRps": 276.409,
+          "statuses": {
+            "200": 8300
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 8300,
+          "p50Ms": 43.672,
+          "p95Ms": 62.925,
+          "p99Ms": 76.177,
+          "maxMs": 89.002,
+          "throughputRps": 276.409,
+          "statuses": {
+            "200": 8300
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 16600,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "read-50-backoff",
+      "scenario": "read",
+      "vus": 50,
+      "polling": "backoff",
+      "windowSeconds": 30,
+      "elapsedSeconds": 30.051,
+      "requests": 17988,
+      "p50Ms": 82.421,
+      "p95Ms": 100.375,
+      "p99Ms": 121.629,
+      "maxMs": 141.235,
+      "throughputRps": 598.582,
+      "statuses": {
+        "200": 17988
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "endpoints": {
+        "products": {
+          "requests": 9000,
+          "p50Ms": 82.78,
+          "p95Ms": 100.639,
+          "p99Ms": 120.333,
+          "maxMs": 132.834,
+          "throughputRps": 299.491,
+          "statuses": {
+            "200": 9000
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 8988,
+          "p50Ms": 82.133,
+          "p95Ms": 99.767,
+          "p99Ms": 127.819,
+          "maxMs": 141.235,
+          "throughputRps": 299.092,
+          "statuses": {
+            "200": 8988
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 17988,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-10-backoff",
+      "scenario": "stateful",
+      "vus": 10,
+      "polling": "backoff",
+      "windowSeconds": 30,
+      "elapsedSeconds": 30,
+      "requests": 3480,
+      "p50Ms": 13.588,
+      "p95Ms": 23.781,
+      "p99Ms": 30.159,
+      "maxMs": 44.946,
+      "throughputRps": 116,
+      "statuses": {
+        "200": 3480
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "endpoints": {
+        "cart-add": {
+          "requests": 1160,
+          "p50Ms": 17.264,
+          "p95Ms": 27.646,
+          "p99Ms": 38.951,
+          "maxMs": 44.946,
+          "throughputRps": 38.667,
+          "statuses": {
+            "200": 1160
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 1160,
+          "p50Ms": 12.345,
+          "p95Ms": 20.447,
+          "p99Ms": 27.951,
+          "maxMs": 35.539,
+          "throughputRps": 38.667,
+          "statuses": {
+            "200": 1160
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 1160,
+          "p50Ms": 12.455,
+          "p95Ms": 19.853,
+          "p99Ms": 24.09,
+          "maxMs": 33.483,
+          "throughputRps": 38.667,
+          "statuses": {
+            "200": 1160
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 1160,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-25-backoff",
+      "scenario": "stateful",
+      "vus": 25,
+      "polling": "backoff",
+      "windowSeconds": 30,
+      "elapsedSeconds": 30,
+      "requests": 8700,
+      "p50Ms": 29.186,
+      "p95Ms": 50.549,
+      "p99Ms": 66.418,
+      "maxMs": 98.984,
+      "throughputRps": 290,
+      "statuses": {
+        "200": 8700
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "endpoints": {
+        "cart-add": {
+          "requests": 2900,
+          "p50Ms": 31.763,
+          "p95Ms": 55.831,
+          "p99Ms": 74.535,
+          "maxMs": 98.984,
+          "throughputRps": 96.667,
+          "statuses": {
+            "200": 2900
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 2900,
+          "p50Ms": 29.296,
+          "p95Ms": 50.384,
+          "p99Ms": 63.609,
+          "maxMs": 79.259,
+          "throughputRps": 96.667,
+          "statuses": {
+            "200": 2900
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 2900,
+          "p50Ms": 27.204,
+          "p95Ms": 46.851,
+          "p99Ms": 55.336,
+          "maxMs": 65.826,
+          "throughputRps": 96.667,
+          "statuses": {
+            "200": 2900
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 2900,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-50-backoff",
+      "scenario": "stateful",
+      "vus": 50,
+      "polling": "backoff",
+      "windowSeconds": 30,
+      "elapsedSeconds": 30.06,
+      "requests": 16181,
+      "p50Ms": 68.831,
+      "p95Ms": 110.193,
+      "p99Ms": 167.823,
+      "maxMs": 212.941,
+      "throughputRps": 538.29,
+      "statuses": {
+        "200": 16181
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "endpoints": {
+        "cart-add": {
+          "requests": 5417,
+          "p50Ms": 73.213,
+          "p95Ms": 118.75,
+          "p99Ms": 173.707,
+          "maxMs": 199.25,
+          "throughputRps": 180.206,
+          "statuses": {
+            "200": 5417
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 5382,
+          "p50Ms": 67.286,
+          "p95Ms": 108.935,
+          "p99Ms": 157.895,
+          "maxMs": 212.941,
+          "throughputRps": 179.042,
+          "statuses": {
+            "200": 5382
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 5382,
+          "p50Ms": 66.974,
+          "p95Ms": 104.631,
+          "p99Ms": 140.895,
+          "maxMs": 209.646,
+          "throughputRps": 179.042,
+          "statuses": {
+            "200": 5382
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 5417,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "media-10-backoff",
+      "scenario": "media",
+      "vus": 10,
+      "polling": "backoff",
+      "windowSeconds": 30,
+      "elapsedSeconds": 30,
+      "requests": 300,
+      "p50Ms": 17.904,
+      "p95Ms": 197.922,
+      "p99Ms": 223.768,
+      "maxMs": 242.266,
+      "throughputRps": 10,
+      "statuses": {
+        "200": 200,
+        "201": 50,
+        "202": 50
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "endpoints": {
+        "upload": {
+          "requests": 50,
+          "p50Ms": 169.247,
+          "p95Ms": 225.63,
+          "p99Ms": 242.266,
+          "maxMs": 242.266,
+          "throughputRps": 1.667,
+          "statuses": {
+            "201": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 50,
+          "p50Ms": 10.414,
+          "p95Ms": 80.173,
+          "p99Ms": 95.241,
+          "maxMs": 95.241,
+          "throughputRps": 1.667,
+          "statuses": {
+            "202": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 150,
+          "p50Ms": 17.346,
+          "p95Ms": 26.092,
+          "p99Ms": 33.233,
+          "maxMs": 34.322,
+          "throughputRps": 5,
+          "statuses": {
+            "200": 150
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 50,
+          "p50Ms": 13.522,
+          "p95Ms": 27.633,
+          "p99Ms": 31.025,
+          "maxMs": 31.025,
+          "throughputRps": 1.667,
+          "statuses": {
+            "200": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 50,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 50,
+      "jobObservedLatency": {
+        "p50Ms": 786.03,
+        "p95Ms": 855.677
+      }
+    },
+    {
+      "id": "media-25-backoff",
+      "scenario": "media",
+      "vus": 25,
+      "polling": "backoff",
+      "windowSeconds": 30,
+      "elapsedSeconds": 30,
+      "requests": 750,
+      "p50Ms": 17.022,
+      "p95Ms": 454.492,
+      "p99Ms": 527.715,
+      "maxMs": 554.053,
+      "throughputRps": 25,
+      "statuses": {
+        "200": 500,
+        "201": 125,
+        "202": 125
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "endpoints": {
+        "upload": {
+          "requests": 125,
+          "p50Ms": 388.655,
+          "p95Ms": 532.623,
+          "p99Ms": 544.697,
+          "maxMs": 554.053,
+          "throughputRps": 4.167,
+          "statuses": {
+            "201": 125
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 125,
+          "p50Ms": 29.817,
+          "p95Ms": 260.546,
+          "p99Ms": 371.605,
+          "maxMs": 395.991,
+          "throughputRps": 4.167,
+          "statuses": {
+            "202": 125
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 375,
+          "p50Ms": 13.55,
+          "p95Ms": 26.329,
+          "p99Ms": 68.5,
+          "maxMs": 126.286,
+          "throughputRps": 12.5,
+          "statuses": {
+            "200": 375
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 125,
+          "p50Ms": 8.898,
+          "p95Ms": 22.092,
+          "p99Ms": 29.558,
+          "maxMs": 31.928,
+          "throughputRps": 4.167,
+          "statuses": {
+            "200": 125
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 125,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 125,
+      "jobObservedLatency": {
+        "p50Ms": 793.525,
+        "p95Ms": 1080.957
+      }
+    },
+    {
+      "id": "media-50-backoff",
+      "scenario": "media",
+      "vus": 50,
+      "polling": "backoff",
+      "windowSeconds": 30,
+      "elapsedSeconds": 30,
+      "requests": 1527,
+      "p50Ms": 24.344,
+      "p95Ms": 693.907,
+      "p99Ms": 1085.406,
+      "maxMs": 1143.446,
+      "throughputRps": 50.9,
+      "statuses": {
+        "200": 1027,
+        "201": 250,
+        "202": 250
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "endpoints": {
+        "upload": {
+          "requests": 250,
+          "p50Ms": 643.258,
+          "p95Ms": 1095.913,
+          "p99Ms": 1121.134,
+          "maxMs": 1143.446,
+          "throughputRps": 8.333,
+          "statuses": {
+            "201": 250
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 250,
+          "p50Ms": 77.293,
+          "p95Ms": 460.138,
+          "p99Ms": 521.987,
+          "maxMs": 522.409,
+          "throughputRps": 8.333,
+          "statuses": {
+            "202": 250
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 777,
+          "p50Ms": 17.507,
+          "p95Ms": 70.749,
+          "p99Ms": 187.939,
+          "maxMs": 370.676,
+          "throughputRps": 25.9,
+          "statuses": {
+            "200": 777
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 250,
+          "p50Ms": 8.877,
+          "p95Ms": 31.844,
+          "p99Ms": 38.666,
+          "maxMs": 39.952,
+          "throughputRps": 8.333,
+          "statuses": {
+            "200": 250
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 250,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 250,
+      "jobObservedLatency": {
+        "p50Ms": 911.748,
+        "p95Ms": 1640.642
+      }
+    }
+  ]
+}

@@ -1,50 +1,50 @@
 {
-  "startedAt": "2026-12-11T14:45:46.366Z",
+  "startedAt": "2026-12-14T04:55:18.999Z",
   "ai": "mocked-contract",
   "database": "sqlite-memory",
   "checkpoints": [
     {
       "name": "shop-search",
-      "at": "2026-12-11T14:45:47.477Z"
+      "at": "2026-12-14T04:55:20.066Z"
     },
     {
       "name": "stylist",
-      "at": "2026-12-11T14:45:47.876Z"
+      "at": "2026-12-14T04:55:20.749Z"
     },
     {
       "name": "prepared",
-      "at": "2026-12-11T14:45:48.235Z"
+      "at": "2026-12-14T04:55:21.404Z"
     },
     {
       "name": "before-after",
-      "at": "2026-12-11T14:45:49.871Z"
+      "at": "2026-12-14T04:55:23.200Z"
     },
     {
       "name": "checkout",
-      "at": "2026-12-11T14:45:50.173Z"
+      "at": "2026-12-14T04:55:23.761Z"
     },
     {
       "name": "order-success",
-      "at": "2026-12-11T14:45:50.300Z"
+      "at": "2026-12-14T04:55:23.966Z"
     },
     {
       "name": "restored-history",
-      "at": "2026-12-11T14:45:50.617Z"
+      "at": "2026-12-14T04:55:24.841Z"
     }
   ],
   "chat": {
-    "conversationId": "57e82476-6a5e-4236-a61f-8b1a404685be",
+    "conversationId": "e2ed9ad2-e519-46bb-a483-c4cd20e928ce",
     "messages": [
       {
-        "id": "4d022fdf-7110-4fbf-a5a9-c10191fe9cdd",
+        "id": "1539720e-277c-41a9-96dd-bd22be990c98",
         "role": "user",
         "text": "Phối set đi làm dưới 1,2 triệu",
-        "createdAt": "2026-12-11T14:45:47.867Z"
+        "createdAt": "2026-12-14T04:55:20.703Z"
       },
       {
-        "id": "dbcea0f2-a655-48a1-a619-9bc7db52ca38",
+        "id": "45613c20-4755-4b6d-baf9-b26a220f6d30",
         "role": "assistant",
-        "text": "Phối Áo polo phối màu Sky với Quần tây ống loe Indigo. Tổng hai món là 908.000 ₫. Áo polo tay ngắn cổ bẻ phối hai tông xanh phấn và xanh navy.",
+        "text": "Phối Áo polo phối màu Sky với Quần tây ống loe Indigo. Tổng niêm yết 908.000 ₫, ưu đãi combo 5% còn 862.600 ₫. Áo polo tay ngắn cổ bẻ phối hai tông xanh phấn và xanh navy.",
         "cards": [
           {
             "productId": "black-top",
@@ -55,7 +55,7 @@
             "recommendedSize": null
           }
         ],
-        "createdAt": "2026-12-11T14:45:47.867Z"
+        "createdAt": "2026-12-14T04:55:20.703Z"
       }
     ]
   },
@@ -81,7 +81,7 @@
       "status": 202,
       "body": {
         "success": true,
-        "jobId": "597c2ac4-2252-4704-9be9-73042065ff46",
+        "jobId": "342f0f58-6453-47f4-8413-1f28048c0927",
         "type": "try-on",
         "profileVersion": 0,
         "productId": "blue-jeans",
@@ -93,9 +93,9 @@
         "status": "queued",
         "stage": "queued",
         "saved": false,
-        "createdAt": "2026-12-11T14:45:48.443Z",
+        "createdAt": "2026-12-14T04:55:21.725Z",
         "imageUrl": null,
-        "sourceImageUrl": "/api/media/977b6b74-bb38-4e5f-ab14-8f0179859e55",
+        "sourceImageUrl": "/api/media/4851d40a-49c1-49bd-ade9-de1f4e776c05",
         "engine": "catvton",
         "modelVersion": "e2e-contract",
         "framing": "full_body",
@@ -110,7 +110,7 @@
       "status": 200,
       "body": {
         "success": true,
-        "jobId": "597c2ac4-2252-4704-9be9-73042065ff46",
+        "jobId": "342f0f58-6453-47f4-8413-1f28048c0927",
         "type": "try-on",
         "profileVersion": 0,
         "productId": "blue-jeans",
@@ -122,9 +122,9 @@
         "status": "completed",
         "stage": "ready",
         "saved": true,
-        "createdAt": "2026-12-11T14:45:48.443Z",
-        "imageUrl": "/api/media/433e0595-8cba-4d3e-94b7-a4aec09c2642",
-        "sourceImageUrl": "/api/media/977b6b74-bb38-4e5f-ab14-8f0179859e55",
+        "createdAt": "2026-12-14T04:55:21.725Z",
+        "imageUrl": "/api/media/0e7321fb-ee81-44d8-8add-9a60cdeca4f3",
+        "sourceImageUrl": "/api/media/4851d40a-49c1-49bd-ade9-de1f4e776c05",
         "engine": "catvton",
         "modelVersion": "e2e-contract",
         "framing": "full_body",
@@ -139,7 +139,7 @@
     }
   ],
   "saved": {
-    "jobId": "597c2ac4-2252-4704-9be9-73042065ff46",
+    "jobId": "342f0f58-6453-47f4-8413-1f28048c0927",
     "type": "try-on",
     "profileVersion": 0,
     "productId": "blue-jeans",
@@ -151,9 +151,9 @@
     "status": "completed",
     "stage": "ready",
     "saved": true,
-    "createdAt": "2026-12-11T14:45:48.443Z",
-    "imageUrl": "/api/media/433e0595-8cba-4d3e-94b7-a4aec09c2642",
-    "sourceImageUrl": "/api/media/977b6b74-bb38-4e5f-ab14-8f0179859e55",
+    "createdAt": "2026-12-14T04:55:21.725Z",
+    "imageUrl": "/api/media/0e7321fb-ee81-44d8-8add-9a60cdeca4f3",
+    "sourceImageUrl": "/api/media/4851d40a-49c1-49bd-ade9-de1f4e776c05",
     "engine": "catvton",
     "modelVersion": "e2e-contract",
     "framing": "full_body",
@@ -190,6 +190,8 @@
           "form": "classic",
           "badge": "Phổ biến",
           "description": "Quần tây dáng ống loe màu xanh navy, cạp cao phối khóa thắt lưng kim loại.",
+          "gender": "female",
+          "sold": 0,
           "image": "/images/products/blue-jeans.webp",
           "garmentImage": "/images/garments/blue-jeans.png",
           "imageVersion": "5",
@@ -271,7 +273,8 @@
           "price": 329000,
           "occasions": [
             "casual",
-            "office"
+            "office",
+            "formal"
           ],
           "tones": [
             "light",
@@ -281,6 +284,8 @@
           "form": "minimal",
           "badge": "Thiết kế",
           "description": "Áo polo tay ngắn cổ bẻ phối hai tông xanh phấn và xanh navy.",
+          "gender": "male",
+          "sold": 0,
           "image": "/images/products/black-top.webp",
           "garmentImage": "/images/garments/black-top.png",
           "imageVersion": "5",
@@ -353,8 +358,8 @@
     "total": 908000
   },
   "order": {
-    "orderId": "052dfd4f-5729-4e3d-8960-4f8a23a09ad7",
-    "owner": "u:3f69040a-3011-406f-94c4-1d5b265bbfe5",
+    "orderId": "a85269b4-20bc-4331-8680-c35eced33dd2",
+    "owner": "u:24cc731c-f5ad-4770-8854-a654eb58bf5c",
     "items": [
       {
         "productId": "blue-jeans",
@@ -388,9 +393,12 @@
     "discount": 45400,
     "total": 862600,
     "status": "confirmed",
-    "tryOnJobId": "597c2ac4-2252-4704-9be9-73042065ff46",
-    "createdAt": "2026-12-11T14:45:50.279Z"
+    "paymentStatus": "unpaid",
+    "estimatedDelivery": "2026-12-17",
+    "cancelledAt": null,
+    "tryOnJobId": "342f0f58-6453-47f4-8413-1f28048c0927",
+    "createdAt": "2026-12-14T04:55:23.924Z"
   },
   "status": "passed",
-  "finishedAt": "2026-12-11T14:45:50.741Z"
+  "finishedAt": "2026-12-14T04:55:25.069Z"
 }

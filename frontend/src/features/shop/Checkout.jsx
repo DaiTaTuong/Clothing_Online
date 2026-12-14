@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {ArrowRight, Check, LoaderCircle, MapPin} from 'lucide-react';
-import {calculateComboPricing, money} from '../../../../shared/contracts/index.mjs';
+import {calculateComboPricing, COMBO_DISCOUNT_RATE, money} from '../../../../shared/contracts/index.mjs';
 import {api} from '../../app/api.js';
 import {Empty, Link} from '../../components/ui/index.jsx';
 
@@ -180,6 +180,7 @@ export function Checkout({session, onSession, onSaveAddresses, navigate, tryOnJo
     <Empty title="Giỏ hàng đang trống"><Link className="btn btn-primary" to="/" navigate={navigate}>Chọn sản phẩm</Link></Empty>
   </main>;
   const {discount, total} = calculateComboPricing(cart.items.map(item => ({category: item.product.category, unitPrice: item.product.price, quantity: item.quantity})));
+  const comboPercent = Math.round(COMBO_DISCOUNT_RATE * 100);
 
   return <main className="shell checkout-page">
     <div className="page-head"><span className="eyebrow">FORME° CHECKOUT</span><h1>Tính tiền</h1><p>Kiểm tra giỏ hàng và thông tin nhận hàng trước khi đặt.</p></div>
@@ -226,7 +227,7 @@ export function Checkout({session, onSession, onSaveAddresses, navigate, tryOnJo
           <div><strong>{item.product.name}</strong><small>Size {item.size} · Số lượng {item.quantity}</small><strong>{money(item.subtotal)}</strong></div>
         </article>)}</div>
         <div className="cart-total"><span>Tạm tính</span><strong>{money(cart.total)}</strong></div>
-        {discount>0 && <div className="cart-total"><span>Ưu đãi phối set (5%)</span><strong>-{money(discount)}</strong></div>}
+        {discount>0 ? <div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set ({comboPercent}%)</span><strong>-{money(discount)}</strong></div> : <p className="combo-hint">Chọn thêm sản phẩm thuộc danh mục khác (Áo, Quần/Váy hoặc Đầm) để tự động giảm {comboPercent}% cho toàn đơn.</p>}
         <div className="cart-total"><span>Tổng cộng</span><strong>{money(total)}</strong></div>
         <Link className="text-button" to={'/fitting-room?items=' + encodeURIComponent([...new Set(cart.items.map(item => item.productId))].join(','))} navigate={navigate}>Quay lại phòng thử đồ</Link>
       </section>

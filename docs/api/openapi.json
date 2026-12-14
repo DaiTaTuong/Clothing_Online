@@ -669,6 +669,41 @@
         }
       }
     },
+    "/api/profile/skip": {
+      "post": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Bỏ qua bước thiết lập hồ sơ sau khi đăng ký, giữ nguyên số đo hiện có",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Không yêu cầu thiết lập lại khi đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/overview": {
       "get": {
         "tags": [
@@ -862,10 +897,9 @@
     "/api/admin/products": {
       "post": {
         "tags": [
-          "Catalog & Search"
+          "Profile & Admin"
         ],
-        "summary": "Đăng bán sản phẩm mới kèm ảnh và tồn kho theo size",
-        "description": "Dành cho tài khoản admin khi bật DEMO_ADMIN. Ảnh sản phẩm cũng được dùng trong phòng thử đồ. Hệ thống tự tạo mã sản phẩm.",
+        "summary": "Thêm sản phẩm mới vào cửa hàng và khởi tạo tồn kho (chỉ dành cho admin)",
         "security": [
           {
             "SessionCookie": []
@@ -879,19 +913,27 @@
                 "type": "object",
                 "required": [
                   "name",
-                  "category",
-                  "cut",
-                  "color",
                   "price",
-                  "stock",
+                  "category",
+                  "color",
                   "image"
                 ],
                 "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Mã sản phẩm tùy chọn (a-z, 0-9, -). Tự sinh từ tên nếu bỏ trống."
+                  },
                   "name": {
                     "type": "string",
                     "minLength": 2,
-                    "maxLength": 100,
-                    "example": "Áo sơ mi linen Alba"
+                    "maxLength": 80,
+                    "example": "Áo sơ mi Linen Trắng"
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 10000,
+                    "maximum": 50000000,
+                    "example": 499000
                   },
                   "category": {
                     "type": "string",
@@ -903,25 +945,16 @@
                   },
                   "cut": {
                     "type": "string",
-                    "example": "shirt",
-                    "description": "Áo gồm tee, shirt, tank, knit, wrap, blazer. Quần và váy gồm pants, jeans, shorts, skirt. Đầm gồm dress, shirtDress, slip, wrap."
-                  },
-                  "color": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 40,
-                    "example": "Trắng ngà"
-                  },
-                  "hex": {
-                    "type": "string",
-                    "pattern": "^#[a-fA-F0-9]{6}$",
-                    "example": "#e4dcd0"
-                  },
-                  "price": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 2147483647,
-                    "example": 449000
+                    "enum": [
+                      "shirt",
+                      "tee",
+                      "tank",
+                      "wrap",
+                      "blazer",
+                      "pants",
+                      "skirt",
+                      "dress"
+                    ]
                   },
                   "gender": {
                     "type": "string",
@@ -932,19 +965,12 @@
                     ],
                     "default": "unisex"
                   },
-                  "form": {
+                  "color": {
                     "type": "string",
-                    "enum": [
-                      "minimal",
-                      "classic",
-                      "relaxed"
-                    ],
-                    "default": "classic"
+                    "example": "Trắng ngà"
                   },
                   "occasions": {
                     "type": "array",
-                    "minItems": 1,
-                    "maxItems": 3,
                     "items": {
                       "type": "string",
                       "enum": [
@@ -952,32 +978,28 @@
                         "casual",
                         "formal"
                       ]
-                    },
-                    "default": [
-                      "casual"
-                    ]
+                    }
+                  },
+                  "defaultStock": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "default": 5
+                  },
+                  "badge": {
+                    "type": "string",
+                    "example": "Mới"
                   },
                   "description": {
-                    "type": "string",
-                    "maxLength": 500
-                  },
-                  "stock": {
-                    "type": "object",
-                    "description": "Size XS, S, M, L, XL, 2XL, 3XL. Ít nhất một size phải có hàng. Size bỏ trống có số lượng 0.",
-                    "additionalProperties": {
-                      "type": "integer",
-                      "minimum": 0,
-                      "maximum": 10000
-                    },
-                    "example": {
-                      "M": 5,
-                      "L": 2
-                    }
+                    "type": "string"
                   },
                   "image": {
                     "type": "string",
-                    "description": "Data URL của ảnh JPEG, PNG hoặc WebP tối đa 10 MB và 25 triệu điểm ảnh.",
-                    "example": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+                    "description": "Data URL (data:image/...) hoặc đường dẫn /images/... hoặc URL ảnh"
+                  },
+                  "garmentImage": {
+                    "type": "string",
+                    "description": "Ảnh tách nền cho thử đồ AI (tùy chọn, mặc định dùng ảnh sản phẩm)"
                   }
                 }
               }
@@ -986,68 +1008,197 @@
         },
         "responses": {
           "201": {
-            "description": "Đã đăng bán và khởi tạo tồn kho",
+            "description": "Tạo sản phẩm mới thành công",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
                     "product": {
-                      "$ref": "#/components/schemas/Product"
+                      "type": "object"
                     }
                   }
                 }
               }
             }
           },
-          "400": {
-            "description": "JSON hoặc ảnh không hợp lệ"
-          },
           "403": {
-            "description": "Không có quyền đăng sản phẩm"
+            "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
-          "413": {
-            "description": "Dữ liệu quá lớn"
-          },
-          "415": {
-            "description": "Yêu cầu cần dùng JSON"
+          "409": {
+            "description": "Mã sản phẩm đã tồn tại (PRODUCT_EXISTS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           },
           "422": {
-            "description": "Thông tin sản phẩm hoặc số lượng không hợp lệ"
+            "description": "Thông tin hoặc ảnh sản phẩm không hợp lệ (INVALID_PRODUCT / INVALID_IMAGE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
     },
-    "/api/products/{id}/image": {
-      "get": {
+    "/api/admin/products/{id}": {
+      "patch": {
         "tags": [
-          "Catalog & Search"
+          "Profile & Admin"
         ],
-        "summary": "Lấy ảnh của sản phẩm do người bán đăng",
+        "summary": "Cập nhật thông tin sản phẩm hiện có (chỉ dành cho admin)",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
         "parameters": [
           {
-            "in": "path",
             "name": "id",
+            "in": "path",
             "required": true,
             "schema": {
               "type": "string"
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 10000,
+                    "maximum": 50000000
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "tops",
+                      "bottoms",
+                      "dresses"
+                    ]
+                  },
+                  "cut": {
+                    "type": "string",
+                    "enum": [
+                      "shirt",
+                      "tee",
+                      "tank",
+                      "wrap",
+                      "blazer",
+                      "pants",
+                      "skirt",
+                      "dress"
+                    ]
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "female",
+                      "male",
+                      "unisex"
+                    ]
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "occasions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "office",
+                        "casual",
+                        "formal"
+                      ]
+                    }
+                  },
+                  "badge": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "Data URL, link URL ảnh (tự tải & nén .webp), hoặc đường dẫn /images/..."
+                  },
+                  "garmentImage": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Ảnh sản phẩm",
+            "description": "Cập nhật sản phẩm thành công",
             "content": {
-              "image/webp": {
+              "application/json": {
                 "schema": {
-                  "type": "string",
-                  "format": "binary"
+                  "type": "object",
+                  "properties": {
+                    "product": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
           },
           "404": {
-            "description": "Không tìm thấy ảnh"
+            "description": "Sản phẩm không tồn tại (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu hoặc ảnh không hợp lệ (INVALID_PRODUCT / INVALID_IMAGE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -3546,6 +3697,10 @@
           },
           "profile": {
             "$ref": "#/components/schemas/BodyProfile"
+          },
+          "profileSetupPending": {
+            "type": "boolean",
+            "description": "Tài khoản mới chưa lưu hoặc bỏ qua bước thiết lập hồ sơ vóc dáng."
           },
           "profileVersion": {
             "type": "integer",

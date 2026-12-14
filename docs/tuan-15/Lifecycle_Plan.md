@@ -212,7 +212,7 @@ Theo cùng quy trình ở §2.3: ghi `stage` mới vào `engines.mjs`, cập nh�
 > *Đã rà soát & hoàn thiện bởi **Doãn Duy Lợi** (Phân hệ 01: Gateway, Identity/Cognito, Store & Privacy Engine)*
 
 ### 4.1. Quy trình Release (`v1.0.0` và các bản sau)
-1. **Quality Gate trước khi merge:** Bắt buộc chạy xanh toàn bộ automated tests (`npm.cmd test`, bao gồm `tests/security.test.mjs`), kiểm tra coverage (`node --test --experimental-test-coverage`), xuất lại OpenAPI (`npm.cmd run openapi:export` — 37 paths) và build frontend (`npm.cmd run build`).
+1. **Quality Gate trước khi merge:** Bắt buộc chạy xanh toàn bộ automated tests (`npm.cmd test`, bao gồm `tests/security.test.mjs`), kiểm tra coverage (`node --test --experimental-test-coverage`), xuất lại OpenAPI (`npm.cmd run openapi:export` — 42 paths / 48 operations) và build frontend (`npm.cmd run build`).
 2. **Code Review & Merge:** Tạo Pull Request theo phân hệ, kiểm tra không commit `.env`/secret, review xung đột contract/schema trước khi merge vào `main`.
 3. **Tagging & Changelog:** Cập nhật `CHANGELOG.md` và gắn Git tag chuẩn SemVer (VD: `git tag -a v1.0.0 -m "Release v1.0.0 — FORME Studio Final"`).
 

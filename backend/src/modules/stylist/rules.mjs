@@ -52,7 +52,7 @@ export function parseIntent(text) {
 
 const stop = new Set('tim toi minh cho ban mot chiec cai dep nao can muon cac nhung loai the nao hay voi hop theo do gia mau ton kien tu van nam nu gai trai me bo vo chong xin chao giup ho xem thu goi mac di khong ko dc duoc co phai them lay em anh chi shop oi ad stylist'.split(' '));
 
-export function ranked(filters = {}, profile = null, chat = false, catalog = products) {
+export function ranked(filters = {}, profile = null, chat = false, stockMap = null) {
   const intent = parseIntent(filters.q);
   const base = filters.category || intent.category, event = filters.occasion || intent.occasion, tone = filters.tone || intent.tone;
   const max = filters.maxPrice !== undefined && filters.maxPrice !== '' && Number.isFinite(Number(filters.maxPrice)) ? Number(filters.maxPrice) : intent.budget;
@@ -75,7 +75,9 @@ export function ranked(filters = {}, profile = null, chat = false, catalog = pro
   const skin = tone || skinGroup(profile), shape = bodyShape(profile);
 
   const prefGender = filters.gender || intent.gender || profile?.gender || '';
-  const results = catalog.flatMap(p => {
+  const results = products.flatMap(rawProd => {
+    const liveStock = stockMap?.get(rawProd.id);
+    const p = liveStock ? { ...rawProd, stock: liveStock } : rawProd;
     if (chat && !Object.values(p.stock).some(n => n > 0)) return [];
     if ((prefGender === 'male' || prefGender === 'female') && p.gender !== prefGender && p.gender !== 'unisex') return [];
     if (base && !intent.outfit && p.category !== base) return [];
@@ -84,7 +86,7 @@ export function ranked(filters = {}, profile = null, chat = false, catalog = pro
     if (max !== null && p.price > max) return [];
     if (size && !p.stock[size]) return [];
     const applyCut = intent.cut && (!intent.outfit || !base || p.category === base);
-    if (applyCut && p.cut !== intent.cut && !(intent.cut === 'jeans' && p.id === 'blue-jeans')) return [];
+    if (applyCut && (intent.cut === 'jeans' ? p.id !== 'blue-jeans' : p.cut !== intent.cut)) return [];
 
     // So khớp màu sắc linh hoạt
     if (applyColor) {
@@ -184,7 +186,7 @@ export function applyPronouns(text, pronouns) {
     .replace(/(^|[\s.!?,])bạn(?=$|[\s.!?,])/g, `$1${user}`);
 }
 
-export function answer(message, profile, current, history = [], catalog = products, pronouns = null) {
+export function answer(message, profile, current, history = [], stockMap = null, pronouns = null) {
   const q = normalize(message);
   const replyWith = (text, cards = []) => ({ text: applyPronouns(text, pronouns), cards });
   const curIntent = parseIntent(message);
@@ -214,29 +216,29 @@ export function answer(message, profile, current, history = [], catalog = produc
   const previous = userHistory.at(-1)?.text || '';
   const historyGender = [...userHistory].reverse().map(m => parseIntent(m.text).gender).find(Boolean) || '';
   const followup = /^((con|the|neu) |duoi |tam |khoang |size |thi sao)/.test(q);
-  const search = (query, filters = {}) => ranked({ q: query, ...filters }, profile, true, catalog);
   const effectiveGender = curIntent.gender || historyGender || profile?.gender || '';
 
   let rankedRes;
   if (followup && previous && (curIntent.category || curIntent.cut)) {
     const prevIntent = parseIntent(previous);
-    rankedRes = search(message, {
+    rankedRes = ranked({
+      q: message,
       occasion: curIntent.occasion || prevIntent.occasion,
       tone: curIntent.tone || prevIntent.tone,
       maxPrice: curIntent.budget ?? prevIntent.budget ?? '',
       gender: effectiveGender,
-    });
+    }, profile, true, stockMap);
   } else {
     const question = followup && previous ? `${previous} ${message}` : message;
-    rankedRes = search(question, { gender: effectiveGender });
+    rankedRes = ranked({ q: question, gender: effectiveGender }, profile, true, stockMap);
   }
   const { results, intent } = rankedRes;
   const wantSize = /\b(size|kich co|vua khong)\b/.test(q);
-  const cards = (wantSize && current && !intent.category && !intent.occasion && intent.budget === null ? search(current.name).results.filter(r => r.productId === current.id) : results).slice(0,3);
+  const cards = (wantSize && current && !intent.category && !intent.occasion && intent.budget === null ? ranked({ q: current.name }, profile, true, stockMap).results.filter(r => r.productId === current.id) : results).slice(0,3);
 
   const wantMeasureGuide = /\b(co phai|co can|xet|tinh|dua vao|bang size|so do)\b/.test(q) && /\b(chieu cao|can nang|so do|nguc|eo|hong|size)\b/.test(q) && !intent.occasion && intent.budget === null;
   if (wantMeasureGuide) {
-    const currentCard = current ? search(current.name).results.filter(r => r.productId === current.id).slice(0, 1) : [];
+    const currentCard = current ? ranked({ q: current.name }, profile, true, stockMap).results.filter(r => r.productId === current.id).slice(0, 1) : [];
     const currentSize = currentCard[0]?.recommendedSize ? ` Với ${current.name}, hồ sơ hiện tại đang gợi ý tham khảo size ${currentCard[0].recommendedSize}.` : '';
     return replyWith(
       `Có bạn nhé: hệ thống dùng chiều cao và cân nặng trong Hồ sơ vóc dáng để đối chiếu bảng size chuẩn (XS–3XL) và gợi ý size phù hợp nhất.${currentSize} Gợi ý size chỉ mang tính tham khảo, nếu phân vân giữa 2 size bạn có thể ưu tiên size lớn hơn.`,

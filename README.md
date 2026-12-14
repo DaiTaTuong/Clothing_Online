@@ -27,7 +27,7 @@ Cập nhật `DATABASE_URL` (PostgreSQL/Supabase hoặc `.runtime/forme.sqlite` 
 # (Tùy chọn) Chạy PostgreSQL local bằng Docker
 docker compose up -d
 
-# Tạo đủ 7 bảng (accounts, sessions, states, media, jobs, usage, orders) và seed tài khoản mẫu
+# Tạo đủ 10 bảng (accounts, sessions, cognito_sessions, states, media, jobs, usage, orders, inventory, products) và seed tài khoản mẫu
 npm.cmd run db:seed
 ```
 
@@ -97,13 +97,14 @@ npm.cmd run test:checkout
 Kịch bản đã diễn tập, lỗi đã sửa và giới hạn AI trên máy hiện tại: [Kịch bản demo E2E đã kiểm tra (08/12/2026)](docs/tuan-14/Kich_ban_demo_E2E_da_kiem_tra.md). Chạy `npm.cmd run test:e2e` để kiểm tra toàn luồng bằng Chrome với AI giả lập; AI thật cần diễn tập riêng theo tài liệu này.
 
 - **Admin demo:** `studio@forme.demo` / `FormeStudio2026!` (vào được `/api/admin/overview`).
-- **Đăng bán sản phẩm** — Khi bật `DEMO_ADMIN=1`, đăng nhập bằng tài khoản admin và chọn **Tài khoản → Thêm sản phẩm mới**. Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB, nhập thông tin và số lượng cho ít nhất một size rồi bấm **Đăng bán**. Ảnh này dùng cho cả cửa hàng và phòng thử đồ. Có thể chỉnh số lượng sau khi đăng ở mục **Sản phẩm và tồn kho**.
-- Kiểm tra luồng đăng bán và thêm vào giỏ trên Chrome bằng `npm.cmd run build` rồi `node scripts/seller-product-smoke.mjs`. Kịch bản dùng SQLite tạm trong bộ nhớ.
+- **Hồ sơ vóc dáng** — Sau khi đăng ký, hoặc đăng nhập lần đầu sau khi xác thực email, người dùng mới đến `/onboarding/profile`. Chọn **Lưu và vào cửa hàng** hoặc **Để sau** để hoàn tất. Có thể chỉnh sửa sau trong **Tài khoản → Hồ sơ vóc dáng**.
+- **Quản trị sản phẩm (Admin)** — Đăng nhập bằng tài khoản admin (`studio@forme.demo`) rồi vào **Tài khoản → Quản lý sản phẩm & tồn kho** để bấm **Thêm sản phẩm mới** hoặc **Sửa** từng sản phẩm (`AddProductDialog`), hỗ trợ upload ảnh, nhập URL ảnh ngoài, chọn ảnh tách nền (`garmentImage`) và lưu trực tiếp lên Supabase Storage hoặc `frontend/public/images/` cục bộ.
+- Kiểm tra luồng thiết lập hồ sơ trên Chrome bằng `npm.cmd run build` rồi `node scripts/profile-setup-smoke.mjs`, hoặc chạy `npm.cmd test` (`node --test tests/*.test.mjs`) bao gồm kiểm thử CRUD sản phẩm & AI Stylist (`tests/demo.test.mjs`). Kịch bản dùng SQLite tạm trong bộ nhớ.
 - **Luồng End-to-End (MVP):**
   1. Tìm kiếm / lọc sản phẩm tại Cửa hàng (`/`), hoặc mở **AI Stylist** hỏi *"phối đồ đi làm cho da ngăm dưới 1 triệu"*.
   2. Bấm **Thử ngay** hoặc **Phối cả set này** để sang **Phòng thử đồ** (`/fitting-room`).
   3. Tải ảnh / chụp camera → **Bước 1: Chuẩn bị ảnh** → chọn áo/quần/đầm → **Bước 2: Thử đồ** → so sánh Before/After, lưu lượt thử hoặc **Thêm cả bộ vào giỏ**.
-  4. Mở **Giỏ hàng** → **Tiến hành thanh toán (Checkout)** → nhập thông tin giao hàng, phương thức thanh toán (`COD` / `Chuyển khoản` / `MoMo` / `Thẻ`) → xác nhận đặt hàng (`POST /api/orders`, tự động giảm 5% combo khi mua từ 2 danh mục trở lên) và xem lại đơn tại `/account`.
+  4. Mở **Giỏ hàng** → **Tiến hành thanh toán (Checkout)** → nhập thông tin giao hàng, phương thức thanh toán (`COD` / `Chuyển khoản` / `MoMo` / `Thẻ`) → xác nhận đặt hàng (`POST /api/orders`, tự động giảm **5% combo phối set** khi đơn có từ 2 danh mục khác nhau trở lên: `Áo` + `Quần/Váy` hoặc `Đầm`, không cần nhập mã) và xem lại đơn tại `/account`.
   5. Tại Phòng thử đồ, chọn size từng món và bấm **Mua ngay cả bộ (Đi tới Tính tiền)** để thêm đủ bộ vào giỏ rồi chuyển thẳng tới `/checkout`. Trang Tính tiền bao gồm toàn bộ giỏ hiện tại, áp dụng ưu đãi combo và cho đặt hàng COD. Khi đặt hàng, hệ thống trừ tồn kho theo size cho cả sản phẩm mẫu và sản phẩm mới đăng.
 
 ---
@@ -112,7 +113,7 @@ Kịch bản đã diễn tập, lỗi đã sửa và giới hạn AI trên máy 
 
 | Thành viên | Phân hệ phụ trách | OpenAPI Spec |
 | :--- | :--- | :--- |
-| **Doãn Duy Lợi** | API Gateway, PostgreSQL/Supabase Store, Auth/Session, Profile, TTL Privacy | `docs/api/01-identity-profile.json`, `common-schemas.json` |
+| **Doãn Duy Lợi** | API Gateway, PostgreSQL/Supabase Store, Auth/Session (Amazon Cognito), Profile, TTL Privacy & UI giao diện chung | `docs/api/01-identity-profile.json`, `common-schemas.json` |
 | **Nguyễn Xuân Tường** *(Nhóm trưởng)* | Catalog, Search, Cart, Checkout Orders (`POST/GET /api/orders`), Shop UI & Tổng hợp báo cáo | `docs/api/02-catalog-cart.json` |
 | **Hoàng Lâm Tùng** | AI Stylist (Rules/LLM Fallback), Layering & Conflict Resolution, Dataset | `docs/api/03-stylist-chat.json` |
 | **Nguyễn Phúc Thành** | Media TTL, Async Try-On Jobs (`202 Accepted` + Polling) & Fitting Room UI | `docs/api/04-media-tryon-jobs.json` |

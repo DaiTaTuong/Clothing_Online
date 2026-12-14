@@ -113,7 +113,7 @@ Frontend hiện poll cố định 1s trong `frontend/src/features/fitting-room/j
 | Avatar/try-on 35 lần, lần 36 (kể cả cache) | 429 RATE_LIMIT; GET job vẫn đọc được |
 | Job/media hết hạn | Owner nhận 404; không save/hiện history; xóa ảnh gốc bằng owner thành công |
 
-Toàn bộ Node suite đã chạy: **29/29 pass**, 0 fail/skip; coverage **92,85% line / 80,23% branch / 89,70% function** trên các module được Node thu thập. Riêng `media-jobs.routes.mjs` đạt 100% cả ba; `jobs.mjs` line 96,17%, branch 78,99%, function 93,10%. Log gốc: [node-tests-coverage.txt](evidence/tests/node-tests-coverage.txt). Đây không phải coverage Python, browser UI hoặc PostgreSQL; Tùng tổng hợp gap toàn dự án riêng.
+Tại mốc đo ngày 11/12/2026 (`HEAD 3af514bf`, trước khi gộp thêm Cognito & Security suite), bộ Node suite đạt **29/29 pass**, 0 fail/skip; coverage **92,85% line / 80,23% branch / 89,70% function** (`media-jobs.routes.mjs` đạt 100% cả ba; `jobs.mjs` line 96,17%, branch 78,99%, function 93,10%). Trên `HEAD` hiện hành sau khi gộp đầy đủ 8 file test Node.js, toàn bộ suite đạt **53/53 pass** (chi tiết cập nhật tại [Test_Report.md](Test_Report.md) và [node-tests-coverage.txt](evidence/tests/node-tests-coverage.txt)). Đây không phải coverage Python, browser UI hoặc PostgreSQL; Tùng tổng hợp gap toàn dự án riêng.
 
 ## 7. Ghép AI Vision benchmark của Trí
 

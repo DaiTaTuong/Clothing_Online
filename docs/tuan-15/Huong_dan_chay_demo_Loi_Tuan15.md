@@ -16,7 +16,7 @@ Mở sẵn **2 cửa sổ Terminal** tại thư mục gốc `Clothing_Online`:
 - **Terminal 2 (Chạy lệnh test & kiểm chứng live):** giữ trống để gõ các lệnh ở Mục 1–3 bên dưới.
 - **Trình duyệt:** Mở sẵn **Tab ẩn danh (`Ctrl + Shift + N`)** (để không dính cookie đăng nhập cũ) và mở sẵn 2 tab:
   1. `http://127.0.0.1:5173` *(tự động chuyển về trang đăng nhập `/account`)*
-  2. `http://127.0.0.1:5173/api/docs` *(Swagger UI — 37 paths)*
+  2. `http://127.0.0.1:5173/api/docs` *(Swagger UI — 42 paths / 48 operations)*
 - **Hộp thư Email thật** (Gmail/Outlook) mở sẵn trên máy hoặc điện thoại để lấy mã OTP 6 số từ Amazon Cognito khi demo.
 
 ---
@@ -41,7 +41,7 @@ Hoặc chạy toàn bộ dự án để chứng minh không làm hỏng phân h�
 ```powershell
 npm test
 ```
-**Kết quả mong đợi:** `30/30 PASS (0 fail)`.
+**Kết quả mong đợi:** `53/53 PASS (0 fail)` *(toàn bộ 8 file test Node.js: Security 9, Media 8, Resilience 7, Engines 4, AI Vision 12, SOA 7, Checkout 4, Demo 2)*.
 
 ---
 
@@ -89,8 +89,8 @@ curl.exe -i -X POST http://127.0.0.1:5173/api/cart/items -H "Origin: https://evi
 ```
 Kết quả trả `403` với `code: "ORIGIN"`.
 
-### 3.4. Kiểm tra OpenAPI 3.0.3 hợp nhất (37 paths)
-Mở tab trình duyệt `http://127.0.0.1:5173/api/docs` → mở mục **Identity & Session** để cho thầy thấy đầy đủ 5 API Cognito mới (`/confirm-email`, `/resend-code`, `/forgot-password`, `/reset-password`, `/change-password`).
+### 3.4. Kiểm tra OpenAPI 3.0.3 hợp nhất (42 paths / 48 operations)
+Mở tab trình duyệt `http://127.0.0.1:5173/api/docs` → mở mục **Identity & Session** để cho thầy thấy đầy đủ 5 API Cognito mới (`/confirm-email`, `/resend-code`, `/forgot-password`, `/reset-password`, `/change-password`) và `/api/profile/skip`.
 
 ---
 
@@ -116,3 +116,6 @@ Mở sẵn các file sau trong IDE để đối chiếu khi vấn đáp:
    - Mọi ảnh của khách có TTL 24 giờ (`expires = now() + 86400000`) và trả với header `Cache-Control: private, no-store`. Tiến trình nền `store.sweep()` chạy mỗi 60 giây trong transaction để tự động xóa session, media, jobs hết hạn.
 5. **Hệ thống còn hạn chế bảo mật nào nếu đưa lên Production thật?**
    - Nhóm đã liệt kê minh bạch 6 rủi ro trong **Risk Matrix** (`Security_Review.md`): cần đặt Reverse Proxy (Nginx/Cloudflare/ALB) bật HTTPS + HSTS + `COOKIE_SECURE=1`; chuyển rate-limit từ `Map` trong RAM sang **Redis** khi scale nhiều node; tắt `DEMO_ADMIN=0`; bật **MFA (TOTP)** trên Cognito cho admin; bổ sung header `CSP` và xoay vòng secret định kỳ.
+6. **Bảng `cognito_sessions` trong tổng 10 bảng Database dùng để làm gì?**
+   - **`cognito_sessions (token, access_token, expires)`** lưu **Cognito Access Token phía server** (gắn với khóa chính là **SHA-256 hash** của cookie `forme_sid`) theo mô hình BFF — tuyệt đối không đưa Access/Refresh Token xuống trình duyệt/`localStorage`. Token này bắt buộc phải có khi user đăng nhập qua Cognito gọi **`POST /api/auth/change-password`** (`ChangePasswordCommand`) hoặc **`POST /api/auth/logout`** (`GlobalSignOutCommand`), và được `store.sweep()` dọn tự động mỗi 60 giây khi hết hạn. *(Nếu chỉ đăng nhập bằng tài khoản demo local hoặc khách vãng lai thì bảng này chưa có dòng mới).*
+   - **Đồng bộ 10 bảng PostgreSQL/Supabase:** Schema DB hiện hành trên Supabase khớp **100% 10 bảng** định nghĩa trong `backend/src/platform/store.mjs` (`accounts`, `sessions`, `cognito_sessions`, `states`, `media`, `jobs`, `usage`, `orders`, `inventory`, `products`), sau khi dọn bỏ bảng thừa `product_listings` cũ từ PR #41 (metadata/ảnh sản phẩm đã lưu thống nhất qua `products.meta` và Supabase Storage).

@@ -1,0 +1,4308 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "FORME Studio SOA API (Merged Specification)",
+    "version": "3.0.0",
+    "description": "Hợp đồng SOA hợp nhất. Phiên bản 3 bổ sung VITON-HD với job bất đồng bộ cho ảnh người thật và loại bỏ fallback trong luồng AI."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:5173",
+      "description": "Local Development Gateway"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Identity & Session",
+      "description": "Health, Session, Auth và Merge Guest Session"
+    },
+    {
+      "name": "Profile & Admin",
+      "description": "Hồ sơ số đo vóc dáng và thống kê quản trị demo"
+    },
+    {
+      "name": "Catalog & Search",
+      "description": "Danh mục sản phẩm, chi tiết, gợi ý và tìm kiếm"
+    },
+    {
+      "name": "Cart",
+      "description": "Giỏ hàng và kiểm tra tồn kho theo size"
+    },
+    {
+      "name": "Orders",
+      "description": "Đặt hàng (Checkout) và lịch sử đơn hàng"
+    },
+    {
+      "name": "Stylist & Chat",
+      "description": "Chatbot tư vấn thời trang và chuẩn hóa bộ phối đồ"
+    },
+    {
+      "name": "Media",
+      "description": "Tải lên, đọc và xóa ảnh theo owner với Cache-Control: private, no-store"
+    },
+    {
+      "name": "Async Try-On Jobs",
+      "description": "Tạo tác vụ bất đồng bộ, polling trạng thái và lưu lịch sử"
+    },
+    {
+      "name": "AI Vision Pipeline",
+      "description": "Chuẩn bị ảnh và tạo tác vụ thử đồ AI (CatVTON hiện hành; HR-VITON, VITON-HD là bản cũ)."
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Kiểm tra trạng thái Backend Gateway",
+        "responses": {
+          "200": {
+            "description": "Gateway đang hoạt động",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/openapi.json": {
+      "get": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Lấy bản hợp nhất OpenAPI 3.0 JSON của toàn bộ hệ thống",
+        "responses": {
+          "200": {
+            "description": "Tài liệu OpenAPI 3.0 JSON hợp nhất từ 5 phân hệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/session": {
+      "get": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Lấy thông tin phiên hiện tại (tự cấp phiên khách nếu chưa có)",
+        "responses": {
+          "200": {
+            "description": "Thông tin phiên đầy đủ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Đăng ký tài khoản mới và gộp dữ liệu phiên khách",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Đăng ký thành công, trả về phiên đã gộp",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email đã tồn tại (EMAIL_EXISTS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ (INVALID_LOGIN / INVALID_NAME)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tốc độ (RATE_LIMIT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Đăng nhập tài khoản và gộp dữ liệu phiên khách",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đăng nhập thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sai email hoặc mật khẩu (INVALID_LOGIN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sai định dạng email/mật khẩu (INVALID_LOGIN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Đăng xuất (thu hồi phiên Cognito nếu có) và khởi tạo phiên khách mới",
+        "responses": {
+          "200": {
+            "description": "Đăng xuất thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/confirm-email": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Xác thực email đăng ký bằng mã OTP 6 chữ số (Amazon Cognito)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "code"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "example": "123456"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Xác thực email thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "confirmed": {
+                      "type": "boolean"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Mã OTP sai hoặc đã hết hạn (INVALID_CODE / CODE_EXPIRED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Email hoặc mã OTP không đúng định dạng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/resend-code": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Gửi lại mã xác thực email OTP (Amazon Cognito)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã gửi lại mã xác thực",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sent": {
+                      "type": "boolean"
+                    },
+                    "destination": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn gửi email (RATE_LIMIT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/forgot-password": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Yêu cầu gửi mã OTP đặt lại mật khẩu qua email (Amazon Cognito)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã gửi mã đặt lại mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sent": {
+                      "type": "boolean"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "destination": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn gửi email (RATE_LIMIT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/reset-password": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Đặt lại mật khẩu mới bằng mã OTP đã nhận qua email (Amazon Cognito)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "code",
+                  "newPassword"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "loi@forme.demo"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "example": "123456"
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128,
+                    "example": "NewPassword2026!"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đặt lại mật khẩu thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reset": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Mã OTP sai hoặc hết hạn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Mật khẩu mới chưa đạt yêu cầu hoặc dữ liệu sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/change-password": {
+      "post": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Đổi mật khẩu cho người dùng đang đăng nhập (hỗ trợ cả Cognito và Local Auth)",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "currentPassword",
+                  "newPassword"
+                ],
+                "properties": {
+                  "currentPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  },
+                  "newPassword": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đổi mật khẩu thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "changed": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hoặc sai mật khẩu hiện tại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Mật khẩu mới trùng mật khẩu cũ hoặc chưa đủ mạnh",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile": {
+      "get": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Lấy hồ sơ vóc dáng và profileVersion hiện tại",
+        "responses": {
+          "200": {
+            "description": "Hồ sơ hiện tại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "profile": {
+                      "$ref": "#/components/schemas/BodyProfile"
+                    },
+                    "profileVersion": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Cập nhật số đo cơ thể, tông da, phong cách và dáng mặt",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BodyProfile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật thành công, tăng profileVersion nếu số đo hoặc tông da thay đổi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Số đo hoặc tông da ngoài ngưỡng cho phép (INVALID_PROFILE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile/skip": {
+      "post": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Bỏ qua bước thiết lập hồ sơ sau khi đăng ký, giữ nguyên số đo hiện có",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Không yêu cầu thiết lập lại khi đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionPayload"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/overview": {
+      "get": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Lấy thống kê tổng quan hệ thống (chỉ dành cho admin demo)",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Số liệu tổng quan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "products": {
+                      "type": "integer"
+                    },
+                    "accounts": {
+                      "type": "integer"
+                    },
+                    "jobs": {
+                      "type": "integer"
+                    },
+                    "orders": {
+                      "type": "integer"
+                    },
+                    "inventoryUnits": {
+                      "type": "integer"
+                    },
+                    "settings": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/inventory": {
+      "patch": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Tăng, giảm hoặc đặt lại số lượng tồn kho sản phẩm theo size (chỉ dành cho admin)",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "productId",
+                  "size"
+                ],
+                "properties": {
+                  "productId": {
+                    "type": "string",
+                    "example": "rose-knit"
+                  },
+                  "size": {
+                    "type": "string",
+                    "example": "M"
+                  },
+                  "delta": {
+                    "type": "integer",
+                    "description": "Số lượng tăng (+N) hoặc giảm (-N)",
+                    "example": 5
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Đặt số lượng tồn kho cố định (không dùng cùng lúc với delta)"
+                  }
+                }
+              },
+              "examples": {
+                "restock": {
+                  "summary": "Nhập thêm 5 sản phẩm vào kho",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "delta": 5
+                  }
+                },
+                "deduct": {
+                  "summary": "Giảm 2 sản phẩm trong kho",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "delta": -2
+                  }
+                },
+                "setExact": {
+                  "summary": "Đặt cố định tồn kho bằng 20",
+                  "value": {
+                    "productId": "rose-knit",
+                    "size": "M",
+                    "quantity": 20
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật tồn kho thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "productId": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "string"
+                    },
+                    "previous": {
+                      "type": "integer"
+                    },
+                    "quantity": {
+                      "type": "integer"
+                    },
+                    "stock": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sản phẩm hoặc size không tồn tại (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ hoặc giảm quá tồn kho hiện có (INVALID_INVENTORY)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/products": {
+      "post": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Thêm sản phẩm mới vào cửa hàng và khởi tạo tồn kho (chỉ dành cho admin)",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "price",
+                  "category",
+                  "color",
+                  "image"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Mã sản phẩm tùy chọn (a-z, 0-9, -). Tự sinh từ tên nếu bỏ trống."
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80,
+                    "example": "Áo sơ mi Linen Trắng"
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 10000,
+                    "maximum": 50000000,
+                    "example": 499000
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "tops",
+                      "bottoms",
+                      "dresses"
+                    ]
+                  },
+                  "cut": {
+                    "type": "string",
+                    "enum": [
+                      "shirt",
+                      "tee",
+                      "tank",
+                      "wrap",
+                      "blazer",
+                      "pants",
+                      "skirt",
+                      "dress"
+                    ]
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "female",
+                      "male",
+                      "unisex"
+                    ],
+                    "default": "unisex"
+                  },
+                  "color": {
+                    "type": "string",
+                    "example": "Trắng ngà"
+                  },
+                  "occasions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "office",
+                        "casual",
+                        "formal"
+                      ]
+                    }
+                  },
+                  "defaultStock": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "default": 5
+                  },
+                  "badge": {
+                    "type": "string",
+                    "example": "Mới"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "Data URL (data:image/...) hoặc đường dẫn /images/... hoặc URL ảnh"
+                  },
+                  "garmentImage": {
+                    "type": "string",
+                    "description": "Ảnh tách nền cho thử đồ AI (tùy chọn, mặc định dùng ảnh sản phẩm)"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tạo sản phẩm mới thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "product": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Mã sản phẩm đã tồn tại (PRODUCT_EXISTS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Thông tin hoặc ảnh sản phẩm không hợp lệ (INVALID_PRODUCT / INVALID_IMAGE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/products/{id}": {
+      "patch": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Cập nhật thông tin sản phẩm hiện có (chỉ dành cho admin)",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "price": {
+                    "type": "integer",
+                    "minimum": 10000,
+                    "maximum": 50000000
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "tops",
+                      "bottoms",
+                      "dresses"
+                    ]
+                  },
+                  "cut": {
+                    "type": "string",
+                    "enum": [
+                      "shirt",
+                      "tee",
+                      "tank",
+                      "wrap",
+                      "blazer",
+                      "pants",
+                      "skirt",
+                      "dress"
+                    ]
+                  },
+                  "gender": {
+                    "type": "string",
+                    "enum": [
+                      "female",
+                      "male",
+                      "unisex"
+                    ]
+                  },
+                  "color": {
+                    "type": "string"
+                  },
+                  "occasions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "office",
+                        "casual",
+                        "formal"
+                      ]
+                    }
+                  },
+                  "badge": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string",
+                    "description": "Data URL, link URL ảnh (tự tải & nén .webp), hoặc đường dẫn /images/..."
+                  },
+                  "garmentImage": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật sản phẩm thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "product": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không đủ quyền quản trị (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sản phẩm không tồn tại (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu hoặc ảnh không hợp lệ (INVALID_PRODUCT / INVALID_IMAGE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products": {
+      "get": {
+        "tags": [
+          "Catalog & Search"
+        ],
+        "summary": "Lấy danh sách sản phẩm có lọc và phân trang",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Từ khóa tìm kiếm tiếng Việt",
+            "example": "áo"
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tops",
+                "bottoms",
+                "dresses"
+              ]
+            }
+          },
+          {
+            "name": "occasion",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "office",
+                "casual",
+                "formal"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24,
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách sản phẩm phân trang",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Product"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "example": 17
+                    },
+                    "page": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "example": 6
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "example": 3
+                    }
+                  }
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "rose-knit",
+                      "name": "Áo dệt kim Rosé",
+                      "category": "tops",
+                      "cut": "knit",
+                      "color": "Hồng đất",
+                      "price": 459000,
+                      "stock": {
+                        "XS": 4,
+                        "S": 6,
+                        "M": 8,
+                        "L": 5,
+                        "XL": 3
+                      },
+                      "image": "/images/products/rose-knit.png",
+                      "garmentImage": "/images/garments/rose-knit.png"
+                    }
+                  ],
+                  "total": 17,
+                  "page": 1,
+                  "limit": 6,
+                  "totalPages": 3
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/products/{id}": {
+      "get": {
+        "tags": [
+          "Catalog & Search"
+        ],
+        "summary": "Lấy chi tiết một sản phẩm theo ID",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "rose-knit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chi tiết sản phẩm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "product": {
+                      "$ref": "#/components/schemas/Product"
+                    }
+                  }
+                },
+                "example": {
+                  "product": {
+                    "id": "rose-knit",
+                    "name": "Áo dệt kim Rosé",
+                    "category": "tops",
+                    "cut": "knit",
+                    "color": "Hồng đất",
+                    "price": 459000,
+                    "stock": {
+                      "XS": 4,
+                      "S": 6,
+                      "M": 8,
+                      "L": 5,
+                      "XL": 3
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy sản phẩm (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "code": "NOT_FOUND",
+                  "message": "Sản phẩm không tồn tại.",
+                  "requestId": "req-02-404"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recommendations": {
+      "get": {
+        "tags": [
+          "Catalog & Search"
+        ],
+        "summary": "Gợi ý sản phẩm xếp hạng theo hồ sơ vóc dáng và bộ lọc query",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "occasion",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách gợi ý kèm điểm xếp hạng và lý do",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "post": {
+        "tags": [
+          "Catalog & Search"
+        ],
+        "summary": "Tìm kiếm và xếp hạng sản phẩm nâng cao bằng JSON body",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "example": "áo sơ mi đi làm cho da ngăm dưới 500k"
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "tops",
+                      "bottoms",
+                      "dresses"
+                    ]
+                  },
+                  "occasion": {
+                    "type": "string",
+                    "enum": [
+                      "office",
+                      "casual",
+                      "formal"
+                    ]
+                  }
+                }
+              },
+              "example": {
+                "q": "áo đi làm dưới 500k",
+                "category": "tops",
+                "occasion": "office"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kết quả xếp hạng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cart": {
+      "get": {
+        "tags": [
+          "Cart"
+        ],
+        "summary": "Lấy giỏ hàng hiện tại của phiên",
+        "responses": {
+          "200": {
+            "description": "Thông tin giỏ hàng và tổng tiền",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartResponse"
+                },
+                "example": {
+                  "items": [
+                    {
+                      "productId": "rose-knit",
+                      "size": "M",
+                      "quantity": 1,
+                      "subtotal": 459000
+                    }
+                  ],
+                  "count": 1,
+                  "total": 459000
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cart/items": {
+      "post": {
+        "tags": [
+          "Cart"
+        ],
+        "summary": "Thêm sản phẩm hoặc cả bộ vào giỏ hàng (cộng dồn nếu trùng size)",
+        "description": "Truyền một CartItemInput hoặc {items:[...]} gồm 1–4 món. Với cả bộ, kiểm tra tất cả món trước khi ghi; nếu có món lỗi, giỏ được giữ nguyên.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CartItemInput"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "items"
+                    ],
+                    "properties": {
+                      "items": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 4,
+                        "items": {
+                          "$ref": "#/components/schemas/CartItemInput"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "example": {
+                "items": [
+                  {
+                    "productId": "rose-knit",
+                    "size": "M"
+                  },
+                  {
+                    "productId": "blue-jeans",
+                    "size": "M"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Giỏ hàng sau khi thêm",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Sai size hoặc vượt tồn kho (INVALID_CART)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "code": "INVALID_CART",
+                  "message": "Size hoặc số lượng không còn đủ trong kho.",
+                  "requestId": "req-cart-422"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Cart"
+        ],
+        "summary": "Cập nhật số lượng cụ thể của một dòng trong giỏ",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartItemInput"
+              },
+              "example": {
+                "productId": "rose-knit",
+                "size": "M",
+                "quantity": 2
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Giỏ hàng sau khi cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Vượt tồn kho hoặc số lượng không hợp lệ (INVALID_CART)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cart"
+        ],
+        "summary": "Xóa một sản phẩm theo size khỏi giỏ hàng",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "productId",
+                  "size"
+                ],
+                "properties": {
+                  "productId": {
+                    "type": "string",
+                    "example": "rose-knit"
+                  },
+                  "size": {
+                    "type": "string",
+                    "example": "M"
+                  }
+                }
+              },
+              "example": {
+                "productId": "rose-knit",
+                "size": "M"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Giỏ hàng sau khi xóa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Lấy danh sách đơn hàng của phiên/tài khoản hiện tại",
+        "responses": {
+          "200": {
+            "description": "Danh sách đơn hàng mới nhất (tối đa 50 đơn)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Order"
+                      }
+                    },
+                    "total": {
+                      "type": "integer",
+                      "example": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Tạo đơn hàng mới (Checkout) từ giỏ hàng hoặc danh sách món chỉ định",
+        "description": "Kiểm tra tồn kho từng size, áp dụng ưu đãi phối set 5% khi có từ 2 danh mục trở lên, lưu đơn vào DB trong transaction và tự động xóa giỏ hàng hiện tại.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderInput"
+              },
+              "example": {
+                "shippingInfo": {
+                  "fullName": "Nguyễn Xuân Tường",
+                  "phone": "0901234567",
+                  "address": "123 Cầu Giấy, Hà Nội",
+                  "note": "Giao giờ hành chính"
+                },
+                "paymentMethod": "cod"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tạo đơn hàng thành công (kèm header Location: /api/orders/{orderId})",
+            "headers": {
+              "Location": {
+                "description": "URI của đơn hàng mới tạo",
+                "schema": {
+                  "type": "string",
+                  "example": "/api/orders/550e8400-e29b-41d4-a716-446655440000"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/Order"
+                    },
+                    "cart": {
+                      "$ref": "#/components/schemas/CartResponse"
+                    }
+                  }
+                },
+                "example": {
+                  "order": {
+                    "orderId": "550e8400-e29b-41d4-a716-446655440000",
+                    "items": [
+                      {
+                        "productId": "rose-knit",
+                        "name": "Áo dệt kim Rosé",
+                        "size": "M",
+                        "quantity": 1,
+                        "unitPrice": 459000,
+                        "subtotal": 459000
+                      }
+                    ],
+                    "shippingInfo": {
+                      "fullName": "Nguyễn Xuân Tường",
+                      "phone": "0901234567",
+                      "address": "123 Cầu Giấy, Hà Nội",
+                      "note": "Giao giờ hành chính"
+                    },
+                    "paymentMethod": "cod",
+                    "subtotal": 459000,
+                    "discount": 0,
+                    "total": 459000,
+                    "status": "confirmed",
+                    "tryOnJobId": null,
+                    "createdAt": "2026-12-08T08:30:00.000Z"
+                  },
+                  "cart": {
+                    "items": [],
+                    "count": 0,
+                    "total": 0
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Giỏ hàng trống, vượt tồn kho hoặc thông tin giao hàng/thanh toán không hợp lệ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "code": "EMPTY_CART",
+                  "message": "Giỏ hàng đang trống. Vui lòng thêm sản phẩm trước khi đặt hàng.",
+                  "requestId": "req-order-422"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "deprecated": true,
+        "summary": "Chi tiết một đơn hàng theo ID (v1 - có header Deprecation/Sunset)",
+        "description": "Trả chi tiết đơn hàng thuộc phiên hiện tại (khớp với header Location từ POST /api/orders). Chặn truy cập chéo (IDOR) bằng cách chỉ tìm đơn thuộc owner hiện tại. Kèm header Deprecation, Sunset và Link sang /api/v2/orders/{id}.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chi tiết đơn hàng (v1)",
+            "headers": {
+              "X-API-Version": {
+                "schema": {
+                  "type": "string",
+                  "example": "1.0"
+                }
+              },
+              "Deprecation": {
+                "schema": {
+                  "type": "string",
+                  "example": "true"
+                }
+              },
+              "Sunset": {
+                "schema": {
+                  "type": "string",
+                  "example": "Wed, 30 Jun 2027 23:59:59 GMT"
+                }
+              },
+              "Link": {
+                "schema": {
+                  "type": "string",
+                  "example": "</api/v2/orders/ord-demo-001>; rel=\"successor-version\""
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/Order"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy đơn hàng hoặc đơn thuộc người dùng khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/payment": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Xác nhận hoặc cập nhật trạng thái thanh toán đơn hàng",
+        "description": "Cập nhật trạng thái thanh toán (unpaid: chưa thanh toán, processing: đang trong giao dịch, paid: đã thanh toán, failed: lỗi giao dịch). Hỗ trợ cả alias POST /api/orders/{id}/confirm-payment (mặc định status=paid). Trả 409 ALREADY_PAID nếu đơn đã thanh toán trước đó.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "unpaid",
+                      "processing",
+                      "paid",
+                      "failed"
+                    ],
+                    "example": "paid"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cập nhật trạng thái thanh toán thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/Order"
+                    },
+                    "paymentStatus": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "example": "paid"
+                        },
+                        "label": {
+                          "type": "string",
+                          "example": "Đã thanh toán"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Đơn hàng không tồn tại hoặc không thuộc quyền sở hữu"
+          },
+          "409": {
+            "description": "Đơn hàng đã thanh toán (ALREADY_PAID), không thể chuyển về trạng thái khác"
+          },
+          "422": {
+            "description": "Trạng thái thanh toán không hợp lệ (INVALID_PAYMENT_STATUS)"
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/cancel": {
+      "patch": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Hủy đơn hàng mới đặt và hoàn tồn kho nguyên tử",
+        "description": "Cho phép chủ đơn (hoặc Admin) hủy đơn khi mới đặt (status=confirmed và chưa thanh toán). Tự động hoàn lại số lượng tồn kho vào bảng inventory trong cùng transaction.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hủy đơn thành công và đã hoàn tồn kho",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "order": {
+                      "$ref": "#/components/schemas/Order"
+                    },
+                    "restocked": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Đơn hàng không tồn tại hoặc không thuộc quyền sở hữu"
+          },
+          "409": {
+            "description": "Đơn đã hủy trước đó (ALREADY_CANCELLED) hoặc đã thanh toán (CANNOT_CANCEL_PAID)"
+          }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "deprecated": true,
+        "summary": "Danh sách đơn hàng v1 (Alias chuẩn versioning, thay thế bởi /api/v2/orders)",
+        "responses": {
+          "200": {
+            "description": "Danh sách đơn hàng định dạng phẳng v1 kèm header Deprecation/Sunset",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Order"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/orders": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Danh sách đơn hàng v2 (Envelope chuẩn, phân trang & chuẩn hóa tiền tệ VND)",
+        "description": "Phiên bản v2 của API đơn hàng: bổ sung phân trang (page, limit), bọc envelope { data, meta, links }, đổi orderId -> id, gom tiền tệ vào pricing { currency, subtotal, discount, total } và chuẩn hóa status { code, label }.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách đơn hàng định dạng v2",
+            "headers": {
+              "X-API-Version": {
+                "schema": {
+                  "type": "string",
+                  "example": "2.0"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OrderV2"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "string",
+                          "example": "2.0"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "page": {
+                          "type": "integer",
+                          "example": 1
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "example": 10
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "example": 1
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "self": {
+                          "type": "string",
+                          "example": "/api/v2/orders?page=1&limit=10"
+                        },
+                        "v1": {
+                          "type": "string",
+                          "example": "/api/v1/orders"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/orders/{id}": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Chi tiết đơn hàng v2 theo ID (owner-scoped)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Chi tiết đơn hàng định dạng v2",
+            "headers": {
+              "X-API-Version": {
+                "schema": {
+                  "type": "string",
+                  "example": "2.0"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/OrderV2"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "string",
+                          "example": "2.0"
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy đơn hàng hoặc đơn thuộc người dùng khác",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/conversations/{id}": {
+      "get": {
+        "tags": [
+          "Stylist & Chat"
+        ],
+        "summary": "Lấy lịch sử hội thoại của phiên hiện tại",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách tin nhắn hội thoại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hội thoại hoặc không thuộc phiên hiện tại (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "tags": [
+          "Stylist & Chat"
+        ],
+        "summary": "Gửi câu hỏi cho AI Stylist và nhận lời tư vấn kèm thẻ sản phẩm thật",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lịch sử hội thoại mới nhất sau khi Stylist trả lời",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationResponse"
+                },
+                "example": {
+                  "conversationId": "7f3e4b2a-8c1d-4d6e-9f2a-112233445566",
+                  "messages": [
+                    {
+                      "id": "m1",
+                      "role": "user",
+                      "text": "Phối set đi làm dưới 1,2 triệu",
+                      "createdAt": "2026-12-07T02:30:00.000Z"
+                    },
+                    {
+                      "id": "m2",
+                      "role": "assistant",
+                      "text": "Phối Áo dệt kim Rosé với Quần tây Noir. Tổng hai món là 1.058.000 đ.",
+                      "cards": [
+                        {
+                          "productId": "rose-knit",
+                          "recommendedSize": "M"
+                        },
+                        {
+                          "productId": "black-trouser",
+                          "recommendedSize": "M"
+                        }
+                      ],
+                      "createdAt": "2026-12-07T02:30:00.120Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stylist đang xử lý tin trước đó (CHAT_BUSY) hoặc phiên đã đổi (SESSION_CHANGED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Nội dung tin nhắn rỗng hoặc vượt 500 ký tự (INVALID_MESSAGE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt quá 20 tin nhắn/phút (RATE_LIMIT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stylist/validate-outfit": {
+      "post": {
+        "tags": [
+          "Stylist & Chat"
+        ],
+        "summary": "Giải quyết xung đột slot trang phục và sắp xếp thứ tự lớp (Layering) trước khi gửi sang AI Try-On",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateOutfitRequest"
+              },
+              "examples": {
+                "slotConflictAndLayering": {
+                  "summary": "Trùng slot quần (blue-jeans -> black-trouser) và xếp áo khoác blazer lớp 2",
+                  "value": {
+                    "productIds": [
+                      "navy-blazer",
+                      "blue-jeans",
+                      "black-trouser",
+                      "sage-tee"
+                    ]
+                  }
+                },
+                "dressOverridesTopBottom": {
+                  "summary": "Chọn đầm thay thế áo và quần hiện tại",
+                  "value": {
+                    "productIds": [
+                      "sage-tee",
+                      "black-trouser",
+                      "olive-dress"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Danh sách trang phục đã chuẩn hóa theo thứ tự mặc lớp và danh sách thông báo thay thế slot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidateOutfitResponse"
+                },
+                "examples": {
+                  "slotConflictAndLayering": {
+                    "summary": "Kết quả chuẩn hóa lớp 1 -> lớp 2 kèm thông báo thay thế",
+                    "value": {
+                      "orderedItems": [
+                        {
+                          "id": "black-trouser",
+                          "name": "Quần tây Noir",
+                          "category": "bottoms",
+                          "cut": "pants",
+                          "price": 599000,
+                          "slot": "bottom",
+                          "layer_level": 1,
+                          "garmentImage": "/images/garments/black-trouser.png"
+                        },
+                        {
+                          "id": "sage-tee",
+                          "name": "Áo thun Sage",
+                          "category": "tops",
+                          "cut": "tee",
+                          "price": 319000,
+                          "slot": "top",
+                          "layer_level": 1,
+                          "garmentImage": "/images/garments/sage-tee.png"
+                        },
+                        {
+                          "id": "navy-blazer",
+                          "name": "Blazer cổ ve Muse",
+                          "category": "tops",
+                          "cut": "blazer",
+                          "price": 899000,
+                          "slot": "outer",
+                          "layer_level": 2,
+                          "garmentImage": "/images/garments/navy-blazer.png"
+                        }
+                      ],
+                      "notifications": [
+                        "Đã thay thế Jeans ống đứng Indigo bằng Quần tây Noir."
+                      ],
+                      "pricing": {
+                        "subtotal": 1817000,
+                        "discountRate": 0.05,
+                        "discount": 90850,
+                        "total": 1726150,
+                        "comboApplied": true
+                      }
+                    }
+                  },
+                  "dressOverridesTopBottom": {
+                    "summary": "Kết quả đầm thay thế áo và quần",
+                    "value": {
+                      "orderedItems": [
+                        {
+                          "id": "olive-dress",
+                          "name": "Đầm midi Olive",
+                          "category": "dresses",
+                          "cut": "dress",
+                          "price": 789000,
+                          "slot": "dress",
+                          "layer_level": 1,
+                          "garmentImage": "/images/garments/olive-dress.png"
+                        }
+                      ],
+                      "notifications": [
+                        "Đầm Đầm midi Olive đã thay thế áo và quần hiện tại."
+                      ],
+                      "pricing": {
+                        "subtotal": 789000,
+                        "discountRate": 0,
+                        "discount": 0,
+                        "total": 789000,
+                        "comboApplied": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Danh sách productIds rỗng hoặc không hợp lệ (INVALID_OUTFIT)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/media": {
+      "post": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Tải ảnh PNG/JPEG/WebP lên lưu trữ tạm thời (TTL 24h)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "description": "Data URI base64 JPEG/PNG/WebP; tối đa 6.991.000 ký tự base64; JSON tối đa 7.000.000 bytes. Vượt JSON trả 413; ảnh sai hoặc base64 quá giới hạn trả 422."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tải lên thành công",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "url": {
+                      "type": "string",
+                      "example": "/api/media/550e8400-e29b-41d4-a716-446655440000"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "profileVersion": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_JSON: JSON không hợp lệ hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt 7.000.000 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: yêu cầu Content-Type application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Định dạng hoặc kích thước ảnh không hợp lệ (INVALID_IMAGE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMIT: upload quá 12 lần/phút/owner; request sai cũng tiêu thụ quota.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "12 request/phút/owner. Ảnh phải khớp MIME thật, tối thiểu 64×64 px, tối đa 25 triệu pixels. Sharp tự xoay, resize vừa 900×900 và lưu PNG. Upload mới thay faceId cũ và tăng profileVersion; dùng giá trị trả về cho job tiếp theo. Request sai cũng tiêu thụ quota."
+      }
+    },
+    "/api/media/{id}": {
+      "get": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Đọc ảnh PNG thuộc phiên sở hữu",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dữ liệu ảnh nhị phân PNG (private, no-store)",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hoặc không có quyền truy cập (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Media"
+        ],
+        "summary": "Xóa ảnh khuôn mặt/gốc và hủy toàn bộ job liên quan",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Xóa thành công, trả về phiên đã cập nhật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy ảnh (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/avatars": {
+      "post": {
+        "tags": [
+          "Async Try-On Jobs"
+        ],
+        "summary": "Tạo phôi minh họa 2D; chế độ face cũ chưa được VITON-HD hỗ trợ",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "profileVersion"
+                ],
+                "properties": {
+                  "profileVersion": {
+                    "type": "integer"
+                  },
+                  "useFace": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Đã nhận tác vụ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_JSON: JSON không hợp lệ hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hồ sơ đã thay đổi (STALE_PROFILE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt 32.768 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: yêu cầu Content-Type application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PHOTO_REQUIRED: VITON-HD chỉ nhận ảnh người thật qua /api/ai/try-on."
+          },
+          "429": {
+            "description": "RATE_LIMIT: avatar + try-on tổng cộng quá 35 lần/phút/owner, kể cả cache.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/try-ons": {
+      "get": {
+        "tags": [
+          "Async Try-On Jobs"
+        ],
+        "summary": "Lấy danh sách các lượt thử đồ đã lưu của phiên/tài khoản",
+        "responses": {
+          "200": {
+            "description": "Danh sách lượt thử đã lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/JobView"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Async Try-On Jobs"
+        ],
+        "summary": "Tạo phôi minh họa 2D; dùng /api/ai/try-on cho ảnh người thật với VITON-HD",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "profileVersion",
+                  "productId"
+                ],
+                "properties": {
+                  "profileVersion": {
+                    "type": "integer"
+                  },
+                  "productId": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "2d"
+                    ],
+                    "default": "2d"
+                  },
+                  "consent": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Đã đưa tác vụ vào hàng đợi (hoặc trả ngay cache)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_JSON: JSON không hợp lệ hoặc không phải object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Sản phẩm không tồn tại (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Hồ sơ cũ (STALE_PROFILE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "BODY_LIMIT: JSON vượt 32.768 bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "CONTENT_TYPE: yêu cầu Content-Type application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PHOTO_REQUIRED: chuyển các chế độ AI/face cũ sang luồng upload ảnh VITON-HD."
+          },
+          "429": {
+            "description": "RATE_LIMIT: avatar + try-on tổng cộng quá 35 lần/phút/owner, kể cả cache.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Minh họa 2D, không gọi GPU. Trả 202 cả khi tái sử dụng job; poll GET /api/jobs/{jobId}. Không dùng status 202 để suy ra ảnh đã tạo thành công. AI ảnh người thật dùng /api/ai/try-on: 202 cho job mới/đang chạy, 200 khi cache đã hoàn tất."
+      }
+    },
+    "/api/try-ons/{id}": {
+      "patch": {
+        "tags": [
+          "Async Try-On Jobs"
+        ],
+        "summary": "Lưu một lượt thử đồ hoàn tất vào hồ sơ (gia hạn TTL 30 ngày cho user)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Đã đánh dấu lưu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy lượt thử (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Chỉ owner của job try-on completed được lưu/gia hạn. Job của người khác, hết hạn, chưa hoàn tất hoặc sai type trả 404; không tiết lộ tài nguyên tồn tại."
+      }
+    },
+    "/api/jobs/{id}": {
+      "get": {
+        "tags": [
+          "Async Try-On Jobs"
+        ],
+        "summary": "Polling trạng thái và đường dẫn ảnh kết quả của tác vụ",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Trạng thái tác vụ hiện tại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy tác vụ (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Chỉ owner được đọc job chưa hết hạn. 200 là đọc trạng thái thành công; client vẫn phải kiểm tra queued/processing/completed/failed và errorCode. Poll có backoff, dừng khi terminal; GET hiện không có rate-limit riêng."
+      }
+    },
+    "/api/ai/status": {
+      "get": {
+        "tags": [
+          "AI Vision Pipeline"
+        ],
+        "summary": "Trạng thái engine thử đồ và vòng đời model; luôn trả 200, kể cả ready=false",
+        "responses": {
+          "200": {
+            "description": "Ready kiểm tra tài nguyên; modelLoaded xác nhận đã nạp mạng.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "configured": {
+                      "type": "boolean"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "preprocessingReady": {
+                      "type": "boolean"
+                    },
+                    "modelLoaded": {
+                      "type": "boolean"
+                    },
+                    "engine": {
+                      "type": "string",
+                      "enum": [
+                        "catvton",
+                        "hr-viton",
+                        "viton-hd"
+                      ],
+                      "description": "Engine AI service đang chạy; khi AI service không phản hồi là engine cấu hình trong VTON_ENGINE (mặc định catvton)."
+                    },
+                    "modelVersion": {
+                      "type": "string"
+                    },
+                    "preprocessingVersion": {
+                      "type": "string"
+                    },
+                    "missing": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "capabilities": {
+                      "type": "object",
+                      "properties": {
+                        "supportedSlots": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "top",
+                              "outer",
+                              "bottom",
+                              "dress"
+                            ]
+                          }
+                        },
+                        "maxGarments": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3
+                        },
+                        "faceSwap": {
+                          "type": "boolean",
+                          "enum": [
+                            false
+                          ]
+                        }
+                      }
+                    },
+                    "lifecycle": {
+                      "type": "object",
+                      "description": "Vị trí của engine trong vòng đời model (trường mới, không bắt buộc).",
+                      "properties": {
+                        "engine": {
+                          "type": "string",
+                          "enum": [
+                            "catvton",
+                            "hr-viton",
+                            "viton-hd"
+                          ]
+                        },
+                        "label": {
+                          "type": "string",
+                          "example": "CatVTON"
+                        },
+                        "generation": {
+                          "type": "integer",
+                          "enum": [
+                            1,
+                            2,
+                            3
+                          ]
+                        },
+                        "stage": {
+                          "type": "string",
+                          "enum": [
+                            "current",
+                            "legacy",
+                            "deprecated"
+                          ]
+                        },
+                        "current": {
+                          "type": "string",
+                          "enum": [
+                            "catvton"
+                          ],
+                          "description": "Engine hiện hành của hệ thống."
+                        }
+                      }
+                    },
+                    "device": {
+                      "type": "string",
+                      "description": "Thiết bị PyTorch: cuda (cả NVIDIA CUDA và AMD ROCm) hoặc cpu."
+                    },
+                    "accelerator": {
+                      "type": "string",
+                      "description": "Chỉ CatVTON: tên GPU và nền tảng, ví dụ \"AMD Radeon RX 9060 XT (rocm 7.x)\" hoặc \"cpu\"."
+                    },
+                    "offload": {
+                      "description": "Chỉ CatVTON: có chuyển VAE/UNet giữa CPU và GPU theo từng bước không (true với GPU < 10 GB).",
+                      "oneOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "auto",
+                            "0",
+                            "1"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/validate-and-matting": {
+      "post": {
+        "tags": [
+          "AI Vision Pipeline"
+        ],
+        "summary": "Bước 1: kiểm tra tư thế, phân vùng LIP20 và chuẩn bị ảnh 768×1024",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "description": "Data URI PNG/JPEG/WebP, tối đa 10MB ảnh, 25 triệu pixels; tối đa 15MB payload."
+                  },
+                  "keepBackground": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "preferredFraming": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "full_body",
+                      "half_body"
+                    ],
+                    "description": "Gợi ý khung hình; model luôn kiểm tra tư thế thực tế."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ảnh đã chuẩn bị và xác thực; không có chế độ demo chưa xác thực.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "image",
+                    "validationVerified",
+                    "supportedSlots"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "image": {
+                      "type": "string",
+                      "description": "Data URI PNG/JPEG/WebP, tối đa 10MB ảnh, 25 triệu pixels; tối đa 15MB payload."
+                    },
+                    "validationVerified": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "framing": {
+                      "type": "string",
+                      "enum": [
+                        "full_body",
+                        "half_body"
+                      ]
+                    },
+                    "framingLabel": {
+                      "type": "string"
+                    },
+                    "supportedSlots": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "top",
+                          "outer",
+                          "bottom",
+                          "dress"
+                        ]
+                      }
+                    },
+                    "maxGarments": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 3,
+                      "description": "3 với CatVTON; 1 với HR-VITON và VITON-HD."
+                    },
+                    "keepBackground": {
+                      "type": "boolean"
+                    },
+                    "engine": {
+                      "type": "string",
+                      "enum": [
+                        "segformer-b2-clothes",
+                        "dwpose-body25+lip20",
+                        "openpose-body25+lip20"
+                      ],
+                      "description": "Bộ tiền xử lý: segformer-b2-clothes cho CatVTON; DWPose/OpenPose + LIP20 cho HR-VITON và VITON-HD."
+                    },
+                    "preprocessingVersion": {
+                      "type": "string"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ảnh hoặc mã sản phẩm không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ảnh, tư thế hoặc bộ trang phục chưa hỗ trợ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Giới hạn lượt hoặc hàng đợi đầy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Thiếu dịch vụ, trọng số hoặc bộ chuẩn bị ảnh. Không chuyển sang ghép 2D.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/try-on": {
+      "post": {
+        "tags": [
+          "AI Vision Pipeline"
+        ],
+        "summary": "Bước 2: tạo job thử đồ (CatVTON 1–3 món; HR-VITON/VITON-HD đúng một áo thân trên)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "personImage",
+                  "items"
+                ],
+                "properties": {
+                  "personImage": {
+                    "type": "string",
+                    "description": "Data URI PNG/JPEG/WebP, tối đa 10MB ảnh, 25 triệu pixels; tối đa 15MB payload."
+                  },
+                  "framing": {
+                    "type": "string",
+                    "enum": [
+                      "full_body",
+                      "half_body"
+                    ]
+                  },
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "ID sản phẩm trong catalog; slot (top/outer/bottom/dress) do server suy ra từ category/cut, không tin client."
+                        },
+                        "garmentImage": {
+                          "type": "string",
+                          "description": "Tùy chọn: Data URI ảnh tự tải lên, hoặc đúng đường dẫn ảnh /images/garments/ của chính sản phẩm này; ảnh của sản phẩm khác trả 400 INVALID_TRYON."
+                        }
+                      }
+                    },
+                    "description": "Tối đa 3 món với CatVTON; HR-VITON và VITON-HD nhận đúng 1 áo thân trên, vượt giới hạn trả 422 UNSUPPORTED_OUTFIT."
+                  },
+                  "forceRefresh": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kết quả cache đã hoàn tất.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/JobView"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "boolean"
+                        },
+                        "cached": {
+                          "type": "boolean"
+                        },
+                        "reused": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Đã xếp job hoặc dùng lại job đang chạy; polling /api/jobs/{id}.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/JobView"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "success": {
+                          "type": "boolean"
+                        },
+                        "cached": {
+                          "type": "boolean"
+                        },
+                        "reused": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ảnh hoặc mã sản phẩm không hợp lệ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ảnh, tư thế hoặc bộ trang phục chưa hỗ trợ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Giới hạn lượt hoặc hàng đợi đầy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Thiếu dịch vụ, trọng số hoặc bộ chuẩn bị ảnh. Không chuyển sang ghép 2D.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "SessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "forme_sid",
+        "description": "Cookie phiên HttpOnly SameSite=Lax do Gateway cấp tự động cho khách hoặc tài khoản đăng nhập."
+      }
+    },
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "requestId"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "INVALID_PROFILE"
+          },
+          "message": {
+            "type": "string",
+            "example": "Chiều cao phải nằm trong khoảng 145–190."
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          }
+        }
+      },
+      "PaginationMeta": {
+        "type": "object",
+        "required": [
+          "total",
+          "page"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 17
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "password"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 60,
+            "example": "Doãn Duy Lợi"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 200,
+            "example": "loi@forme.demo"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "example": "FormeStudio2026!"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "studio@forme.demo"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "example": "FormeStudio2026!"
+          }
+        }
+      },
+      "BodyProfile": {
+        "type": "object",
+        "required": [
+          "height",
+          "weight",
+          "bust",
+          "waist",
+          "hip",
+          "tone"
+        ],
+        "properties": {
+          "height": {
+            "type": "integer",
+            "minimum": 145,
+            "maximum": 190,
+            "example": 165
+          },
+          "weight": {
+            "type": "integer",
+            "minimum": 40,
+            "maximum": 100,
+            "example": 54
+          },
+          "bust": {
+            "type": "integer",
+            "minimum": 65,
+            "maximum": 135,
+            "example": 86
+          },
+          "waist": {
+            "type": "integer",
+            "minimum": 50,
+            "maximum": 125,
+            "example": 69
+          },
+          "hip": {
+            "type": "integer",
+            "minimum": 70,
+            "maximum": 145,
+            "example": 93
+          },
+          "tone": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5,
+            "example": 2
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "",
+              "minimal",
+              "classic",
+              "relaxed"
+            ],
+            "example": "minimal"
+          },
+          "faceShape": {
+            "type": "string",
+            "enum": [
+              "",
+              "oval",
+              "round",
+              "square",
+              "heart"
+            ],
+            "example": "oval"
+          }
+        }
+      },
+      "UserInfo": {
+        "type": "object",
+        "nullable": true,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "member",
+              "admin"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "cognito",
+              "local"
+            ]
+          }
+        }
+      },
+      "SessionPayload": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserInfo"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/BodyProfile"
+          },
+          "profileSetupPending": {
+            "type": "boolean",
+            "description": "Tài khoản mới chưa lưu hoặc bỏ qua bước thiết lập hồ sơ vóc dáng."
+          },
+          "profileVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "faceId": {
+            "type": "string",
+            "nullable": true
+          },
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cart": {
+            "type": "object"
+          },
+          "settings": {
+            "type": "object"
+          }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "rose-knit"
+          },
+          "name": {
+            "type": "string",
+            "example": "Áo dệt kim Rosé"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "tops",
+              "bottoms",
+              "dresses"
+            ]
+          },
+          "cut": {
+            "type": "string",
+            "example": "knit"
+          },
+          "color": {
+            "type": "string",
+            "example": "Hồng đất"
+          },
+          "price": {
+            "type": "integer",
+            "example": 459000
+          },
+          "stock": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "image": {
+            "type": "string"
+          },
+          "garmentImage": {
+            "type": "string"
+          }
+        }
+      },
+      "CartItemInput": {
+        "type": "object",
+        "required": [
+          "productId",
+          "size"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "example": "rose-knit"
+          },
+          "size": {
+            "type": "string",
+            "enum": [
+              "XS",
+              "S",
+              "M",
+              "L",
+              "XL",
+              "2XL",
+              "3XL"
+            ],
+            "example": "M"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "example": 1
+          }
+        }
+      },
+      "CartResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "example": 2
+          },
+          "total": {
+            "type": "integer",
+            "example": 978000
+          }
+        }
+      },
+      "ShippingInfo": {
+        "type": "object",
+        "required": [
+          "fullName",
+          "phone",
+          "address"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 80,
+            "example": "Nguyễn Xuân Tường"
+          },
+          "phone": {
+            "type": "string",
+            "example": "0901234567"
+          },
+          "address": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 240,
+            "example": "123 Cầu Giấy, Hà Nội"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 240,
+            "example": "Giao giờ hành chính"
+          }
+        }
+      },
+      "OrderInput": {
+        "type": "object",
+        "required": [
+          "shippingInfo"
+        ],
+        "properties": {
+          "shippingInfo": {
+            "$ref": "#/components/schemas/ShippingInfo"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "cod",
+              "bank_transfer",
+              "momo",
+              "card"
+            ],
+            "default": "cod"
+          },
+          "tryOnJobId": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "description": "Mã lượt thử AI (jobId). Chỉ được gắn khi lượt thử đã hoàn tất, còn hạn, thuộc người đặt và có ít nhất một món trong đơn; không khớp thì đơn vẫn được tạo với tryOnJobId = null. Sai kiểu hoặc chuỗi rỗng trả 422 INVALID_ORDER."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartItemInput"
+            }
+          }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "shippingInfo": {
+            "$ref": "#/components/schemas/ShippingInfo"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "cod",
+              "bank_transfer",
+              "momo",
+              "card"
+            ]
+          },
+          "subtotal": {
+            "type": "integer"
+          },
+          "discount": {
+            "type": "integer"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "example": "confirmed"
+          },
+          "tryOnJobId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrderV2": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "ord-demo-001"
+          },
+          "status": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "confirmed"
+              },
+              "label": {
+                "type": "string",
+                "example": "Đã xác nhận"
+              }
+            }
+          },
+          "pricing": {
+            "type": "object",
+            "properties": {
+              "currency": {
+                "type": "string",
+                "example": "VND"
+              },
+              "subtotal": {
+                "type": "integer",
+                "example": 1148000
+              },
+              "discount": {
+                "type": "integer",
+                "example": 57400
+              },
+              "total": {
+                "type": "integer",
+                "example": 1090600
+              }
+            }
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "cod",
+              "bank_transfer",
+              "momo",
+              "card"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "shippingInfo": {
+            "$ref": "#/components/schemas/ShippingInfo"
+          },
+          "tryOnJobId": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ChatRequest": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "example": "phối set đi làm dưới 1,2 triệu"
+          },
+          "page": {
+            "type": "string",
+            "enum": [
+              "shop",
+              "fitting"
+            ],
+            "default": "shop"
+          },
+          "productId": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ConversationResponse": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "assistant"
+                  ]
+                },
+                "text": {
+                  "type": "string"
+                },
+                "cards": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "productId": {
+                        "type": "string"
+                      },
+                      "recommendedSize": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    }
+                  }
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ValidateOutfitRequest": {
+        "type": "object",
+        "required": [
+          "productIds"
+        ],
+        "properties": {
+          "productIds": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "navy-blazer",
+              "blue-jeans",
+              "black-trouser",
+              "sage-tee"
+            ]
+          }
+        }
+      },
+      "ValidateOutfitResponse": {
+        "type": "object",
+        "properties": {
+          "orderedItems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "cut": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "integer"
+                },
+                "slot": {
+                  "type": "string",
+                  "enum": [
+                    "top",
+                    "bottom",
+                    "outer",
+                    "dress"
+                  ]
+                },
+                "layer_level": {
+                  "type": "integer",
+                  "enum": [
+                    1,
+                    2
+                  ]
+                },
+                "garmentImage": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "notifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pricing": {
+            "type": "object",
+            "properties": {
+              "subtotal": {
+                "type": "integer"
+              },
+              "discountRate": {
+                "type": "number"
+              },
+              "discount": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "comboApplied": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "example": {
+          "orderedItems": [
+            {
+              "id": "black-trouser",
+              "name": "Quần tây Noir",
+              "category": "bottoms",
+              "cut": "pants",
+              "price": 599000,
+              "slot": "bottom",
+              "layer_level": 1,
+              "garmentImage": "/images/garments/black-trouser.png"
+            },
+            {
+              "id": "sage-tee",
+              "name": "Áo thun Sage",
+              "category": "tops",
+              "cut": "tee",
+              "price": 319000,
+              "slot": "top",
+              "layer_level": 1,
+              "garmentImage": "/images/garments/sage-tee.png"
+            },
+            {
+              "id": "navy-blazer",
+              "name": "Blazer cổ ve Muse",
+              "category": "tops",
+              "cut": "blazer",
+              "price": 899000,
+              "slot": "outer",
+              "layer_level": 2,
+              "garmentImage": "/images/garments/navy-blazer.png"
+            }
+          ],
+          "notifications": [
+            "Đã thay thế Jeans ống đứng Indigo bằng Quần tây Noir."
+          ],
+          "pricing": {
+            "subtotal": 1817000,
+            "discountRate": 0.05,
+            "discount": 90850,
+            "total": 1726150,
+            "comboApplied": true
+          }
+        }
+      },
+      "JobView": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "avatar",
+              "try-on"
+            ]
+          },
+          "profileVersion": {
+            "type": "integer"
+          },
+          "productId": {
+            "type": "string",
+            "nullable": true
+          },
+          "productIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "2d",
+              "face",
+              "ai"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "processing",
+              "completed",
+              "failed"
+            ]
+          },
+          "stage": {
+            "type": "string"
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceImageUrl": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ảnh trước khi thử, cùng owner và TTL với kết quả."
+          },
+          "engine": {
+            "type": "string",
+            "nullable": true,
+            "description": "Engine đã tạo kết quả: catvton, hr-viton hoặc viton-hd."
+          },
+          "modelVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "framing": {
+            "type": "string",
+            "nullable": true
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      }
+    }
+  }
+}
