@@ -3,12 +3,15 @@ import {ArrowUpRight,History,Plus,RotateCcw,Send,Sparkles,Trash2,X} from 'lucide
 import {money} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl,trySetUrl} from '../../app/api.js';
 import {IconButton,Link} from '../../components/ui/index.jsx';
-const DEFAULT_PROMPTS=['Phối set đi làm dưới 1,2 triệu','Áo giá trên 500k','Tìm quần hack chiều cao','Đồ đi chơi giá rẻ nhất'];
+const DEFAULT_PROMPTS=['Phối set đi làm dưới 1,2 triệu','Mình cao 1m70 nặng 62kg mặc gì?','Áo giá trên 500k','Đồ đi chơi giá rẻ nhất'];
 
 function buildPrompts({page,productId,products,session,messages}) {
   const currentProduct=productId?products?.[productId]:null;
   const lastAssistant=[...messages].reverse().find(m=>m.role==='assistant');
   const cartCategories=[...new Set((session?.cart?.items||[]).map(i=>i.product?.category).filter(Boolean))];
+  const hwPrompt=session?.profile?.height&&session?.profile?.weight
+    ? `Mình cao ${session.profile.height}cm nặng ${session.profile.weight}kg mặc gì hợp?`
+    : 'Mình cao 1m70 nặng 62kg mặc gì?';
   if(page==='fitting') {
     return ['Nhận xét set đang thử hiện tại','Đổi áo/quần khác cho hợp hơn','Set này có ưu đãi combo không?'];
   }
@@ -20,9 +23,9 @@ function buildPrompts({page,productId,products,session,messages}) {
     return cartCategories.length===1?['Gợi ý thêm món để giảm 5% combo',...base.slice(0,2)]:base;
   }
   if(cartCategories.length===1) {
-    return ['Gợi ý thêm món để giảm 5% combo','Phối set đi làm dưới 1,2 triệu','Áo giá trên 500k'];
+    return ['Gợi ý thêm món để giảm 5% combo',hwPrompt,'Phối set đi làm dưới 1,2 triệu'];
   }
-  return DEFAULT_PROMPTS;
+  return [DEFAULT_PROMPTS[0],hwPrompt,DEFAULT_PROMPTS[2],DEFAULT_PROMPTS[3]];
 }
 
 async function readSseChat(payload, onDelta) {

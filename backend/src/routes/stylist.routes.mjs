@@ -1,7 +1,7 @@
 import { byId, products } from '../../../data/catalog.mjs';
 import { calculateComboPricing, fitSize, occasionNames } from '../../../shared/contracts/index.mjs';
 import { digest, fail, uuid } from '../platform/store.mjs';
-import { answer, detectPronouns, ranked } from '../modules/stylist/rules.mjs';
+import { answer, detectPronouns, ranked, resolveEffectiveProfile } from '../modules/stylist/rules.mjs';
 import { assistWithLlm } from '../modules/stylist/llm.mjs';
 
 const SLOT_ORDER = { bottom: 1, top: 2, dress: 3, outer: 4 };
@@ -242,8 +242,9 @@ export async function handleStylistRoutes(ctx) {
     const fittingItems = Array.isArray(d.outfitIds) ? d.outfitIds.filter(id => typeof id === 'string').slice(0, 6) : [];
 
     const fallback = answer(message, current.profile, product, current.messages, stockMap, activePronouns);
+    const effectiveProfile = resolveEffectiveProfile(current.profile, message, current.messages);
     const rankedReasonById = new Map(
-      ranked({ q: message }, current.profile, true, stockMap).results.map(r => [
+      ranked({ q: message }, effectiveProfile, true, stockMap).results.map(r => [
         r.productId,
         r.reasons.find(reason => !reason.startsWith('Tham khảo size')) || '',
       ])
@@ -264,7 +265,7 @@ export async function handleStylistRoutes(ctx) {
     const llmResult = await assistWithLlm({
       message,
       history: current.messages,
-      profile: current.profile,
+      profile: effectiveProfile,
       page,
       current: product ? liveById.get(product.id) || product : null,
       catalog: liveCatalog,
@@ -292,7 +293,7 @@ export async function handleStylistRoutes(ctx) {
           .slice(0, 3)
           .map(prod => ({
             productId: prod.id,
-            recommendedSize: fitSize(prod, current.profile),
+            recommendedSize: fitSize(prod, effectiveProfile),
             reason: pickReason(prod),
           }))
         : fallback.cards.map(r => ({
