@@ -4787,6 +4787,10 @@
                       "recommendedSize": {
                         "type": "string",
                         "nullable": true
+                      },
+                      "reason": {
+                        "type": "string",
+                        "nullable": true
                       }
                     }
                   }

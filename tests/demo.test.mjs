@@ -102,6 +102,19 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
     assert.equal(reply.cards.length, 0, offTopic);
     assert.match(reply.text, /chưa hiểu|không biết|ngoài phạm vi/i, offTopic);
   }
+  const firstTopsReply = answer('áo đi làm', sampleProfile, null);
+  const altTopsReply = answer('còn mẫu nào khác không?', sampleProfile, null, [
+    { role: 'user', text: 'áo đi làm' },
+    { role: 'assistant', text: firstTopsReply.text, cards: firstTopsReply.cards.map(c => ({ productId: c.productId })) },
+  ]);
+  assert.ok(altTopsReply.cards.length > 0);
+  assert.ok(!altTopsReply.cards.some(c => firstTopsReply.cards.some(prev => prev.productId === c.productId)));
+  const currentTee = products.find(p => p.id === 'sage-tee');
+  const pairCurrentReply = answer('mẫu này phối với đồ gì đẹp?', sampleProfile, currentTee);
+  assert.equal(pairCurrentReply.cards.length, 2);
+  assert.equal(pairCurrentReply.cards[0].productId, 'sage-tee');
+  assert.equal(pairCurrentReply.cards[1].product.category, 'bottoms');
+  assert.match(pairCurrentReply.text, /5%/);
   assert.equal(extractJsonReplyPreview('{"reply":"Chào\\nbạn "'), 'Chào\nbạn ');
   const bigCatalog = [
     ...products.map(p => ({ ...p, availableSizes: ['M'] })),

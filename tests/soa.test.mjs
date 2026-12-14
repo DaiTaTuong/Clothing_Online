@@ -385,6 +385,7 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     assert.ok(chatRes.data.conversationId);
     assert.equal(chatRes.data.messages.length, 2);
     assert.ok(chatRes.data.messages[1].cards.length >= 2);
+    assert.ok(chatRes.data.messages[1].cards.every(c => typeof c.reason === 'string' && c.reason.length > 0));
 
     const convRes = await client('/api/conversations/' + chatRes.data.conversationId);
     assert.equal(convRes.status, 200);

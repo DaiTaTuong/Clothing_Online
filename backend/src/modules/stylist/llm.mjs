@@ -25,6 +25,8 @@ const AI_STYLIST_PROMPT = [
   '- `productIds` chứa từ 0 đến 3 `id` có thật trong `catalog` và còn size (`availableSizes` không rỗng). Tuyệt đối không bịa `id`, tên, giá hoặc màu ngoài `catalog`.',
   '- Tuân thủ chặt chẽ các bộ lọc giá mà khách nêu: giá dưới X, giá trên X (từ X trở lên), khoảng giá từ X đến Y, cũng như yêu cầu rẻ nhất, đắt nhất, mới nhất hoặc bán chạy.',
   '- Khi khách nhắc "món thứ 2", "cái quần kia", "đổi màu khác"..., hãy đối chiếu `history[].cards` hoặc `fittingOutfit` để trả lời chính xác.',
+  '- Khi khách hỏi "còn mẫu nào khác không", "đổi mẫu khác", "xem thêm": ưu tiên gợi ý các sản phẩm KHÁC với những `id` vừa có trong `history[].cards`.',
+  '- Khi khách đang xem 1 sản phẩm (`current` khác null) và hỏi "mẫu này phối với gì?", hãy giữ/nhắc `current` và chọn thêm 1 món phối hợp cùng (kèm nhắc ưu đãi combo 5% nếu khác danh mục).',
   '- Khi `cartSummary` hiện đang có đúng 1 danh mục (`categories.length === 1`), có thể khéo nhắc khách chọn thêm 1 món khác danh mục để được ưu đãi combo giảm 5%.',
   '- Khi khách muốn phối đồ / phối set / nguyên bộ: chọn 2 món hợp nhau (1 `tops` + 1 `bottoms` cùng hợp giới tính & ngân sách tổng) và nhắc ưu đãi combo giảm 5% khi mua từ 2 danh mục; với nữ có thể gợi ý 1 `dresses` nếu phù hợp.',
   'QUY TẮC VIẾT `reply`:',

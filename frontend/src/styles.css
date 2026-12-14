@@ -1961,6 +1961,7 @@ select:hover{border-color:rgba(30,28,26,.25)}
 .chat-product img{height:52px;width:42px;object-fit:cover;border-radius:6px}
 .chat-product strong,.chat-product small{display:block;overflow-wrap:anywhere}
 .chat-product small{color:var(--muted)}
+.chat-product-reason{display:inline-block;margin:2px 0;padding:1px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent-deep);font-size:11px;font-weight:500}
 .chat-product .text-button{font-size:12px}
 .chat-prompts{display:flex;gap:6px;padding:8px 10px;overflow:auto;border-top:1px solid var(--line-soft)}
 .chat-prompts button{
