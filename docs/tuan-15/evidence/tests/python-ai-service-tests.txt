@@ -1,4 +1,4 @@
-# Python AI microservice test suite (ai-service) — 2026-12-12 18:39
+# Python AI microservice test suite (ai-service) — 2026-12-12 19:54
 # Python 3.12.10, torch CPU, không tải trọng số/không cần GPU
 # Lệnh: cd ai-service; ..\.venv\Scripts\python.exe -m coverage run --branch --source=. --omit="test_*.py" -m unittest discover -p "test_*.py" -v
 
@@ -7,6 +7,7 @@ test_background_option_preserves_prepared_preview_and_verified_contract (test_ap
 test_bad_images_and_unsupported_outfits_are_rejected (test_app.ApiTests.test_bad_images_and_unsupported_outfits_are_rejected) ... ok
 test_health_is_available_before_installing_weights (test_app.ApiTests.test_health_is_available_before_installing_weights) ... ok
 test_missing_assets_produce_503_without_a_2d_result (test_app.ApiTests.test_missing_assets_produce_503_without_a_2d_result) ... ok
+test_catvton_is_the_default_and_older_engines_stay_selectable (test_app.EngineLifecycleTests.test_catvton_is_the_default_and_older_engines_stay_selectable) ... ok
 test_decoding_rejects_non_images_and_external_paths (test_app.ImageTests.test_decoding_rejects_non_images_and_external_paths) ... ok
 test_missing_asset_manifest_and_version (test_app.ImageTests.test_missing_asset_manifest_and_version) ... ok
 test_normalization_preserves_aspect_ratio_and_rejects_tiny_images (test_app.ImageTests.test_normalization_preserves_aspect_ratio_and_rejects_tiny_images) ... ok
@@ -26,6 +27,9 @@ test_several_people_or_no_visible_face_get_a_reason_and_no_image (test_app.Input
 test_spoofed_mime_and_non_image_bytes_are_rejected_before_the_model (test_app.InputSecurityTests.test_spoofed_mime_and_non_image_bytes_are_rejected_before_the_model) ... ok
 test_the_real_format_decides_not_the_declared_mime (test_app.InputSecurityTests.test_the_real_format_decides_not_the_declared_mime) ... ok
 test_unexpected_failures_return_503_without_internals_and_the_service_keeps_serving (test_app.InputSecurityTests.test_unexpected_failures_return_503_without_internals_and_the_service_keeps_serving) ... ok
+test_accelerator_settings_come_from_the_environment (test_catvton.CatVtonAcceleratorTests.test_accelerator_settings_come_from_the_environment) ... ok
+test_chunked_attention_matches_one_fused_call (test_catvton.CatVtonAcceleratorTests.test_chunked_attention_matches_one_fused_call) ... ok
+test_offload_and_chunk_choices (test_catvton.CatVtonAcceleratorTests.test_offload_and_chunk_choices) ... ok
 test_build_slot_mask_pair_and_compose_hard_protect_face_and_hands (test_catvton.CatVtonQualityOptimizationTests.test_build_slot_mask_pair_and_compose_hard_protect_face_and_hands) ... ok
 test_default_settings_use_fast_dpmpp_20_steps_and_support_ddim_fallback (test_catvton.CatVtonQualityOptimizationTests.test_default_settings_use_fast_dpmpp_20_steps_and_support_ddim_fallback) ... ok
 test_dress_mask_extends_below_knees_across_legs_while_protecting_shoes (test_catvton.CatVtonQualityOptimizationTests.test_dress_mask_extends_below_knees_across_legs_while_protecting_shoes) ... ok
@@ -48,6 +52,6 @@ test_parts_follow_bones_and_sides (test_hrviton.PseudoDensePoseTests.test_parts_
 test_render_uses_detectron2_parula_colours (test_hrviton.PseudoDensePoseTests.test_render_uses_detectron2_parula_colours) ... ok
 
 ----------------------------------------------------------------------
-Ran 42 tests in 3.665s
+Ran 46 tests in 4.249s
 
 OK

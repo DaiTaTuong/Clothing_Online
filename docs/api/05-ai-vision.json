@@ -156,6 +156,92 @@
                       ]
                     }
                   }
+                },
+                "examples": {
+                  "catvton_ready": {
+                    "summary": "CatVTON sẵn sàng (engine hiện hành)",
+                    "value": {
+                      "configured": true,
+                      "ready": true,
+                      "preprocessingReady": true,
+                      "modelLoaded": true,
+                      "engine": "catvton",
+                      "modelVersion": "3f9c1d2e4a5b6c7d8e9f0a1b",
+                      "preprocessingVersion": "segformer-b2-clothes-v3",
+                      "missing": [],
+                      "device": "cuda",
+                      "offload": false,
+                      "lifecycle": {
+                        "engine": "catvton",
+                        "label": "CatVTON",
+                        "generation": 3,
+                        "stage": "current",
+                        "current": "catvton"
+                      },
+                      "capabilities": {
+                        "supportedSlots": [
+                          "top",
+                          "outer",
+                          "bottom",
+                          "dress"
+                        ],
+                        "maxGarments": 3,
+                        "faceSwap": false
+                      },
+                      "message": "Dịch vụ thử đồ sẵn sàng."
+                    }
+                  },
+                  "legacy_rollback": {
+                    "summary": "Đang rollback sang HR-VITON (legacy)",
+                    "value": {
+                      "configured": true,
+                      "ready": true,
+                      "engine": "hr-viton",
+                      "modelVersion": "local-gen4-ema-step30000|keep-photo-v4",
+                      "lifecycle": {
+                        "engine": "hr-viton",
+                        "label": "HR-VITON",
+                        "generation": 2,
+                        "stage": "legacy",
+                        "current": "catvton"
+                      },
+                      "capabilities": {
+                        "supportedSlots": [
+                          "top"
+                        ],
+                        "maxGarments": 1,
+                        "faceSwap": false
+                      },
+                      "message": "Dịch vụ thử đồ sẵn sàng."
+                    }
+                  },
+                  "ai_service_down": {
+                    "summary": "AI service không phản hồi: luôn 200, ready=false",
+                    "value": {
+                      "configured": true,
+                      "ready": false,
+                      "preprocessingReady": false,
+                      "engine": "catvton",
+                      "lifecycle": {
+                        "engine": "catvton",
+                        "label": "CatVTON",
+                        "generation": 3,
+                        "stage": "current",
+                        "current": "catvton"
+                      },
+                      "message": "Không nhận được phản hồi từ dịch vụ thử đồ AI. Kiểm tra AI service và thử lại.",
+                      "capabilities": {
+                        "supportedSlots": [
+                          "top",
+                          "outer",
+                          "bottom",
+                          "dress"
+                        ],
+                        "maxGarments": 3,
+                        "faceSwap": false
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -195,6 +281,23 @@
                       "half_body"
                     ],
                     "description": "Gợi ý khung hình; model luôn kiểm tra tư thế thực tế."
+                  }
+                }
+              },
+              "examples": {
+                "keep_background": {
+                  "summary": "Giữ nền ảnh gốc",
+                  "value": {
+                    "image": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ...",
+                    "keepBackground": true,
+                    "preferredFraming": "auto"
+                  }
+                },
+                "white_background": {
+                  "summary": "Tách nền trắng",
+                  "value": {
+                    "image": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ...",
+                    "keepBackground": false
                   }
                 }
               }
@@ -281,6 +384,30 @@
                       "type": "string"
                     }
                   }
+                },
+                "examples": {
+                  "catvton": {
+                    "summary": "Ảnh toàn thân, CatVTON",
+                    "value": {
+                      "success": true,
+                      "image": "data:image/png;base64,iVBORw0KGgo...",
+                      "validationVerified": true,
+                      "framing": "full_body",
+                      "framingLabel": "Toàn thân",
+                      "supportedSlots": [
+                        "top",
+                        "outer",
+                        "bottom",
+                        "dress"
+                      ],
+                      "maxGarments": 3,
+                      "keepBackground": true,
+                      "engine": "segformer-b2-clothes",
+                      "preprocessingVersion": "segformer-b2-clothes-v3",
+                      "warnings": [],
+                      "message": "Ảnh đã được chuẩn bị để thử đồ."
+                    }
+                  }
                 }
               }
             }
@@ -291,16 +418,55 @@
               "application/json": {
                 "schema": {
                   "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "bad_format": {
+                    "value": {
+                      "code": "INVALID_IMAGE",
+                      "message": "Chọn ảnh PNG, JPEG hoặc WebP hợp lệ, tối đa 10 MB.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  },
+                  "too_small": {
+                    "value": {
+                      "code": "INVALID_IMAGE",
+                      "message": "Ảnh cần tối thiểu 200×200 px, thấy rõ mặt, vai, tay và hông.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
                 }
               }
             }
           },
           "422": {
-            "description": "Ảnh, tư thế hoặc bộ trang phục chưa hỗ trợ.",
+            "description": "AI service từ chối ảnh: nhiều người, không thấy mặt, ảnh cận thiếu vai/hông. Lý do giữ nguyên từ AI service.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "several_people": {
+                    "value": {
+                      "code": "AI_VALIDATION_ERROR",
+                      "message": "Ảnh phải có đúng một người. Hãy đứng riêng trong khung hình.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  },
+                  "no_face": {
+                    "value": {
+                      "code": "AI_VALIDATION_ERROR",
+                      "message": "Ảnh cần thấy rõ khuôn mặt và phần đầu.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  },
+                  "close_up": {
+                    "value": {
+                      "code": "AI_VALIDATION_ERROR",
+                      "message": "Ảnh cần thấy rõ cổ, hai vai và hai bên hông; ảnh cận mặt chưa hỗ trợ.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
                 }
               }
             }
@@ -311,6 +477,15 @@
               "application/json": {
                 "schema": {
                   "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "rate_limit": {
+                    "value": {
+                      "code": "RATE_LIMIT",
+                      "message": "Bạn thao tác quá nhanh. Hãy thử lại sau.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
                 }
               }
             }
@@ -321,6 +496,86 @@
               "application/json": {
                 "schema": {
                   "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "unreachable": {
+                    "value": {
+                      "code": "AI_UNAVAILABLE",
+                      "message": "Không nhận được phản hồi từ dịch vụ thử đồ AI. Kiểm tra AI service và thử lại.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  },
+                  "not_configured": {
+                    "value": {
+                      "code": "AI_UNAVAILABLE",
+                      "message": "Chưa cấu hình dịch vụ thử đồ AI (AI_SERVICE_URL).",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  },
+                  "unverified": {
+                    "value": {
+                      "code": "VTON_UNAVAILABLE",
+                      "message": "AI service chưa xác thực và chuẩn bị được ảnh.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin không hợp lệ (chống CSRF) cho yêu cầu ghi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "origin": {
+                    "value": {
+                      "code": "ORIGIN",
+                      "message": "Nguồn yêu cầu không hợp lệ.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload vượt 15 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "body_limit": {
+                    "value": {
+                      "code": "BODY_LIMIT",
+                      "message": "Dữ liệu quá lớn.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type không phải application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "content_type": {
+                    "value": {
+                      "code": "CONTENT_TYPE",
+                      "message": "Yêu cầu phải dùng JSON.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
                 }
               }
             }
@@ -383,6 +638,50 @@
                     "default": false
                   }
                 }
+              },
+              "examples": {
+                "one_top": {
+                  "summary": "Một áo (mọi engine)",
+                  "value": {
+                    "personImage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ...",
+                    "framing": "half_body",
+                    "items": [
+                      {
+                        "id": "rose-knit"
+                      }
+                    ]
+                  }
+                },
+                "catvton_outfit": {
+                  "summary": "Cả set 3 món (chỉ CatVTON)",
+                  "value": {
+                    "personImage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ...",
+                    "framing": "full_body",
+                    "items": [
+                      {
+                        "id": "sage-tee"
+                      },
+                      {
+                        "id": "blue-jeans"
+                      },
+                      {
+                        "id": "navy-blazer"
+                      }
+                    ]
+                  }
+                },
+                "force_refresh": {
+                  "summary": "Bỏ qua cache, tạo lại",
+                  "value": {
+                    "personImage": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ...",
+                    "items": [
+                      {
+                        "id": "rose-knit"
+                      }
+                    ],
+                    "forceRefresh": true
+                  }
+                }
               }
             }
           }
@@ -412,6 +711,39 @@
                       }
                     }
                   ]
+                },
+                "examples": {
+                  "cache_hit": {
+                    "summary": "Cache hit SHA-256: trả ngay kết quả cũ cùng model",
+                    "value": {
+                      "success": true,
+                      "jobId": "8b1f4c2d-6e7a-4f90-b123-4567890abcde",
+                      "type": "try-on",
+                      "profileVersion": 3,
+                      "productId": "sage-tee",
+                      "productIds": [
+                        "sage-tee",
+                        "blue-jeans"
+                      ],
+                      "mode": "ai",
+                      "saved": false,
+                      "createdAt": "2026-12-12T12:30:00.000Z",
+                      "engine": "catvton",
+                      "modelVersion": "3f9c1d2e4a5b6c7d8e9f0a1b",
+                      "framing": "full_body",
+                      "error": null,
+                      "errorCode": null,
+                      "status": "completed",
+                      "stage": "completed",
+                      "imageUrl": "/api/media/2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f",
+                      "sourceImageUrl": "/api/media/7d8e9f0a-1b2c-4d3e-8f4a-5b6c7d8e9f0a",
+                      "warnings": [
+                        "Ảnh thử đồ mang tính tham khảo; không xác nhận độ vừa của size."
+                      ],
+                      "cached": true,
+                      "reused": true
+                    }
+                  }
                 }
               }
             }
@@ -440,6 +772,66 @@
                       }
                     }
                   ]
+                },
+                "examples": {
+                  "queued": {
+                    "summary": "Cache miss: job mới vào hàng đợi",
+                    "value": {
+                      "success": true,
+                      "jobId": "8b1f4c2d-6e7a-4f90-b123-4567890abcde",
+                      "type": "try-on",
+                      "profileVersion": 3,
+                      "productId": "sage-tee",
+                      "productIds": [
+                        "sage-tee",
+                        "blue-jeans"
+                      ],
+                      "mode": "ai",
+                      "saved": false,
+                      "createdAt": "2026-12-12T12:30:00.000Z",
+                      "engine": "catvton",
+                      "modelVersion": "3f9c1d2e4a5b6c7d8e9f0a1b",
+                      "framing": "full_body",
+                      "error": null,
+                      "errorCode": null,
+                      "status": "queued",
+                      "stage": "queued",
+                      "imageUrl": null,
+                      "sourceImageUrl": null,
+                      "warnings": [],
+                      "cached": false,
+                      "reused": false
+                    }
+                  },
+                  "reused": {
+                    "summary": "Trùng yêu cầu đang chạy: dùng lại job",
+                    "value": {
+                      "success": true,
+                      "jobId": "8b1f4c2d-6e7a-4f90-b123-4567890abcde",
+                      "type": "try-on",
+                      "profileVersion": 3,
+                      "productId": "sage-tee",
+                      "productIds": [
+                        "sage-tee",
+                        "blue-jeans"
+                      ],
+                      "mode": "ai",
+                      "saved": false,
+                      "createdAt": "2026-12-12T12:30:00.000Z",
+                      "engine": "catvton",
+                      "modelVersion": "3f9c1d2e4a5b6c7d8e9f0a1b",
+                      "framing": "full_body",
+                      "error": null,
+                      "errorCode": null,
+                      "status": "processing",
+                      "stage": "processing",
+                      "imageUrl": null,
+                      "sourceImageUrl": null,
+                      "warnings": [],
+                      "cached": false,
+                      "reused": true
+                    }
+                  }
                 }
               }
             }
@@ -450,6 +842,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "unknown_product": {
+                    "value": {
+                      "code": "INVALID_TRYON",
+                      "message": "Mã sản phẩm không hợp lệ.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  },
+                  "garment_mismatch": {
+                    "value": {
+                      "code": "INVALID_TRYON",
+                      "message": "Ảnh áo không khớp sản phẩm Áo sơ mi caro Rosé.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  },
+                  "bad_person_image": {
+                    "value": {
+                      "code": "INVALID_IMAGE",
+                      "message": "Chọn ảnh PNG, JPEG hoặc WebP hợp lệ, tối đa 10 MB.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
                 }
               }
             }
@@ -460,6 +875,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "too_many_items": {
+                    "value": {
+                      "code": "UNSUPPORTED_OUTFIT",
+                      "message": "Chọn từ 1 đến 3 món đồ cho mỗi lượt thử.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  },
+                  "legacy_engine_one_top": {
+                    "value": {
+                      "code": "UNSUPPORTED_OUTFIT",
+                      "message": "HR-VITON hiện hỗ trợ một áo thân trên; chưa hỗ trợ áo khoác, quần và đầm.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  },
+                  "close_up_framing": {
+                    "value": {
+                      "code": "UNSUPPORTED_FRAMING",
+                      "message": "Ảnh cần thấy rõ vai, tay và hông. Ảnh cận mặt chưa hỗ trợ.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
                 }
               }
             }
@@ -470,6 +908,29 @@
               "application/json": {
                 "schema": {
                   "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "rate_limit": {
+                    "value": {
+                      "code": "RATE_LIMIT",
+                      "message": "Bạn thao tác quá nhanh. Hãy thử lại sau.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  },
+                  "queue_full": {
+                    "value": {
+                      "code": "AI_QUEUE_FULL",
+                      "message": "Hàng đợi thử đồ đang đầy. Vui lòng thử lại sau.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  },
+                  "daily_quota": {
+                    "value": {
+                      "code": "AI_QUOTA",
+                      "message": "Đã hết lượt xử lý ảnh AI hôm nay.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
                 }
               }
             }
@@ -480,6 +941,72 @@
               "application/json": {
                 "schema": {
                   "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "not_ready": {
+                    "value": {
+                      "code": "VTON_UNAVAILABLE",
+                      "message": "Dịch vụ thử đồ đang thiếu trọng số hoặc bộ xử lý ảnh.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin không hợp lệ (chống CSRF) cho yêu cầu ghi.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "origin": {
+                    "value": {
+                      "code": "ORIGIN",
+                      "message": "Nguồn yêu cầu không hợp lệ.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload vượt 15 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "body_limit": {
+                    "value": {
+                      "code": "BODY_LIMIT",
+                      "message": "Dữ liệu quá lớn.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type không phải application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./common-schemas.json#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "content_type": {
+                    "value": {
+                      "code": "CONTENT_TYPE",
+                      "message": "Yêu cầu phải dùng JSON.",
+                      "requestId": "5f0c2a7e-3b1d-4c8e-9a6f-1d2e3f4a5b6c"
+                    }
+                  }
                 }
               }
             }
@@ -578,7 +1105,17 @@
           },
           "errorCode": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Khi status=failed: VTON_UNAVAILABLE (AI lỗi/thiếu trọng số), AI_UNAVAILABLE (không kết nối/timeout), AI_VALIDATION_ERROR (ảnh không hợp lệ), VTON_VERSION_MISMATCH (model đổi giữa chừng hoặc engine lạ), INVALID_MODEL_IMAGE (ảnh ra sai định dạng/kích thước), VTON_FAILED (lỗi khác). Không có ảnh thay thế.",
+            "enum": [
+              "VTON_UNAVAILABLE",
+              "AI_UNAVAILABLE",
+              "AI_VALIDATION_ERROR",
+              "VTON_VERSION_MISMATCH",
+              "INVALID_MODEL_IMAGE",
+              "VTON_FAILED",
+              null
+            ]
           }
         }
       }

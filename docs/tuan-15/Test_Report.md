@@ -20,7 +20,7 @@
 | **Media/Jobs Ownership & Quotas** | `tests/media-jobs.test.mjs` *(Nguyễn Phúc Thành)* | 8 *(1 cha + 7 con)* | 8 | 0 | 0 | 2.87 s | IDOR Media/Jobs/Try-ons `404`, `413 BODY_LIMIT`, `422`, `429 RATE_LIMIT` |
 | **Security Suite chuyên sâu (IDOR/Auth/CSRF)** | `tests/security.test.mjs` *(Doãn Duy Lợi)* | 9 *(1 cha + 8 con)* | 9 | 0 | 0 | 1.68 s | Log: `security-test-log.txt` — Auth, RBAC `403`, IDOR `404`, CSRF `403`, SQLi, TTL 24h, `429` |
 | **TỔNG TOÀN BỘ NODE.JS SUITE (`npm test`)** | `node-tests-coverage.txt` *(toàn bộ 8 file `tests/*.test.mjs` trên `HEAD`)* | **53** | **53** | **0** | **0** | **3.83 s** | **100% PASS — Line 83.16% · Branch 81.37% · Funcs 81.67%** *(tính cả `cognito.mjs`)* |
-| **AI Python Microservice** | `ai-service/test_*.py` *(An Đức Minh Trí)* | **42** *(mốc log 12/12; code có 46 `def test_`)* | **42** | **0** | **0** | **3.70 s** | Log: `python-ai-service-tests.txt` — MIME giả, pixel bomb, 503 an toàn |
+| **AI Python Microservice** | `ai-service/test_*.py` *(An Đức Minh Trí)* | **46** | **46** | **0** | **0** | **4.20 s** | Log: `python-ai-service-tests.txt` — coverage nhánh 65% (`app.py` 80%, `viton/images.py` 97%); MIME giả, pixel bomb, nhiều người/thiếu mặt, 503 an toàn. Chi tiết: [AI_Python_Tests_Tri.md](evidence/tests/AI_Python_Tests_Tri.md) |
 | **Performance / Load Test (Backend)** | `scripts/load-test.mjs` *(Nguyễn Phúc Thành)* | **9 lượt × 30s** | **183.402 req** | **0 lỗi** | **0** | **~5 phút** | Log: `evidence/perf/backend/` — 10/25/50 VUs; 0 network/5xx/429; Backoff giảm 82,19% polling |
 | **Frontend Production Build & E2E Smoke** | `npm.cmd run build` + browser smoke | 2 | 2 | 0 | 0 | ~2.88 s | Log: `build.txt` & `evidence/demo/browser-smoke.txt` — 0 lỗi build, 10 ảnh chụp E2E |
 
