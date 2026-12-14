@@ -55,9 +55,10 @@ try {
     }
   });
   await page.goto(base + '/account');
-  await page.getByRole('button', {name: 'Vào bằng tài khoản quản trị demo'}).click();
-  await page.getByRole('heading', {name: 'Quản trị demo'}).waitFor();
-  await page.getByRole('link', {name: 'Cửa hàng', exact: true}).click();
+  await page.getByLabel('Địa chỉ email').fill('studio@forme.demo');
+  await page.getByLabel('Mật khẩu', {exact: true}).fill('FormeStudio2026!');
+  await page.getByRole('button', {name: 'Tiếp tục đăng nhập'}).click();
+  await page.waitForURL(base + '/');
   await page.getByLabel('Tìm sản phẩm').fill('Rosé');
   await page.getByLabel('Tìm sản phẩm').press('Enter');
   await page.getByRole('button', {name: byId.get('rose-knit').name, exact: true}).waitFor();
@@ -112,8 +113,8 @@ try {
   assert.equal(report.cart.count, report.productIds.length);
   assert.ok(report.cart.items.every(item => item.size === 'M' && item.quantity === 1));
   await page.getByLabel('Họ và tên').fill('Nguyễn Phúc Thành');
-  await page.getByLabel('Số điện thoại').fill('0901234567');
-  await page.getByLabel('Địa chỉ nhận hàng').fill('12 Nguyễn Trãi, TP.HCM');
+  await page.getByRole('textbox', {name: 'Số điện thoại'}).fill('0901234567');
+  await page.getByRole('textbox', {name: 'Địa chỉ nhận hàng'}).fill('12 Nguyễn Trãi, TP.HCM');
   await checkpoint('checkout');
   const orderResponse = page.waitForResponse(r => r.url().endsWith('/api/orders') && r.request().method() === 'POST');
   await page.getByRole('button', {name: 'Đặt hàng', exact: true}).click();
@@ -124,7 +125,7 @@ try {
   await page.getByRole('heading', {name: 'Đặt hàng thành công'}).waitFor();
   await page.getByRole('button', {name: 'Giỏ hàng (0)', exact: true}).waitFor();
   await checkpoint('order-success');
-  await page.getByRole('link', {name: 'Tài khoản', exact: true}).click();
+  await page.getByRole('link', {name: 'Tài khoản', exact: true}).first().click();
   await page.getByText('Đã thử đồ AI', {exact: false}).waitFor();
   await page.locator('.history-item').first().click();
   await page.waitForURL(/look=/);
