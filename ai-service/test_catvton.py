@@ -38,7 +38,7 @@ class CatVtonQualityOptimizationTests(unittest.TestCase):
             self.assertEqual(settings.steps, 30)
             self.assertEqual(settings.eta, 0.0)
             self.assertEqual(settings.preprocessing_version, PREPROCESSING_VERSION)
-            self.assertEqual(PREPROCESSING_VERSION, 'segformer-b2-clothes-v3')
+            self.assertEqual(PREPROCESSING_VERSION, 'segformer-b2-clothes-v4')
 
         with patch.dict('os.environ', {'CATVTON_SCHEDULER': 'dpm++'}, clear=False):
             dpm_settings = CatVtonSettings.from_env()
@@ -53,7 +53,7 @@ class CatVtonQualityOptimizationTests(unittest.TestCase):
         # Arm raised horizontally to the right (shoulder at x=110, hand at x=180)
         arm[70:90, 110:185] = 1
 
-        proximal, hand = _split_arm_and_hand(arm, torso_mask=torso, keep_ratio=0.72)
+        proximal, hand = _split_arm_and_hand(arm, torso_mask=torso, keep_ratio=0.85)
         self.assertGreater(proximal.sum(), 0)
         self.assertGreater(hand.sum(), 0)
         # Far right pixels (distal hand) must be classified as hand, near shoulder as proximal

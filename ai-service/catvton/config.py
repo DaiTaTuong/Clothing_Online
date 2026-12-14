@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PREPROCESSING_VERSION = 'segformer-b2-clothes-v3'
+PREPROCESSING_VERSION = 'segformer-b2-clothes-v4'
 
 
 def local_path(name, default):
@@ -87,7 +87,7 @@ class CatVtonSettings:
         return missing
 
     def model_version(self):
-        parts = [self.revision, self.preprocessing_version, self.precision, self.scheduler, str(self.steps), str(self.guidance_scale), str(self.eta)]
+        parts = [self.revision, self.preprocessing_version, self.precision, 'vae-fp32', self.scheduler, str(self.steps), str(self.guidance_scale), str(self.eta)]
         for name, path in self.assets().items():
             stat = path.stat() if path.is_file() else None
             parts.append(f'{name}:{path}:{stat.st_size if stat else 0}:{stat.st_mtime_ns if stat else 0}')
