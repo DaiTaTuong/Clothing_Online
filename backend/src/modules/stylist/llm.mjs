@@ -1,4 +1,5 @@
 import { bodyShape, calculateComboPricing, skinGroup, tones } from '../../../../shared/contracts/index.mjs';
+import { ranked } from './rules.mjs';
 
 const NARRATION_PROMPT = [
   'Bạn là Stylist FORME. Viết lại lời tư vấn tiếng Việt tự nhiên, thân thiện, ngắn gọn (2-4 câu) bằng văn xuôi thuần túy, KHÔNG dùng Markdown (**, *, #, gạch đầu dòng).',
@@ -62,6 +63,90 @@ function parseJsonObject(raw) {
     }
     return null;
   }
+}
+
+/**
+ * Extracts partial decoded string value of `"reply"` from an in-flight JSON stream.
+ */
+export function extractJsonReplyPreview(raw) {
+  if (!raw) return '';
+  const match = String(raw).match(/"reply"\s*:\s*"/);
+  if (!match || match.index === undefined) return '';
+  let i = match.index + match[0].length;
+  let out = '';
+  while (i < raw.length) {
+    const ch = raw[i];
+    if (ch === '"') break;
+    if (ch === '\\') {
+      if (i + 1 >= raw.length) break;
+      const next = raw[i + 1];
+      if (next === 'n') { out += '\n'; i += 2; continue; }
+      if (next === 'r') { i += 2; continue; }
+      if (next === 't') { out += ' '; i += 2; continue; }
+      if (next === '"' || next === '\\' || next === '/') { out += next; i += 2; continue; }
+      if (next === 'u') {
+        const hex = raw.slice(i + 2, i + 6);
+        if (/^[0-9a-fA-F]{4}$/.test(hex)) {
+          out += String.fromCharCode(parseInt(hex, 16));
+          i += 6;
+          continue;
+        }
+        break;
+      }
+      out += next;
+      i += 2;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+/**
+ * Pre-filters catalog when the store has many products so the LLM prompt stays compact and focused.
+ */
+export function selectCatalogForPrompt({
+  availableCatalog,
+  message = '',
+  profile = null,
+  fallback = null,
+  current = null,
+  cart = [],
+  fittingItems = [],
+  history = [],
+  maxItems = 18,
+}) {
+  if (!Array.isArray(availableCatalog) || availableCatalog.length <= maxItems) {
+    return availableCatalog || [];
+  }
+  const byAvailId = new Map(availableCatalog.map(p => [p.id, p]));
+  const selected = [];
+  const seen = new Set();
+  const addId = id => {
+    if (!id || seen.has(id) || selected.length >= maxItems) return;
+    const item = byAvailId.get(id);
+    if (!item) return;
+    seen.add(id);
+    selected.push(item);
+  };
+
+  for (const r of fallback?.cards || []) addId(r.productId || r.product?.id);
+  addId(current?.id);
+  for (const line of cart || []) addId(line?.productId);
+  for (const id of fittingItems || []) addId(id);
+  for (const turn of (history || []).slice(-4)) {
+    for (const card of turn?.cards || []) addId(card?.productId);
+  }
+
+  const rankedMatches = ranked({ q: message }, profile, true).results;
+  for (const r of rankedMatches) addId(r.productId);
+
+  for (const item of availableCatalog) {
+    if (selected.length >= maxItems) break;
+    addId(item.id);
+  }
+  return selected;
 }
 
 function geminiModels() {
@@ -140,6 +225,83 @@ async function callOpenAI({ systemPrompt, payloadText, jsonMode = false }) {
   }
 }
 
+async function callGeminiStream({ systemPrompt, payloadText, onDelta }) {
+  const geminiKey = process.env.GEMINI_API_KEY?.trim().replace(/^["'<]+|["'>]+$/g, '');
+  if (!geminiKey) return null;
+
+  for (const model of geminiModels()) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+      const generationConfig = {
+        maxOutputTokens: 1200,
+        temperature: 0.35,
+        responseMimeType: 'application/json',
+        ...(model.includes('2.5') ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+      };
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-goog-api-key': geminiKey,
+        },
+        signal: AbortSignal.timeout(12000),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: payloadText }] }],
+          generationConfig,
+        }),
+      });
+      if (!response.ok || !response.body) {
+        console.warn(`[stylist/llm] Gemini stream ${model} HTTP ${response.status}`);
+        continue;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let sseBuffer = '';
+      let rawText = '';
+      let emittedLength = 0;
+      let finishReason = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        sseBuffer += decoder.decode(value, { stream: true });
+        const lines = sseBuffer.split(/\r?\n/);
+        sseBuffer = lines.pop() ?? '';
+        for (const line of lines) {
+          if (!line.startsWith('data:')) continue;
+          const jsonStr = line.slice(5).trim();
+          if (!jsonStr || jsonStr === '[DONE]') continue;
+          try {
+            const eventData = JSON.parse(jsonStr);
+            const candidate = eventData.candidates?.[0];
+            if (candidate?.finishReason) finishReason = candidate.finishReason;
+            const partText = candidate?.content?.parts?.map(p => p.text || '').join('') || '';
+            if (partText) {
+              rawText += partText;
+              if (typeof onDelta === 'function') {
+                const preview = cleanPlainText(extractJsonReplyPreview(rawText));
+                if (preview.length > emittedLength) {
+                  onDelta(preview.slice(emittedLength));
+                  emittedLength = preview.length;
+                }
+              }
+            }
+          } catch {
+            // Ignore partial SSE JSON frames
+          }
+        }
+      }
+      if (rawText && finishReason !== 'MAX_TOKENS') return rawText;
+      console.warn(`[stylist/llm] Gemini stream ${model} returned empty or truncated response (${finishReason || 'unknown'}).`);
+    } catch (err) {
+      console.warn(`[stylist/llm] Gemini stream ${model} error: ${err?.message || err}`);
+    }
+  }
+  return null;
+}
+
 export async function assistWithLlm({
   message,
   history = [],
@@ -151,6 +313,7 @@ export async function assistWithLlm({
   cart = [],
   pronouns = null,
   fittingItems = [],
+  onDelta = null,
 }) {
   if (!process.env.GEMINI_API_KEY?.trim() && !process.env.OPENAI_API_KEY?.trim()) return null;
 
@@ -213,6 +376,16 @@ export async function assistWithLlm({
     return entry;
   });
 
+  const promptCatalog = selectCatalogForPrompt({
+    availableCatalog,
+    message,
+    profile,
+    fallback,
+    current,
+    cart,
+    fittingItems,
+    history,
+  });
   const payloadText = JSON.stringify({
     question: message,
     draft: fallback?.text || '',
@@ -243,10 +416,12 @@ export async function assistWithLlm({
       description: r.product.description,
     })),
     comboPricing,
-    catalog: availableCatalog,
+    catalog: promptCatalog,
   });
 
-  const raw = (await callGemini({ systemPrompt: AI_STYLIST_PROMPT, payloadText, jsonMode: true }))
+  const raw = (typeof onDelta === 'function'
+    ? await callGeminiStream({ systemPrompt: AI_STYLIST_PROMPT, payloadText, onDelta })
+    : await callGemini({ systemPrompt: AI_STYLIST_PROMPT, payloadText, jsonMode: true }))
     || (await callOpenAI({ systemPrompt: AI_STYLIST_PROMPT, payloadText, jsonMode: true }));
   if (!raw) return null;
 
