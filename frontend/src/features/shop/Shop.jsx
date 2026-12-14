@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowDown,ArrowDownRight,ArrowUpRight,Flame,Heart,SearchX,Shirt,Sparkles} from 'lucide-react';
-import {bodyShape,productSold,tones} from '../../../../shared/contracts/index.mjs';
+import {bodyShape,COMBO_DISCOUNT_RATE,productSold,tones} from '../../../../shared/contracts/index.mjs';
 import {api} from '../../app/api.js';
 import {Empty,FilterBar,Link,ProductCard} from '../../components/ui/index.jsx';
 
@@ -117,7 +117,7 @@ export function Shop({navigate,session,query,onCart,onDetail,openChat,products={
       <div className="section-head">
         <div>
           <h2>{query?'Kết quả tìm kiếm':'Khám phá bộ sưu tập'}</h2>
-          <p className="section-sub">{p?`Gợi ý chọn lọc theo ${bodyShape(p)} và tông ${tones[p.tone].name.toLowerCase()}.`:'Khám phá các thiết kế nổi bật và thử trực tiếp trên vóc dáng của bạn.'}</p>
+          <p className="section-sub">{filters.category==='outfit'?`Gợi ý phối nguyên set — tự động giảm ${Math.round(COMBO_DISCOUNT_RATE*100)}% khi mua từ 2 danh mục khác nhau (Áo + Quần/Váy).`:p?`Gợi ý chọn lọc theo ${bodyShape(p)} và tông ${tones[p.tone].name.toLowerCase()}.`:'Khám phá các thiết kế nổi bật và thử trực tiếp trên vóc dáng của bạn.'}</p>
         </div>
         <div className="section-head-end">
           <span className="result-count">{loading?'Đang tải…':`${results?.length??0} sản phẩm`}</span>

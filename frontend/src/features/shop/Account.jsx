@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {ArrowLeft, ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, KeyRound, LogOut, MailCheck, MapPin, Minus, PackageCheck, Pencil, Plus, Ruler, Shield, ShoppingBag, Trash2, Truck, UserRound} from 'lucide-react';
-import {categoryNames,fitSize,genders,measurements,money,productTotalStock,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
+import {categoryNames,COMBO_DISCOUNT_RATE,fitSize,genders,measurements,money,productTotalStock,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl} from '../../app/api.js';
 import {Dialog,Empty,IconButton,Link} from '../../components/ui/index.jsx';
 import {ProductDialog} from './ProductDialog.jsx';
@@ -267,7 +267,8 @@ export function Cart({cart,session,close,update,onOrderCreated,onCatalogChange,o
     setShowPicker(false);
   };
   const categories = new Set(cart.items.map(i => i.product?.category).filter(Boolean));
-  const discount = categories.size >= 2 ? Math.round(cart.total * 0.05) : 0;
+  const comboPercent = Math.round(COMBO_DISCOUNT_RATE * 100);
+  const discount = categories.size >= 2 ? Math.round(cart.total * COMBO_DISCOUNT_RATE) : 0;
   const finalTotal = Math.max(0, cart.total - discount);
 
   const apply=async(item,quantity)=>{
@@ -423,7 +424,7 @@ export function Cart({cart,session,close,update,onOrderCreated,onCatalogChange,o
       </select></label>
       <label>Ghi chú <small>(tùy chọn)</small><input maxLength={240} placeholder="Giao giờ hành chính..." value={shipping.note} onChange={e=>setShipping(s=>({...s,note:e.target.value}))}/></label>
       <div className="cart-total"><span>Tạm tính ({cart.count} món)</span><strong>{money(cart.total)}</strong></div>
-      {discount>0&&<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set (5%)</span><strong>-{money(discount)}</strong></div>}
+      {discount>0?<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set ({comboPercent}%)</span><strong>-{money(discount)}</strong></div>:<p className="combo-hint">Chọn thêm sản phẩm thuộc danh mục khác (Áo, Quần/Váy hoặc Đầm) để tự động giảm {comboPercent}% cho toàn đơn.</p>}
       <div className="cart-total"><span>Tổng cộng</span><strong>{money(finalTotal)}</strong></div>
       {error&&<p role="alert" className="error">{error}</p>}
       <button className="btn btn-primary wide" disabled={busy==='checkout'}>{busy==='checkout'?'Đang tạo đơn hàng...':'Xác nhận đặt hàng'} <ArrowRight size={16}/></button>
@@ -437,7 +438,7 @@ export function Cart({cart,session,close,update,onOrderCreated,onCatalogChange,o
       </article>)}</div>
       {error&&<p role="alert" className="error">{error}</p>}
       <div className="cart-total"><span>Tạm tính</span><strong>{money(cart.total)}</strong></div>
-      {discount>0&&<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set (5%)</span><strong>-{money(discount)}</strong></div>}
+      {discount>0?<div className="cart-total" style={{color:'#1e5631'}}><span>Ưu đãi phối set ({comboPercent}%)</span><strong>-{money(discount)}</strong></div>:<p className="combo-hint">Chọn thêm sản phẩm thuộc danh mục khác (Áo, Quần/Váy hoặc Đầm) để tự động giảm {comboPercent}%.</p>}
       <div className="cart-total"><span>Tổng thanh toán</span><strong>{money(finalTotal)}</strong></div>
       <button className="btn btn-outline wide" disabled={!!busy} onClick={()=>{close();navigate('/checkout');}}>Đi tới Tính tiền <ArrowRight size={16}/></button>
       <button className="btn btn-primary wide" onClick={()=>{setStep('checkout');setError('');}}>Tiến hành thanh toán <ArrowRight size={16}/></button>
