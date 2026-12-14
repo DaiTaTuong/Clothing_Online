@@ -42,9 +42,10 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
       });
       const setCookie = res.headers.get('set-cookie');
       if (setCookie) cookie = setCookie.split(';')[0];
-      const data = res.headers.get('content-type')?.startsWith('application/json')
+      const ct = res.headers.get('content-type') || '';
+      const data = ct.startsWith('application/json')
         ? await res.json()
-        : null;
+        : (ct.startsWith('text/event-stream') ? await res.text() : null);
       return { status: res.status, headers: res.headers, data };
     };
   }
@@ -407,6 +408,46 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     const afterReset = await client('/api/conversations/' + chatRes.data.conversationId);
     assert.equal(afterReset.status, 200);
     assert.equal(afterReset.data.messages.length, 0);
+
+    // Multi-conversation switcher: create new thread, chat, list, switch back, delete saved
+    const firstChat = await client('/api/chat', 'POST', { message: 'áo sơ mi đi làm' });
+    assert.equal(firstChat.status, 200);
+    const createdConv = await client('/api/conversations', 'POST');
+    assert.equal(createdConv.status, 201);
+    assert.notEqual(createdConv.data.conversationId, firstChat.data.conversationId);
+    assert.deepEqual(createdConv.data.messages, []);
+
+    const listConvs = await client('/api/conversations');
+    assert.equal(listConvs.status, 200);
+    assert.equal(listConvs.data.activeConversationId, createdConv.data.conversationId);
+    assert.ok(listConvs.data.conversations.length >= 2);
+
+    const switchedBack = await client('/api/conversations/' + firstChat.data.conversationId + '/activate', 'POST');
+    assert.equal(switchedBack.status, 200);
+    assert.equal(switchedBack.data.conversationId, firstChat.data.conversationId);
+    assert.equal(switchedBack.data.messages.length, 2);
+
+    const delSecond = await client('/api/conversations/' + createdConv.data.conversationId, 'DELETE');
+    assert.equal(delSecond.status, 200);
+    assert.equal(delSecond.data.deletedId, createdConv.data.conversationId);
+
+    const createdThird = await client('/api/conversations', 'POST');
+    assert.equal(createdThird.status, 201);
+    const removeActive = await client('/api/conversations/' + createdThird.data.conversationId + '?remove=1', 'DELETE');
+    assert.equal(removeActive.status, 200);
+    assert.equal(removeActive.data.deletedId, createdThird.data.conversationId);
+    assert.equal(removeActive.data.conversationId, firstChat.data.conversationId);
+
+    // SSE Streaming endpoint (POST /api/chat/stream) on the active session
+    const streamRes = await client('/api/chat/stream', 'POST', { message: 'quần đi làm dưới 650k' });
+    assert.equal(streamRes.status, 200);
+    assert.ok(streamRes.headers.get('content-type')?.includes('text/event-stream'));
+    assert.match(streamRes.data, /event: status/);
+    assert.match(streamRes.data, /event: delta/);
+    assert.match(streamRes.data, /event: done/);
+    const afterStream = await client('/api/conversations/' + firstChat.data.conversationId);
+    assert.equal(afterStream.status, 200);
+    assert.equal(afterStream.data.messages.length, 4);
 
     // Concurrency guard (409 CHAT_BUSY) & Strategy fallback (Gemini error -> rules.mjs)
     const prevGeminiKey = process.env.GEMINI_API_KEY;

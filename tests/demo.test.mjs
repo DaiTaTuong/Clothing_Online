@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { createApp } from '../backend/src/server.mjs';
 import { answer, ranked } from '../backend/src/modules/stylist/rules.mjs';
+import { extractJsonReplyPreview, selectCatalogForPrompt } from '../backend/src/modules/stylist/llm.mjs';
 import { products, unregisterProduct } from '../data/catalog.mjs';
 import { sampleProfile } from '../shared/contracts/index.mjs';
 
@@ -101,6 +102,32 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
     assert.equal(reply.cards.length, 0, offTopic);
     assert.match(reply.text, /chưa hiểu|không biết|ngoài phạm vi/i, offTopic);
   }
+  assert.equal(extractJsonReplyPreview('{"reply":"Chào\\nbạn "'), 'Chào\nbạn ');
+  const bigCatalog = [
+    ...products.map(p => ({ ...p, availableSizes: ['M'] })),
+    ...Array.from({ length: 10 }, (_, i) => ({
+      id: `extra-item-${i}`,
+      name: `Áo mở rộng ${i}`,
+      gender: 'unisex',
+      category: 'tops',
+      cut: 'tee',
+      color: 'Đen',
+      price: 390000 + i * 10000,
+      occasions: ['casual'],
+      form: 'minimal',
+      availableSizes: ['M'],
+      description: 'Sản phẩm mở rộng.',
+    })),
+  ];
+  const filteredPromptCatalog = selectCatalogForPrompt({
+    availableCatalog: bigCatalog,
+    message: 'áo đi làm',
+    profile: sampleProfile,
+    current: { id: 'extra-item-9' },
+    maxItems: 18,
+  });
+  assert.equal(filteredPromptCatalog.length, 18);
+  assert.ok(filteredPromptCatalog.some(p => p.id === 'extra-item-9'));
   assert.equal(products.length, 17);
 });
 
