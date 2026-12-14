@@ -393,6 +393,21 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
     assert.equal(missingConv.status, 404);
     assert.equal(missingConv.data.code, 'NOT_FOUND');
 
+    // Reset conversation (DELETE /api/conversations/:id) & anti-IDOR 404
+    const otherClient = createClient();
+    const idorReset = await otherClient('/api/conversations/' + chatRes.data.conversationId, 'DELETE');
+    assert.equal(idorReset.status, 404);
+    assert.equal(idorReset.data.code, 'NOT_FOUND');
+
+    const resetRes = await client('/api/conversations/' + chatRes.data.conversationId, 'DELETE');
+    assert.equal(resetRes.status, 200);
+    assert.equal(resetRes.data.conversationId, chatRes.data.conversationId);
+    assert.deepEqual(resetRes.data.messages, []);
+
+    const afterReset = await client('/api/conversations/' + chatRes.data.conversationId);
+    assert.equal(afterReset.status, 200);
+    assert.equal(afterReset.data.messages.length, 0);
+
     // Concurrency guard (409 CHAT_BUSY) & Strategy fallback (Gemini error -> rules.mjs)
     const prevGeminiKey = process.env.GEMINI_API_KEY;
     const origFetch = globalThis.fetch;

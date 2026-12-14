@@ -2262,6 +2262,55 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Stylist & Chat"
+        ],
+        "summary": "Làm mới (xóa lịch sử) đoạn hội thoại của phiên hiện tại",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Đoạn hội thoại đã được làm mới (messages rỗng)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hội thoại hoặc không thuộc phiên hiện tại (NOT_FOUND)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stylist đang xử lý tin nhắn trước đó (CHAT_BUSY)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/chat": {

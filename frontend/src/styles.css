@@ -1879,7 +1879,9 @@ select:hover{border-color:rgba(30,28,26,.25)}
 .chat-header strong,.chat-header small{display:block}
 .chat-header strong{font-size:14.5px}
 .chat-header small{font-size:11.5px;color:var(--muted)}
-.chat-header .icon-btn{margin-left:auto;width:32px;height:32px;background:transparent;border:0}
+.chat-header .chat-actions{margin-left:auto;display:flex;gap:4px;align-items:center}
+.chat-header .icon-btn{width:32px;height:32px;background:transparent;border:0}
+.chat-header .icon-btn:disabled{opacity:.4;cursor:default}
 .chat-messages{display:flex;flex-direction:column;gap:9px;padding:12px;overflow:auto;overscroll-behavior:contain}
 .chat-message{display:grid;gap:6px;width:100%}
 .chat-bubble{padding:9px 12px;border-radius:12px;max-width:92%;width:fit-content;font-size:13.5px;overflow-wrap:anywhere;white-space:pre-wrap}
