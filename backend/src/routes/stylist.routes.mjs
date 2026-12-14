@@ -1,7 +1,7 @@
 import { byId, products } from '../../../data/catalog.mjs';
-import { calculateComboPricing, fitSize } from '../../../shared/contracts/index.mjs';
+import { calculateComboPricing, fitSize, occasionNames } from '../../../shared/contracts/index.mjs';
 import { digest, fail, uuid } from '../platform/store.mjs';
-import { answer, detectPronouns } from '../modules/stylist/rules.mjs';
+import { answer, detectPronouns, ranked } from '../modules/stylist/rules.mjs';
 import { assistWithLlm } from '../modules/stylist/llm.mjs';
 
 const SLOT_ORDER = { bottom: 1, top: 2, dress: 3, outer: 4 };
@@ -242,6 +242,24 @@ export async function handleStylistRoutes(ctx) {
     const fittingItems = Array.isArray(d.outfitIds) ? d.outfitIds.filter(id => typeof id === 'string').slice(0, 6) : [];
 
     const fallback = answer(message, current.profile, product, current.messages, stockMap, activePronouns);
+    const rankedReasonById = new Map(
+      ranked({ q: message }, current.profile, true, stockMap).results.map(r => [
+        r.productId,
+        r.reasons.find(reason => !reason.startsWith('Tham khảo size')) || '',
+      ])
+    );
+    const fallbackReasonById = new Map(
+      (fallback.cards || []).map(r => [
+        r.productId,
+        (r.reasons || []).find(reason => !reason.startsWith('Tham khảo size')) || '',
+      ])
+    );
+    const pickReason = prod =>
+      fallbackReasonById.get(prod.id)
+      || rankedReasonById.get(prod.id)
+      || prod.badge
+      || occasionNames[prod.occasions?.[0]]
+      || '';
     let streamedChunks = false;
     const llmResult = await assistWithLlm({
       message,
@@ -275,11 +293,20 @@ export async function handleStylistRoutes(ctx) {
           .map(prod => ({
             productId: prod.id,
             recommendedSize: fitSize(prod, current.profile),
+            reason: pickReason(prod),
           }))
-        : fallback.cards.map(r => ({ productId: r.productId, recommendedSize: r.recommendedSize }));
+        : fallback.cards.map(r => ({
+            productId: r.productId,
+            recommendedSize: r.recommendedSize,
+            reason: pickReason(r.product),
+          }));
     } else {
       assistantText = fallback.text;
-      cards = fallback.cards.map(r => ({ productId: r.productId, recommendedSize: r.recommendedSize }));
+      cards = fallback.cards.map(r => ({
+        productId: r.productId,
+        recommendedSize: r.recommendedSize,
+        reason: pickReason(r.product),
+      }));
     }
 
     if (typeof onDelta === 'function' && !streamedChunks && assistantText) {

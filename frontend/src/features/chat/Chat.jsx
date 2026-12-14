@@ -3,7 +3,27 @@ import {ArrowUpRight,History,Plus,RotateCcw,Send,Sparkles,Trash2,X} from 'lucide
 import {money} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl,trySetUrl} from '../../app/api.js';
 import {IconButton,Link} from '../../components/ui/index.jsx';
-const prompts=['Phối set đi làm dưới 1,2 triệu','Áo giá trên 500k','Tìm quần hack chiều cao','Đồ đi chơi giá rẻ nhất'];
+const DEFAULT_PROMPTS=['Phối set đi làm dưới 1,2 triệu','Áo giá trên 500k','Tìm quần hack chiều cao','Đồ đi chơi giá rẻ nhất'];
+
+function buildPrompts({page,productId,products,session,messages}) {
+  const currentProduct=productId?products?.[productId]:null;
+  const lastAssistant=[...messages].reverse().find(m=>m.role==='assistant');
+  const cartCategories=[...new Set((session?.cart?.items||[]).map(i=>i.product?.category).filter(Boolean))];
+  if(page==='fitting') {
+    return ['Nhận xét set đang thử hiện tại','Đổi áo/quần khác cho hợp hơn','Set này có ưu đãi combo không?'];
+  }
+  if(currentProduct && !lastAssistant?.cards?.length) {
+    return [`Mình mặc ${currentProduct.name} size nào?`,'Mẫu này phối với đồ gì đẹp?','Tìm mẫu tương tự giá mềm hơn'];
+  }
+  if(lastAssistant?.cards?.length) {
+    const base=['Còn mẫu nào khác không?','Món đầu tiên còn size nào?','Tìm mẫu giá rẻ hơn'];
+    return cartCategories.length===1?['Gợi ý thêm món để giảm 5% combo',...base.slice(0,2)]:base;
+  }
+  if(cartCategories.length===1) {
+    return ['Gợi ý thêm món để giảm 5% combo','Phối set đi làm dưới 1,2 triệu','Áo giá trên 500k'];
+  }
+  return DEFAULT_PROMPTS;
+}
 
 async function readSseChat(payload, onDelta) {
   const response = await fetch('/api/chat/stream', {
@@ -161,6 +181,7 @@ export function Chat({open,setOpen,session,products,navigate,page,productId,outf
     finally{sending.current=false;}
   }
 
+  const quickPrompts=buildPrompts({page,productId,products,session,messages});
   return <div className="chat-widget">
     {open&&<section className="chat-panel" aria-label="FORME Stylist">
       <div className="chat-header"><span className="chat-spark"><Sparkles size={21}/></span><div><strong>FORME Stylist</strong><small>{session?.profile?`Hồ sơ: ${session.profile.height} cm · ${session.profile.weight} kg`:session?.settings?.stylist==='llm'?'Trợ lý thời trang AI':'Tư vấn theo danh mục'}</small></div><div className="chat-actions"><IconButton label="Lịch sử hội thoại" onClick={()=>setShowThreads(v=>!v)} disabled={!!pending}><History size={17}/></IconButton><IconButton label="Đoạn chat mới" onClick={createNewChat} disabled={!!pending||!messages.length}><Plus size={18}/></IconButton><IconButton label="Làm mới đoạn chat" onClick={resetChat} disabled={!!pending||!messages.length}><RotateCcw size={17}/></IconButton><IconButton label="Đóng Stylist" onClick={()=>setOpen(false)}><X size={20}/></IconButton></div></div>
@@ -171,12 +192,12 @@ export function Chat({open,setOpen,session,products,navigate,page,productId,outf
       <div className="chat-messages" role="log" aria-label="Hội thoại">
         <p className="chat-bubble assistant">Chào bạn! Hôm nay bạn muốn mặc gì?</p>
         {messages.map(m=>{const validCards=(m.cards||[]).filter(c=>products[c.productId]);return <div key={m.id} className={'chat-message '+m.role}><p className={'chat-bubble '+m.role}>{m.text}</p>
-          {validCards.map(c=>{const p=products[c.productId];return <article className="chat-product" key={c.productId}><img src={p.image} alt=""/><div><strong>{p.name}</strong><small>{money(p.price)}{c.recommendedSize&&` · Size ${c.recommendedSize}`}</small><Link className="text-button" to={tryUrl(p.id)} navigate={navigate} onClick={()=>setOpen(false)}>Thử ngay <ArrowUpRight size={13}/></Link></div></article>;})}
+          {validCards.map(c=>{const p=products[c.productId], reason=c.reason||p.badge;return <article className="chat-product" key={c.productId}><img src={p.image} alt=""/><div><strong>{p.name}</strong><small>{money(p.price)}{c.recommendedSize&&` · Size ${c.recommendedSize}`}</small>{reason&&<span className="chat-product-reason">{reason}</span>}<Link className="text-button" to={tryUrl(p.id)} navigate={navigate} onClick={()=>setOpen(false)}>Thử ngay <ArrowUpRight size={13}/></Link></div></article>;})}
           {validCards.length>=2&&<Link className="btn btn-outline" style={{marginTop:'6px',fontSize:'12px',padding:'6px 10px'}} to={trySetUrl(validCards.map(c=>c.productId))} navigate={navigate} onClick={()=>setOpen(false)}><Sparkles size={13}/> Phối cả set này ({validCards.length} món)</Link>}</div>;})}
         {pending&&<><p className="chat-bubble user">{pending}</p><p className={'chat-bubble assistant'+(streamText?'':' muted')}>{streamText||'AI đang soạn tin nhắn…'}</p></>}
         {error&&<p className="error" role="alert">{error}</p>}<div ref={bottom}/>
       </div>
-      <div className="chat-prompts">{prompts.map(p=><button key={p} onClick={()=>send(p)} disabled={!!pending}>{p}</button>)}</div>
+      <div className="chat-prompts">{quickPrompts.map(p=><button key={p} onClick={()=>send(p)} disabled={!!pending}>{p}</button>)}</div>
       <form className="chat-compose" onSubmit={e=>{e.preventDefault();send(value);}}><input aria-label="Tin nhắn Stylist" placeholder="Hỏi Stylist…" maxLength={500} value={value} onChange={e=>setValue(e.target.value)}/><button className="icon-btn" aria-label="Gửi tin nhắn" title="Gửi tin nhắn" disabled={!value.trim()||!!pending}><Send size={18}/></button></form>
     </section>}
     <button className="chat-toggle" onClick={()=>setOpen(v=>!v)} aria-label={open?'Thu gọn Stylist':'Mở AI Stylist'} aria-expanded={open} title="FORME Stylist">{open?<X size={21}/>:<Sparkles size={21}/>} <span>{open?'Thu gọn':'AI Stylist'}</span></button>

@@ -187,7 +187,7 @@ export function ranked(filters = {}, profile = null, chat = false, stockMap = nu
     newest: b.product.createdAt.localeCompare(a.product.createdAt)
   }[sortBy] ?? b.score - a.score));
 
-  if (intent.outfit || filters.outfit) {
+  if (filters.outfit !== false && (intent.outfit || filters.outfit)) {
     const floor = min ?? 0;
     const cap = max ?? Infinity;
     for (const top of results.filter(r => r.product.category === 'tops')) {
@@ -262,26 +262,60 @@ export function answer(message, profile, current, history = [], stockMap = null,
 
   const userHistory = history.filter(m => m.role === 'user');
   const previous = userHistory.at(-1)?.text || '';
+  const lastCardsTurn = [...history].reverse().find(m => m.role === 'assistant' && Array.isArray(m.cards) && m.cards.length > 0);
+  const prevCardIds = new Set((lastCardsTurn?.cards || []).map(c => c.productId));
+  const wantsAlternative = prevCardIds.size > 0 && /\b(khac|xem them|doi mau|doi mon|them mau|ngoai ra|con mau nao|con gi nua)\b/.test(q);
   const historyGender = [...userHistory].reverse().map(m => parseIntent(m.text).gender).find(Boolean) || '';
-  const followup = /^((con|the|neu) |duoi |tren |tu |tam |khoang |size |thi sao)/.test(q);
+  const followup = wantsAlternative || /^((con|the|neu) |duoi |tren |tu |tam |khoang |size |thi sao)/.test(q);
   const effectiveGender = curIntent.gender || historyGender || profile?.gender || '';
 
+  const wantsPairWithCurrent = Boolean(
+    current && /\b(phoi|mac voi|hop voi|ket hop)\b/.test(q) && (/\b(nay|dang xem|tren)\b/.test(q) || (!curIntent.category && !curIntent.cut))
+  );
+  if (wantsPairWithCurrent) {
+    const pairCategory = curIntent.category || (current.category === 'tops' ? 'bottoms' : 'tops');
+    const pairFilters = {
+      q: '',
+      outfit: false,
+      category: pairCategory,
+      occasion: curIntent.occasion || current.occasions?.[0] || '',
+      tone: curIntent.tone,
+      gender: effectiveGender || (current.gender !== 'unisex' ? current.gender : ''),
+      maxPrice: curIntent.budget !== null ? Math.max(0, curIntent.budget - current.price) : '',
+    };
+    const pairMatches = ranked(pairFilters, profile, true, stockMap).results.filter(r =>
+      r.productId !== current.id && (current.category !== 'dresses' || r.product.cut === 'blazer')
+    );
+    const currentResult = ranked({ q: current.name }, profile, true, stockMap).results.find(r => r.productId === current.id);
+    if (currentResult && pairMatches.length > 0) {
+      const pairCards = [currentResult, pairMatches[0]];
+      const setPricing = calculateComboPricing(pairCards.map(r => r.product));
+      const comboNote = setPricing.comboApplied
+        ? ` Tổng niêm yết ${money(setPricing.subtotal)}, ưu đãi combo 5% còn ${money(setPricing.total)}.`
+        : '';
+      return replyWith(`Với ${current.name}, bạn có thể phối cùng ${pairMatches[0].product.name}.${comboNote}`, pairCards);
+    }
+  }
+
   let rankedRes;
-  if (followup && previous && (curIntent.category || curIntent.cut)) {
+  if (followup && previous && (curIntent.category || curIntent.cut || wantsAlternative)) {
     const prevIntent = parseIntent(previous);
     rankedRes = ranked({
-      q: message,
+      q: curIntent.category || curIntent.cut ? message : previous,
       occasion: curIntent.occasion || prevIntent.occasion,
       tone: curIntent.tone || prevIntent.tone,
       minPrice: curIntent.minBudget ?? prevIntent.minBudget ?? '',
       maxPrice: curIntent.budget ?? prevIntent.budget ?? '',
       gender: effectiveGender,
+      sort: curIntent.sort || prevIntent.sort || '',
     }, profile, true, stockMap);
   } else {
     const question = followup && previous ? `${previous} ${message}` : message;
     rankedRes = ranked({ q: question, gender: effectiveGender }, profile, true, stockMap);
   }
-  const { results, intent } = rankedRes;
+  const { results: rawResults, intent } = rankedRes;
+  const altResults = wantsAlternative ? rawResults.filter(r => !prevCardIds.has(r.productId)) : rawResults;
+  const results = altResults.length > 0 ? altResults : rawResults;
   const wantSize = /\b(size|kich co|vua khong)\b/.test(q);
   const cards = (wantSize && current && !intent.category && !intent.occasion && intent.budget === null ? ranked({ q: current.name }, profile, true, stockMap).results.filter(r => r.productId === current.id) : results).slice(0,3);
 
