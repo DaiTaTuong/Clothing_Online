@@ -10,7 +10,7 @@ import { createApp } from '../backend/src/server.mjs';
 import { answer, ranked } from '../backend/src/modules/stylist/rules.mjs';
 import { extractJsonReplyPreview, selectCatalogForPrompt } from '../backend/src/modules/stylist/llm.mjs';
 import { products, unregisterProduct } from '../data/catalog.mjs';
-import { sampleProfile } from '../shared/contracts/index.mjs';
+import { fitSize, sampleProfile } from '../shared/contracts/index.mjs';
 
 test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, tồn kho và ngân sách', () => {
   const cases = [
@@ -141,6 +141,15 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
   });
   assert.equal(filteredPromptCatalog.length, 18);
   assert.ok(filteredPromptCatalog.some(p => p.id === 'extra-item-9'));
+  assert.equal(fitSize(currentTee, { height: 178, weight: 74 }), '2XL');
+  const hwSizeReply = answer('mình cao 1m72 nặng 65kg mặc áo polo size gì?', null, null);
+  assert.ok(hwSizeReply.cards.length > 0);
+  assert.equal(hwSizeReply.cards[0].recommendedSize, 'XL');
+  assert.match(hwSizeReply.text, /size XL/i);
+  const bmiRanked = ranked({ q: 'áo đi chơi' }, { height: 168, weight: 76 }, true).results;
+  assert.ok(bmiRanked.some(r => r.reasons.includes('Phom thoải mái cân đối vóc dáng')));
+  const tallRanked = ranked({ q: 'quần đi làm' }, { height: 175, weight: 62 }, true).results;
+  assert.ok(tallRanked.some(r => r.reasons.includes('Tôn dáng người cao')));
   assert.equal(products.length, 17);
 });
 

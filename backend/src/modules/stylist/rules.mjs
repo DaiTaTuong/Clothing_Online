@@ -64,6 +64,21 @@ export function parseIntent(text) {
     : '';
   const popular = find(q, /\b(ban chay|pho bien|hot|noi bat|ua chuong|best seller|bestseller)\b/);
   const browse = find(q, /\b(san pham|mau nao|goi y|tu van|xem do|shop co|mua gi|mac gi|ton da|mau gi|co ao|khuon mat|co gi)\b/);
+  const heightM = rawNoAccent.match(/\b1\s*m\s*(\d{1,2})\b/) || rawNoAccent.match(/\b1[.,](\d{2})\s*m\b/);
+  const heightCm = rawNoAccent.match(/(?:\bcao|\bchieu cao)\s*(\d{3})(?:\s*cm)?\b/) || rawNoAccent.match(/\b(\d{3})\s*cm\b/);
+  let height = null;
+  if (heightM) {
+    const tail = heightM[1].length === 1 ? Number(heightM[1]) * 10 : Number(heightM[1]);
+    height = 100 + tail;
+  } else if (heightCm) {
+    height = Number(heightCm[1]);
+  }
+  if (height !== null && (height < 140 || height > 200)) height = null;
+
+  const weightMatch = rawNoAccent.match(/(\d{2,3}(?:[.,]\d)?)\s*(?:kg|ky|can)\b/)
+    || rawNoAccent.match(/\bnang\s*(\d{2,3}(?:[.,]\d)?)\b/);
+  let weight = weightMatch ? Math.round(Number(weightMatch[1].replace(',', '.'))) : null;
+  if (weight !== null && (weight < 35 || weight > 140)) weight = null;
 
   // Nhận diện kiểu dáng (Cut) đa dạng từ khóa
   let cut = '';
@@ -82,7 +97,39 @@ export function parseIntent(text) {
   else if (find(q, /\b(dam midi|vay midi|dam suong|vay suong|dam maxi|vay maxi|dam om|vay om|maxi)\b/)) cut = 'dress';
 
   const outfit = /\b(phoi|set|nguyen bo)\b/.test(q) && (!category || /\b(phoi do|phoi set|ca set|nguyen bo)\b/.test(q));
-  return { q, category, occasion, tone, gender, budget, minBudget, cut, requestedSize, outfit, sort, popular, browse, tall: /\b(hack chieu cao|chan dai|thap|nho nguoi)\b/.test(q) };
+  return { q, category, occasion, tone, gender, budget, minBudget, cut, requestedSize, outfit, sort, popular, browse, height, weight, tall: /\b(hack chieu cao|chan dai|thap|nho nguoi)\b/.test(q) };
+}
+
+export function resolveEffectiveProfile(profile, message = '', history = []) {
+  const userHistory = (Array.isArray(history) ? history : []).filter(m => m.role === 'user');
+  const cur = parseIntent(message);
+  let histH = null;
+  let histW = null;
+  for (const m of [...userHistory].reverse()) {
+    const parsed = parseIntent(m.text);
+    if (histH === null && parsed.height !== null) histH = parsed.height;
+    if (histW === null && parsed.weight !== null) histW = parsed.weight;
+    if (histH !== null && histW !== null) break;
+  }
+  const height = cur.height ?? histH ?? (profile?.height ?? null);
+  const weight = cur.weight ?? histW ?? (profile?.weight ?? null);
+  if (!profile && height === null && weight === null) return null;
+  const overridesSavedHw = Boolean(
+    (cur.height !== null && cur.height !== profile?.height)
+    || (cur.weight !== null && cur.weight !== profile?.weight)
+    || (!profile && (height !== null || weight !== null))
+  );
+  if (overridesSavedHw) {
+    return {
+      ...(profile || {}),
+      height,
+      weight,
+      bust: null,
+      waist: null,
+      hip: null,
+    };
+  }
+  return profile ? { ...profile, height, weight } : { height, weight };
 }
 
 const stop = new Set('tim toi minh cho ban mot chiec cai dep nao can muon cac nhung loai the nao hay voi hop theo do gia mau ton kien tu van nam nu gai trai me bo vo chong xin chao giup ho xem thu goi mac di khong ko dc duoc co phai them lay em anh chi shop oi ad stylist'.split(' '));
@@ -169,7 +216,22 @@ export function ranked(filters = {}, profile = null, chat = false, stockMap = nu
     if (recommendedSize) { affinity += 2; reasons.push(`Tham khảo size ${recommendedSize}`); }
     if (profile?.style === p.form) { affinity += 2; reasons.push('Đúng phong cách yêu thích'); }
     if (shape === 'dáng quả lê' && ['shirt','blazer','skirt'].includes(p.cut)) { affinity++; reasons.push('Đường cắt cân đối tỷ lệ'); }
-    if ((intent.tall || profile?.height < 158) && ['pants','skirt','wrap'].includes(p.cut)) { affinity += 2; reasons.push('Đường dọc tạo cảm giác cao hơn'); }
+    const profH = Number(profile?.height);
+    const profW = Number(profile?.weight);
+    const bmi = profH > 0 && profW > 0 ? profW / ((profH / 100) ** 2) : null;
+    if ((intent.tall || (profH > 0 && profH < 158)) && ['pants','skirt','wrap'].includes(p.cut)) {
+      affinity += 2;
+      reasons.push('Đường dọc tạo cảm giác cao hơn');
+    } else if (profH >= 172 && ['dress','pants','blazer','shirt'].includes(p.cut)) {
+      affinity += 2;
+      reasons.push('Tôn dáng người cao');
+    }
+    if ((bmi !== null && bmi >= 23.5) || profW >= 68) {
+      if (p.form === 'relaxed') { affinity += 2; reasons.push('Phom thoải mái cân đối vóc dáng'); }
+      else if (p.form === 'classic') { affinity += 1; reasons.push('Phom gọn gàng tôn dáng'); }
+    } else if ((bmi !== null && bmi < 18.5) || (profW > 0 && profW <= 47)) {
+      if (['classic', 'relaxed'].includes(p.form)) { affinity += 1; reasons.push('Phom đứng dáng giúp đầy đặn hơn'); }
+    }
 
     return [{
       productId: p.id,
@@ -238,8 +300,9 @@ export function answer(message, profile, current, history = [], stockMap = null,
   const q = normalize(message);
   const replyWith = (text, cards = []) => ({ text: applyPronouns(text, pronouns), cards });
   const curIntent = parseIntent(message);
+  const effectiveProfile = resolveEffectiveProfile(profile, message, history);
   const hasShoppingSignal = Boolean(
-    curIntent.category || curIntent.occasion || curIntent.cut || curIntent.budget !== null || curIntent.minBudget !== null || curIntent.outfit || curIntent.tall || curIntent.requestedSize || curIntent.sort || curIntent.popular
+    curIntent.category || curIntent.occasion || curIntent.cut || curIntent.budget !== null || curIntent.minBudget !== null || curIntent.outfit || curIntent.tall || curIntent.requestedSize || curIntent.sort || curIntent.popular || curIntent.height !== null || curIntent.weight !== null
   );
 
   const requestedPronouns = detectPronouns(message);
@@ -283,10 +346,10 @@ export function answer(message, profile, current, history = [], stockMap = null,
       gender: effectiveGender || (current.gender !== 'unisex' ? current.gender : ''),
       maxPrice: curIntent.budget !== null ? Math.max(0, curIntent.budget - current.price) : '',
     };
-    const pairMatches = ranked(pairFilters, profile, true, stockMap).results.filter(r =>
+    const pairMatches = ranked(pairFilters, effectiveProfile, true, stockMap).results.filter(r =>
       r.productId !== current.id && (current.category !== 'dresses' || r.product.cut === 'blazer')
     );
-    const currentResult = ranked({ q: current.name }, profile, true, stockMap).results.find(r => r.productId === current.id);
+    const currentResult = ranked({ q: current.name }, effectiveProfile, true, stockMap).results.find(r => r.productId === current.id);
     if (currentResult && pairMatches.length > 0) {
       const pairCards = [currentResult, pairMatches[0]];
       const setPricing = calculateComboPricing(pairCards.map(r => r.product));
@@ -308,37 +371,41 @@ export function answer(message, profile, current, history = [], stockMap = null,
       maxPrice: curIntent.budget ?? prevIntent.budget ?? '',
       gender: effectiveGender,
       sort: curIntent.sort || prevIntent.sort || '',
-    }, profile, true, stockMap);
+    }, effectiveProfile, true, stockMap);
   } else {
     const question = followup && previous ? `${previous} ${message}` : message;
-    rankedRes = ranked({ q: question, gender: effectiveGender }, profile, true, stockMap);
+    rankedRes = ranked({ q: question, gender: effectiveGender }, effectiveProfile, true, stockMap);
   }
   const { results: rawResults, intent } = rankedRes;
   const altResults = wantsAlternative ? rawResults.filter(r => !prevCardIds.has(r.productId)) : rawResults;
   const results = altResults.length > 0 ? altResults : rawResults;
   const wantSize = /\b(size|kich co|vua khong)\b/.test(q);
-  const cards = (wantSize && current && !intent.category && !intent.occasion && intent.budget === null ? ranked({ q: current.name }, profile, true, stockMap).results.filter(r => r.productId === current.id) : results).slice(0,3);
+  const cards = (wantSize && current && !intent.category && !intent.occasion && intent.budget === null ? ranked({ q: current.name }, effectiveProfile, true, stockMap).results.filter(r => r.productId === current.id) : results).slice(0,3);
 
   const wantMeasureGuide = /\b(co phai|co can|xet|tinh|dua vao|bang size|so do)\b/.test(q) && /\b(chieu cao|can nang|so do|nguc|eo|hong|size)\b/.test(q) && !intent.occasion && intent.budget === null;
   if (wantMeasureGuide) {
-    const currentCard = current ? ranked({ q: current.name }, profile, true, stockMap).results.filter(r => r.productId === current.id).slice(0, 1) : [];
+    const currentCard = current ? ranked({ q: current.name }, effectiveProfile, true, stockMap).results.filter(r => r.productId === current.id).slice(0, 1) : [];
     const currentSize = currentCard[0]?.recommendedSize ? ` Với ${current.name}, hồ sơ hiện tại đang gợi ý tham khảo size ${currentCard[0].recommendedSize}.` : '';
     return replyWith(
       `Có bạn nhé: hệ thống dùng chiều cao và cân nặng trong Hồ sơ vóc dáng để đối chiếu bảng size chuẩn (XS–3XL) và gợi ý size phù hợp nhất.${currentSize} Gợi ý size chỉ mang tính tham khảo, nếu phân vân giữa 2 size bạn có thể ưu tiên size lớn hơn.`,
       currentCard,
     );
   }
-  if (wantSize && !profile) return replyWith('Bạn cập nhật số đo chiều cao và cân nặng trong Hồ sơ vóc dáng nhé. Mình sẽ đối chiếu bảng size của từng món, và bạn vẫn có thể tự chọn size khi thêm vào giỏ.', cards);
+  if (wantSize && !effectiveProfile) return replyWith('Bạn cập nhật số đo chiều cao và cân nặng trong Hồ sơ vóc dáng nhé. Mình sẽ đối chiếu bảng size của từng món, và bạn vẫn có thể tự chọn size khi thêm vào giỏ.', cards);
   if (!cards.length) {
     const hasQueryIntent = Boolean(
-      intent.category || intent.occasion || intent.tone || intent.gender || intent.budget !== null || intent.minBudget !== null || intent.cut || intent.requestedSize || intent.outfit || intent.tall || intent.sort || intent.popular || intent.browse || wantSize
+      intent.category || intent.occasion || intent.tone || intent.gender || intent.budget !== null || intent.minBudget !== null || intent.cut || intent.requestedSize || intent.outfit || intent.tall || intent.sort || intent.popular || intent.browse || intent.height !== null || intent.weight !== null || wantSize
     );
     if (!hasQueryIntent) {
       return replyWith('Mình chưa hiểu rõ câu hỏi này hoặc nội dung nằm ngoài phạm vi tư vấn thời trang của FORME Studio nên mình không biết câu trả lời chính xác. Bạn có thể cho mình biết loại trang phục (áo, quần, đầm), dịp mặc hoặc tầm giá bạn đang tìm không?', []);
     }
     return replyWith('Mình chưa tìm được món đáp ứng các tiêu chí này. Bạn muốn đổi ngân sách, loại trang phục hay dịp mặc?', []);
   }
-  if (wantSize) return replyWith(cards.map(r=>r.recommendedSize ? `${r.product.name}: tham khảo size ${r.recommendedSize} theo số đo đã lưu.` : `${r.product.name}: chưa có size phù hợp còn hàng theo bảng mẫu.`).join(' '), cards);
+  const hasInlineHw = curIntent.height !== null || curIntent.weight !== null;
+  const hwNote = hasInlineHw
+    ? `theo chiều cao ${effectiveProfile?.height ? `${effectiveProfile.height} cm` : ''}${effectiveProfile?.height && effectiveProfile?.weight ? ' và ' : ''}${effectiveProfile?.weight ? `cân nặng ${effectiveProfile.weight} kg` : ''}`
+    : 'theo số đo đã lưu';
+  if (wantSize) return replyWith(cards.map(r=>r.recommendedSize ? `${r.product.name}: tham khảo size ${r.recommendedSize} ${hwNote}.` : `${r.product.name}: chưa có size phù hợp còn hàng theo bảng mẫu.`).join(' '), cards);
   const setPricing = intent.outfit && cards.length > 1 ? calculateComboPricing(cards.map(r => r.product)) : null;
   const setup = setPricing
     ? (setPricing.comboApplied
