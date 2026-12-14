@@ -1,0 +1,396 @@
+{
+  "startedAt": "2026-12-11T14:45:46.366Z",
+  "ai": "mocked-contract",
+  "database": "sqlite-memory",
+  "checkpoints": [
+    {
+      "name": "shop-search",
+      "at": "2026-12-11T14:45:47.477Z"
+    },
+    {
+      "name": "stylist",
+      "at": "2026-12-11T14:45:47.876Z"
+    },
+    {
+      "name": "prepared",
+      "at": "2026-12-11T14:45:48.235Z"
+    },
+    {
+      "name": "before-after",
+      "at": "2026-12-11T14:45:49.871Z"
+    },
+    {
+      "name": "checkout",
+      "at": "2026-12-11T14:45:50.173Z"
+    },
+    {
+      "name": "order-success",
+      "at": "2026-12-11T14:45:50.300Z"
+    },
+    {
+      "name": "restored-history",
+      "at": "2026-12-11T14:45:50.617Z"
+    }
+  ],
+  "chat": {
+    "conversationId": "57e82476-6a5e-4236-a61f-8b1a404685be",
+    "messages": [
+      {
+        "id": "4d022fdf-7110-4fbf-a5a9-c10191fe9cdd",
+        "role": "user",
+        "text": "Phối set đi làm dưới 1,2 triệu",
+        "createdAt": "2026-12-11T14:45:47.867Z"
+      },
+      {
+        "id": "dbcea0f2-a655-48a1-a619-9bc7db52ca38",
+        "role": "assistant",
+        "text": "Phối Áo polo phối màu Sky với Quần tây ống loe Indigo. Tổng hai món là 908.000 ₫. Áo polo tay ngắn cổ bẻ phối hai tông xanh phấn và xanh navy.",
+        "cards": [
+          {
+            "productId": "black-top",
+            "recommendedSize": null
+          },
+          {
+            "productId": "blue-jeans",
+            "recommendedSize": null
+          }
+        ],
+        "createdAt": "2026-12-11T14:45:47.867Z"
+      }
+    ]
+  },
+  "productIds": [
+    "black-top",
+    "blue-jeans"
+  ],
+  "preparation": {
+    "success": true,
+    "validationVerified": true,
+    "framing": "full_body",
+    "supportedSlots": [
+      "top",
+      "outer",
+      "bottom",
+      "dress"
+    ],
+    "engine": "segformer-b2-clothes",
+    "maxGarments": 3
+  },
+  "tryOnResponses": [
+    {
+      "status": 202,
+      "body": {
+        "success": true,
+        "jobId": "597c2ac4-2252-4704-9be9-73042065ff46",
+        "type": "try-on",
+        "profileVersion": 0,
+        "productId": "blue-jeans",
+        "productIds": [
+          "blue-jeans",
+          "black-top"
+        ],
+        "mode": "ai",
+        "status": "queued",
+        "stage": "queued",
+        "saved": false,
+        "createdAt": "2026-12-11T14:45:48.443Z",
+        "imageUrl": null,
+        "sourceImageUrl": "/api/media/977b6b74-bb38-4e5f-ab14-8f0179859e55",
+        "engine": "catvton",
+        "modelVersion": "e2e-contract",
+        "framing": "full_body",
+        "warnings": [],
+        "errorCode": null,
+        "error": null,
+        "cached": false,
+        "reused": false
+      }
+    },
+    {
+      "status": 200,
+      "body": {
+        "success": true,
+        "jobId": "597c2ac4-2252-4704-9be9-73042065ff46",
+        "type": "try-on",
+        "profileVersion": 0,
+        "productId": "blue-jeans",
+        "productIds": [
+          "blue-jeans",
+          "black-top"
+        ],
+        "mode": "ai",
+        "status": "completed",
+        "stage": "ready",
+        "saved": true,
+        "createdAt": "2026-12-11T14:45:48.443Z",
+        "imageUrl": "/api/media/433e0595-8cba-4d3e-94b7-a4aec09c2642",
+        "sourceImageUrl": "/api/media/977b6b74-bb38-4e5f-ab14-8f0179859e55",
+        "engine": "catvton",
+        "modelVersion": "e2e-contract",
+        "framing": "full_body",
+        "warnings": [
+          "Ảnh kiểm thử giả lập, không đánh giá chất lượng AI."
+        ],
+        "errorCode": null,
+        "error": null,
+        "cached": true,
+        "reused": true
+      }
+    }
+  ],
+  "saved": {
+    "jobId": "597c2ac4-2252-4704-9be9-73042065ff46",
+    "type": "try-on",
+    "profileVersion": 0,
+    "productId": "blue-jeans",
+    "productIds": [
+      "blue-jeans",
+      "black-top"
+    ],
+    "mode": "ai",
+    "status": "completed",
+    "stage": "ready",
+    "saved": true,
+    "createdAt": "2026-12-11T14:45:48.443Z",
+    "imageUrl": "/api/media/433e0595-8cba-4d3e-94b7-a4aec09c2642",
+    "sourceImageUrl": "/api/media/977b6b74-bb38-4e5f-ab14-8f0179859e55",
+    "engine": "catvton",
+    "modelVersion": "e2e-contract",
+    "framing": "full_body",
+    "warnings": [
+      "Ảnh kiểm thử giả lập, không đánh giá chất lượng AI."
+    ],
+    "errorCode": null,
+    "error": null
+  },
+  "cart": {
+    "items": [
+      {
+        "productId": "blue-jeans",
+        "size": "M",
+        "quantity": 1,
+        "product": {
+          "id": "blue-jeans",
+          "name": "Quần tây ống loe Indigo",
+          "category": "bottoms",
+          "cut": "pants",
+          "color": "Xanh navy",
+          "hex": "#1d4568",
+          "price": 579000,
+          "occasions": [
+            "office",
+            "formal",
+            "casual"
+          ],
+          "tones": [
+            "light",
+            "medium",
+            "deep"
+          ],
+          "form": "classic",
+          "badge": "Phổ biến",
+          "description": "Quần tây dáng ống loe màu xanh navy, cạp cao phối khóa thắt lưng kim loại.",
+          "image": "/images/products/blue-jeans.webp",
+          "garmentImage": "/images/garments/blue-jeans.png",
+          "imageVersion": "5",
+          "createdAt": "2026-09-08T00:00:00.000Z",
+          "stock": {
+            "XS": 5,
+            "S": 8,
+            "M": 9,
+            "L": 6,
+            "XL": 0,
+            "2XL": 4,
+            "3XL": 3
+          },
+          "sizeChart": {
+            "XS": {
+              "height": "148 – 155 cm",
+              "weight": "40 – 45 kg",
+              "bust": 82,
+              "waist": 64,
+              "hip": 88
+            },
+            "S": {
+              "height": "153 – 160 cm",
+              "weight": "45 – 50 kg",
+              "bust": 86,
+              "waist": 69,
+              "hip": 93
+            },
+            "M": {
+              "height": "158 – 165 cm",
+              "weight": "50 – 56 kg",
+              "bust": 90,
+              "waist": 74,
+              "hip": 98
+            },
+            "L": {
+              "height": "163 – 170 cm",
+              "weight": "56 – 63 kg",
+              "bust": 94,
+              "waist": 79,
+              "hip": 103
+            },
+            "XL": {
+              "height": "168 – 176 cm",
+              "weight": "63 – 72 kg",
+              "bust": 98,
+              "waist": 84,
+              "hip": 108
+            },
+            "2XL": {
+              "height": "173 – 182 cm",
+              "weight": "72 – 82 kg",
+              "bust": 102,
+              "waist": 89,
+              "hip": 113
+            },
+            "3XL": {
+              "height": "178 – 188 cm",
+              "weight": "82 – 94 kg",
+              "bust": 106,
+              "waist": 94,
+              "hip": 118
+            }
+          }
+        },
+        "subtotal": 579000
+      },
+      {
+        "productId": "black-top",
+        "size": "M",
+        "quantity": 1,
+        "product": {
+          "id": "black-top",
+          "name": "Áo polo phối màu Sky",
+          "category": "tops",
+          "cut": "tee",
+          "color": "Xanh navy",
+          "hex": "#292738",
+          "price": 329000,
+          "occasions": [
+            "casual",
+            "office"
+          ],
+          "tones": [
+            "light",
+            "medium",
+            "deep"
+          ],
+          "form": "minimal",
+          "badge": "Thiết kế",
+          "description": "Áo polo tay ngắn cổ bẻ phối hai tông xanh phấn và xanh navy.",
+          "image": "/images/products/black-top.webp",
+          "garmentImage": "/images/garments/black-top.png",
+          "imageVersion": "5",
+          "createdAt": "2026-09-05T00:00:00.000Z",
+          "stock": {
+            "XS": 5,
+            "S": 8,
+            "M": 9,
+            "L": 6,
+            "XL": 4,
+            "2XL": 4,
+            "3XL": 3
+          },
+          "sizeChart": {
+            "XS": {
+              "height": "148 – 155 cm",
+              "weight": "40 – 45 kg",
+              "bust": 83,
+              "waist": 64,
+              "hip": 88
+            },
+            "S": {
+              "height": "153 – 160 cm",
+              "weight": "45 – 50 kg",
+              "bust": 87,
+              "waist": 69,
+              "hip": 93
+            },
+            "M": {
+              "height": "158 – 165 cm",
+              "weight": "50 – 56 kg",
+              "bust": 91,
+              "waist": 74,
+              "hip": 98
+            },
+            "L": {
+              "height": "163 – 170 cm",
+              "weight": "56 – 63 kg",
+              "bust": 95,
+              "waist": 79,
+              "hip": 103
+            },
+            "XL": {
+              "height": "168 – 176 cm",
+              "weight": "63 – 72 kg",
+              "bust": 99,
+              "waist": 84,
+              "hip": 108
+            },
+            "2XL": {
+              "height": "173 – 182 cm",
+              "weight": "72 – 82 kg",
+              "bust": 103,
+              "waist": 89,
+              "hip": 113
+            },
+            "3XL": {
+              "height": "178 – 188 cm",
+              "weight": "82 – 94 kg",
+              "bust": 107,
+              "waist": 94,
+              "hip": 118
+            }
+          }
+        },
+        "subtotal": 329000
+      }
+    ],
+    "count": 2,
+    "total": 908000
+  },
+  "order": {
+    "orderId": "052dfd4f-5729-4e3d-8960-4f8a23a09ad7",
+    "owner": "u:3f69040a-3011-406f-94c4-1d5b265bbfe5",
+    "items": [
+      {
+        "productId": "blue-jeans",
+        "name": "Quần tây ống loe Indigo",
+        "color": "Xanh navy",
+        "image": "/images/products/blue-jeans.webp",
+        "size": "M",
+        "quantity": 1,
+        "unitPrice": 579000,
+        "subtotal": 579000
+      },
+      {
+        "productId": "black-top",
+        "name": "Áo polo phối màu Sky",
+        "color": "Xanh navy",
+        "image": "/images/products/black-top.webp",
+        "size": "M",
+        "quantity": 1,
+        "unitPrice": 329000,
+        "subtotal": 329000
+      }
+    ],
+    "shippingInfo": {
+      "fullName": "Nguyễn Phúc Thành",
+      "phone": "0901234567",
+      "address": "12 Nguyễn Trãi, TP.HCM",
+      "note": ""
+    },
+    "paymentMethod": "cod",
+    "subtotal": 908000,
+    "discount": 45400,
+    "total": 862600,
+    "status": "confirmed",
+    "tryOnJobId": "597c2ac4-2252-4704-9be9-73042065ff46",
+    "createdAt": "2026-12-11T14:45:50.279Z"
+  },
+  "status": "passed",
+  "finishedAt": "2026-12-11T14:45:50.741Z"
+}

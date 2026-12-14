@@ -1,0 +1,5 @@
+
+> forme-studio@1.0.0 test:e2e
+> node scripts/e2e-demo-smoke.mjs
+
+E2E PASS (mocked-contract): login → shop/search → Stylist → fitting → prepare → async AI → save/compare/cache → buy outfit → COD → linked order → restore history.
