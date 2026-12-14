@@ -39,5 +39,6 @@
    - **Tường:** Chạy lại `npm.cmd run openapi:export`, `npm.cmd test`, `npm.cmd run build` trên `main`, sau đó tạo **Git tag `v1.0.0`** & GitHub Release.
    - **Cả nhóm (Thành điều phối):** Diễn tập trọn vẹn kịch bản Demo 10 phút trong `Kich_ban_Demo_Final_Defense.md` (dành 80% thời lượng cho Test/Coverage, Security IDOR, Load Test và Orders `v1 → v2`), đảm bảo cả 5 thành viên sẵn sàng mở code/log trả lời vấn đáp cá nhân.
 2. **Hướng phát triển tiếp theo (v1.1 / v2.0 sau môn học):**
-   - Triển khai Reverse Proxy bật HTTPS/TLS 1.3 + HSTS, tắt `DEMO_ADMIN=0`, chuyển rate-limit sang Redis và bật MFA cho tài khoản Admin.
+   - **Chuyển giao cho An Đức Minh Trí (`v1.1+`):** Triển khai Reverse Proxy bật HTTPS/TLS 1.3 + HSTS (Nginx/Cloudflare) và chuyển rate-limit sang Redis *(kèm tắt `DEMO_ADMIN=0` khi lên Production)*.
+   - **Doãn Duy Lợi (`v1.1+`):** Bật MFA (TOTP) cho tài khoản Admin trên Amazon Cognito.
    - Bổ sung hàng đợi GPU Worker (`Redis/BullMQ`) + Webhook callback ký số HMAC-SHA256, API Key/OAuth2 đa tenant và đo tải trực tiếp trên PostgreSQL Production.

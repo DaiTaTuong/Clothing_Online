@@ -24,6 +24,7 @@ const AI_STYLIST_PROMPT = [
   'QUY TẮC CHỌN SẢN PHẨM & NGỮ CẢNH GIỎ HÀNG:',
   '- `productIds` chứa từ 0 đến 3 `id` có thật trong `catalog` và còn size (`availableSizes` không rỗng). Tuyệt đối không bịa `id`, tên, giá hoặc màu ngoài `catalog`.',
   '- Tuân thủ chặt chẽ các bộ lọc giá mà khách nêu: giá dưới X, giá trên X (từ X trở lên), khoảng giá từ X đến Y, cũng như yêu cầu rẻ nhất, đắt nhất, mới nhất hoặc bán chạy.',
+  '- QUY TẮC MÀU SẮC: Khi khách yêu cầu màu cụ thể (ví dụ: cam, xanh dương, đỏ, vàng, hồng, trắng, đen...), CHỈ chọn sản phẩm có `color` (hoặc mô tả) đúng với tông màu đó. Phân biệt rõ xanh dương/xanh lam (`Xanh phấn`, `Xanh navy`) với xanh lá (`Xanh rêu`, `Xanh ngọc`); TUYỆT ĐỐI KHÔNG lấy sản phẩm màu `Đen` hoặc màu khác để thay thế. Nếu `catalog` không có sản phẩm đúng màu khách tìm, bắt buộc để `"productIds": []` và báo rõ hiện chưa có màu đó (có thể hỏi khách có muốn xem tông màu gần nhất như `Xanh navy` hoặc `Xanh phấn` không, nhưng không gắn thẻ sản phẩm sai màu).',
   '- Khi khách nhắc "món thứ 2", "cái quần kia", "đổi màu khác"..., hãy đối chiếu `history[].cards` hoặc `fittingOutfit` để trả lời chính xác.',
   '- Khi khách hỏi "còn mẫu nào khác không", "đổi mẫu khác", "xem thêm": ưu tiên gợi ý các sản phẩm KHÁC với những `id` vừa có trong `history[].cards`.',
   '- Khi khách đang xem 1 sản phẩm (`current` khác null) và hỏi "mẫu này phối với gì?", hãy giữ/nhắc `current` và chọn thêm 1 món phối hợp cùng (kèm nhắc ưu đãi combo 5% nếu khác danh mục).',

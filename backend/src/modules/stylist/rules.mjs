@@ -100,7 +100,7 @@ export function ranked(filters = {}, profile = null, chat = false, stockMap = nu
   
   // Danh mục màu sắc phong phú
   const colors = [
-    'trang nga','trang den','da sac','xanh navy','xanh ngoc','xanh reu','xanh sage','xanh phan','hong dat','nau dat','do ruou','tim man','cam dat',
+    'trang nga','trang den','da sac','xanh duong','xanh bien','xanh da troi','xanh navy','xanh ngoc','xanh reu','xanh sage','xanh phan','xanh la','xanh cay','hong dat','nau dat','do ruou','tim man','cam dat',
     'den','trang','kem','be','nau','xanh','hong','do','cam','tim','xam'
   ];
   const rawLower = String(filters.q ?? '').toLowerCase()
@@ -139,6 +139,8 @@ export function ranked(filters = {}, profile = null, chat = false, stockMap = nu
         if (color === 'tim' && prodColorNorm.includes('tim man')) matchesColor = true;
         if (color === 'nau' && (prodColorNorm.includes('nau dat') || prodColorNorm.includes('nau cacao'))) matchesColor = true;
         if (color === 'xanh' && prodColorNorm.includes('xanh')) matchesColor = true;
+        if (['xanh duong','xanh bien','xanh da troi'].includes(color) && /(?:xanh duong|xanh bien|xanh da troi|xanh phan|xanh navy)/.test(prodColorNorm)) matchesColor = true;
+        if (['xanh la','xanh cay'].includes(color) && /(?:xanh la|xanh reu|xanh ngoc|xanh sage)/.test(prodColorNorm)) matchesColor = true;
         if (color === 'hong' && prodColorNorm.includes('hong dat')) matchesColor = true;
       }
       if (!matchesColor) return [];
