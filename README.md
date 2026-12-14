@@ -104,7 +104,7 @@ Kịch bản đã diễn tập, lỗi đã sửa và giới hạn AI trên máy 
   1. Tìm kiếm / lọc sản phẩm tại Cửa hàng (`/`), hoặc mở **AI Stylist** hỏi *"phối đồ đi làm cho da ngăm dưới 1 triệu"*.
   2. Bấm **Thử ngay** hoặc **Phối cả set này** để sang **Phòng thử đồ** (`/fitting-room`).
   3. Tải ảnh / chụp camera → **Bước 1: Chuẩn bị ảnh** → chọn áo/quần/đầm → **Bước 2: Thử đồ** → so sánh Before/After, lưu lượt thử hoặc **Thêm cả bộ vào giỏ**.
-  4. Mở **Giỏ hàng** → **Tiến hành thanh toán (Checkout)** → nhập thông tin giao hàng, phương thức thanh toán (`COD` / `Chuyển khoản` / `MoMo` / `Thẻ`) → xác nhận đặt hàng (`POST /api/orders`, tự động giảm 5% combo khi mua từ 2 danh mục trở lên) và xem lại đơn tại `/account`.
+  4. Mở **Giỏ hàng** → **Tiến hành thanh toán (Checkout)** → nhập thông tin giao hàng, phương thức thanh toán (`COD` / `Chuyển khoản` / `MoMo` / `Thẻ`) → xác nhận đặt hàng (`POST /api/orders`, tự động giảm **5% combo phối set** khi đơn có từ 2 danh mục khác nhau trở lên: `Áo` + `Quần/Váy` hoặc `Đầm`, không cần nhập mã) và xem lại đơn tại `/account`.
   5. Tại Phòng thử đồ, chọn size từng món và bấm **Mua ngay cả bộ (Đi tới Tính tiền)** để thêm đủ bộ vào giỏ rồi chuyển thẳng tới `/checkout`. Trang Tính tiền bao gồm toàn bộ giỏ hiện tại, áp dụng ưu đãi combo và cho đặt hàng COD. Khi đặt hàng, hệ thống trừ tồn kho theo size cho cả sản phẩm mẫu và sản phẩm mới đăng.
 
 ---
@@ -113,7 +113,7 @@ Kịch bản đã diễn tập, lỗi đã sửa và giới hạn AI trên máy 
 
 | Thành viên | Phân hệ phụ trách | OpenAPI Spec |
 | :--- | :--- | :--- |
-| **Doãn Duy Lợi** | API Gateway, PostgreSQL/Supabase Store, Auth/Session, Profile, TTL Privacy | `docs/api/01-identity-profile.json`, `common-schemas.json` |
+| **Doãn Duy Lợi** | API Gateway, PostgreSQL/Supabase Store, Auth/Session (Amazon Cognito), Profile, TTL Privacy & UI giao diện chung | `docs/api/01-identity-profile.json`, `common-schemas.json` |
 | **Nguyễn Xuân Tường** *(Nhóm trưởng)* | Catalog, Search, Cart, Checkout Orders (`POST/GET /api/orders`), Shop UI & Tổng hợp báo cáo | `docs/api/02-catalog-cart.json` |
 | **Hoàng Lâm Tùng** | AI Stylist (Rules/LLM Fallback), Layering & Conflict Resolution, Dataset | `docs/api/03-stylist-chat.json` |
 | **Nguyễn Phúc Thành** | Media TTL, Async Try-On Jobs (`202 Accepted` + Polling) & Fitting Room UI | `docs/api/04-media-tryon-jobs.json` |

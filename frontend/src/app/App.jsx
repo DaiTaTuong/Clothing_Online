@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowUpRight, ChevronRight, CircleAlert, CreditCard, Heart, Menu, Pencil, Ruler, Search, Shirt, ShoppingBag, Sparkles, Store, UserRound, X} from 'lucide-react';
-import {genders,tones} from '../../../shared/contracts/index.mjs';
+import {COMBO_DISCOUNT_RATE, genders,tones} from '../../../shared/contracts/index.mjs';
 import {api,tryUrl} from './api.js';
 import {FavoritesDrawer,IconButton,Link} from '../components/ui/index.jsx';
 import {Account,Cart,ProfileDialog,ProfileSetup,SizeDialog} from '../features/shop/Account.jsx';
@@ -10,6 +10,12 @@ import {Checkout} from '../features/shop/Checkout.jsx';
 import {Chat} from '../features/chat/Chat.jsx';
 const emptyCart={items:[],count:0,total:0};
 const profileSetupPath='/onboarding/profile';
+const comboPercent=Math.round(COMBO_DISCOUNT_RATE*100);
+const promoItems=[
+  `ƯU ĐÃI PHỐI SET: GIẢM ${comboPercent}% KHI MUA TỪ 2 DANH MỤC KHÁC NHAU (ÁO + QUẦN/VÁY HOẶC ĐẦM)`,
+  'TỰ ĐỘNG ÁP DỤNG TẠI GIỎ HÀNG & CHECKOUT — KHÔNG CẦN NHẬP MÃ',
+  'THỬ ĐỒ AI MIỄN PHÍ TRƯỚC KHI ĐẶT · ĐẶT CẢ BỘ NHANH TẠI PHÒNG THỬ ĐỒ',
+];
 const location=()=>window.location.pathname+window.location.search;
 export function App(){
   const [route,setRoute]=useState(location),[session,setSession]=useState(null),[products,setProducts]=useState({});
@@ -208,6 +214,16 @@ export function App(){
     </aside>
 
     <div className="app-main">
+      <div className="promo-marquee" role="region" aria-label="Thông báo ưu đãi phối set">
+        <div className="promo-marquee-track">
+          <div className="promo-marquee-group">
+            {promoItems.map((text,i)=><span className="promo-marquee-item" key={i}><Sparkles size={13} aria-hidden="true"/> {text}</span>)}
+          </div>
+          <div className="promo-marquee-group" aria-hidden="true">
+            {promoItems.map((text,i)=><span className="promo-marquee-item" key={'dup-'+i}><Sparkles size={13} aria-hidden="true"/> {text}</span>)}
+          </div>
+        </div>
+      </div>
       {initError&&<div className="shell boot-error" role="alert"><CircleAlert size={16}/> {initError} <button className="text-button" onClick={()=>setRedo(n=>n+1)}>Tải lại</button></div>}
       {fitting?<Fitting session={session} products={products} itemId={params.get('item_id')||''} itemsParam={params.get('items')||''} look={params.get('look')} navigate={navigate} onSession={setSession} {...{saveProfile,onCart,notify}} addToCart={add} addOutfitToCart={addOutfit} onItem={setItem} onTryOnLinked={setTryOnJobId}/>:
         checkout?<Checkout session={session} onSession={setSession} onSaveAddresses={saveAddresses} navigate={navigate} tryOnJobId={params.get('tryOnJobId')||tryOnJobId} onCatalogChange={refreshCatalog} onOrderCreated={()=>{setTryOnJobId(null);refreshCatalog();}}/>:
