@@ -98,8 +98,8 @@ Kịch bản đã diễn tập, lỗi đã sửa và giới hạn AI trên máy 
 
 - **Admin demo:** `studio@forme.demo` / `FormeStudio2026!` (vào được `/api/admin/overview`).
 - **Hồ sơ vóc dáng** — Sau khi đăng ký, hoặc đăng nhập lần đầu sau khi xác thực email, người dùng mới đến `/onboarding/profile`. Chọn **Lưu và vào cửa hàng** hoặc **Để sau** để hoàn tất. Có thể chỉnh sửa sau trong **Tài khoản → Hồ sơ vóc dáng**.
-- **Đăng bán sản phẩm** — Khi bật `DEMO_ADMIN=1`, đăng nhập bằng tài khoản admin và chọn **Tài khoản → Thêm sản phẩm mới**. Chọn ảnh JPG, PNG hoặc WebP tối đa 10 MB, nhập thông tin và số lượng cho ít nhất một size rồi bấm **Đăng bán**. Ảnh này dùng cho cả cửa hàng và phòng thử đồ. Có thể chỉnh số lượng sau khi đăng ở mục **Sản phẩm và tồn kho**.
-- Kiểm tra luồng đăng bán và thêm vào giỏ trên Chrome bằng `npm.cmd run build` rồi `node scripts/seller-product-smoke.mjs`. Kịch bản dùng SQLite tạm trong bộ nhớ.
+- **Quản trị sản phẩm (Admin)** — Đăng nhập bằng tài khoản admin (`studio@forme.demo`) rồi vào **Tài khoản → Quản lý sản phẩm & tồn kho** để bấm **Thêm sản phẩm mới** hoặc **Sửa** từng sản phẩm (`AddProductDialog`), hỗ trợ upload ảnh, nhập URL ảnh ngoài, chọn ảnh tách nền (`garmentImage`) và lưu trực tiếp lên Supabase Storage hoặc `frontend/public/images/` cục bộ.
+- Kiểm tra luồng thiết lập hồ sơ trên Chrome bằng `npm.cmd run build` rồi `node scripts/profile-setup-smoke.mjs`, hoặc chạy `npm.cmd test` (`node --test tests/*.test.mjs`) bao gồm kiểm thử CRUD sản phẩm & AI Stylist (`tests/demo.test.mjs`). Kịch bản dùng SQLite tạm trong bộ nhớ.
 - **Luồng End-to-End (MVP):**
   1. Tìm kiếm / lọc sản phẩm tại Cửa hàng (`/`), hoặc mở **AI Stylist** hỏi *"phối đồ đi làm cho da ngăm dưới 1 triệu"*.
   2. Bấm **Thử ngay** hoặc **Phối cả set này** để sang **Phòng thử đồ** (`/fitting-room`).
