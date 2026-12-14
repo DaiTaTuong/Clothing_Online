@@ -67,6 +67,17 @@ export async function handleStylistRoutes(ctx) {
     return true;
   }
 
+  if (p.startsWith('/api/conversations/') && m === 'DELETE') {
+    const current = await state();
+    if (current.conversationId !== p.split('/').at(-1)) throw fail(404, 'NOT_FOUND', 'Không tìm thấy hội thoại.');
+    if (chatBusy.has(s.owner)) throw fail(409, 'CHAT_BUSY', 'Stylist đang trả lời.');
+    current.messages = [];
+    delete current.chatPronouns;
+    await store.put(s.owner, current);
+    json(res, { conversationId: current.conversationId, messages: [] });
+    return true;
+  }
+
   if (p === '/api/stylist/validate-outfit' && m === 'POST') {
     const d = await body(req);
     if (!Array.isArray(d.productIds) || d.productIds.length === 0) {

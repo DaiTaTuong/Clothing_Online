@@ -39,6 +39,10 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
     ['áo hai dây đi chơi',p=>p.cut==='tank'&&p.occasions.includes('casual')],
     ['quần ống đứng',p=>p.cut==='pants'],
     ['đầm ôm công sở',p=>p.cut==='dress'&&p.occasions.includes('office')],
+    ['áo giá trên 500k',p=>p.category==='tops'&&p.price>=500000],
+    ['quần trên 500.000',p=>p.category==='bottoms'&&p.price>=500000],
+    ['áo từ 400k đến 700k',p=>p.category==='tops'&&p.price>=400000&&p.price<=700000],
+    ['quần từ 500k trở lên',p=>p.category==='bottoms'&&p.price>=500000],
   ];
   for (const [q,accept] of cases) {
     const { results } = ranked({q},sampleProfile);
@@ -86,6 +90,17 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
   const pronReply=answer('từ giờ xưng em gọi anh nhé',sampleProfile,null);
   assert.equal(pronReply.cards.length,0);
   assert.match(pronReply.text,/em.*anh/i);
+  const cheapestTops=ranked({q:'áo giá rẻ nhất'},sampleProfile,true).results;
+  assert.ok(cheapestTops.length>=2 && cheapestTops[0].product.price<=cheapestTops[1].product.price);
+  const priciestTops=ranked({q:'áo đắt nhất'},sampleProfile,true).results;
+  assert.ok(priciestTops.length>=2 && priciestTops[0].product.price>=priciestTops[1].product.price);
+  const popularItems=ranked({q:'đầm bán chạy'},sampleProfile,true).results;
+  assert.ok(popularItems.length>0 && popularItems.every(r=>r.product.category==='dresses'));
+  for (const offTopic of ['hôm nay thời tiết thế nào','asdfghjkl','2 + 2 bằng mấy']) {
+    const reply = answer(offTopic, sampleProfile, null);
+    assert.equal(reply.cards.length, 0, offTopic);
+    assert.match(reply.text, /chưa hiểu|không biết|ngoài phạm vi/i, offTopic);
+  }
   assert.equal(products.length, 17);
 });
 

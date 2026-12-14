@@ -1,9 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ArrowUpRight,Send,Sparkles,X} from 'lucide-react';
+import {ArrowUpRight,RotateCcw,Send,Sparkles,X} from 'lucide-react';
 import {money} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl,trySetUrl} from '../../app/api.js';
 import {IconButton,Link} from '../../components/ui/index.jsx';
-const prompts=['Phối đồ đi chơi cuối tuần','Màu nào tôn da mình?','Tìm quần hack chiều cao'];
+const prompts=['Phối set đi làm dưới 1,2 triệu','Áo giá trên 500k','Tìm quần hack chiều cao','Đồ đi chơi giá rẻ nhất'];
 export function Chat({open,setOpen,session,products,navigate,page,productId,outfitIds}) {
   const [messages,setMessages]=useState([]),[value,setValue]=useState(''),[pending,setPending]=useState(''),[error,setError]=useState('');
   const bottom=useRef(null), identity=useRef(''), sending=useRef(false);
@@ -17,9 +17,17 @@ export function Chat({open,setOpen,session,products,navigate,page,productId,outf
     catch(e){if(id===identity.current){setError(e.message);setValue(text);}}
     finally{if(id===identity.current){sending.current=false;setPending('');}}
   }
+  async function resetChat() {
+    const id=identity.current;
+    if(!session?.conversationId||sending.current)return;
+    sending.current=true;setError('');
+    try{const result=await api('/conversations/'+session.conversationId,'DELETE');if(id===identity.current){setMessages(result.messages||[]);setValue('');}}
+    catch(e){if(id===identity.current)setError(e.message);}
+    finally{if(id===identity.current)sending.current=false;}
+  }
   return <div className="chat-widget">
     {open&&<section className="chat-panel" aria-label="FORME Stylist">
-      <div className="chat-header"><span className="chat-spark"><Sparkles size={21}/></span><div><strong>FORME Stylist</strong><small>{session?.profile?`Hồ sơ: ${session.profile.height} cm · ${session.profile.weight} kg`:session?.settings?.stylist==='llm'?'Trợ lý thời trang AI':'Tư vấn theo danh mục'}</small></div><IconButton label="Đóng Stylist" onClick={()=>setOpen(false)}><X size={20}/></IconButton></div>
+      <div className="chat-header"><span className="chat-spark"><Sparkles size={21}/></span><div><strong>FORME Stylist</strong><small>{session?.profile?`Hồ sơ: ${session.profile.height} cm · ${session.profile.weight} kg`:session?.settings?.stylist==='llm'?'Trợ lý thời trang AI':'Tư vấn theo danh mục'}</small></div><div className="chat-actions"><IconButton label="Làm mới đoạn chat" onClick={resetChat} disabled={!!pending||!messages.length}><RotateCcw size={17}/></IconButton><IconButton label="Đóng Stylist" onClick={()=>setOpen(false)}><X size={20}/></IconButton></div></div>
       <div className="chat-messages" role="log" aria-label="Hội thoại">
         <p className="chat-bubble assistant">Chào bạn! Hôm nay bạn muốn mặc gì?</p>
         {messages.map(m=>{const validCards=(m.cards||[]).filter(c=>products[c.productId]);return <div key={m.id} className={'chat-message '+m.role}><p className={'chat-bubble '+m.role}>{m.text}</p>
