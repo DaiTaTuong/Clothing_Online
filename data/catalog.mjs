@@ -62,3 +62,45 @@ export const products = rows.map(([id,name,category,cut,color,hex,price,occasion
   stock: { XS: 5, S: 8, M: 9, L: 6, XL: i % 7 === 0 ? 0 : 4, '2XL': 4, '3XL': 3 }, sizeChart: chart(category, form),
 }));
 export const byId = new Map(products.map(p => [p.id,p]));
+
+export function registerProduct(spec) {
+  const form = spec.form || 'classic';
+  const defaultStock = Object.fromEntries(Object.keys(sizeGuide).map(size => [size, 5]));
+  const stock = { ...defaultStock, ...(spec.stock || {}) };
+  for (const size of Object.keys(sizeGuide)) {
+    stock[size] = Math.max(0, Number(stock[size]) || 0);
+  }
+  const product = {
+    id: spec.id,
+    name: spec.name,
+    category: spec.category,
+    cut: spec.cut || '',
+    color: spec.color || '',
+    hex: spec.hex || '#252528',
+    price: Number(spec.price),
+    occasions: Array.isArray(spec.occasions) && spec.occasions.length ? spec.occasions : ['casual'],
+    tones: Array.isArray(spec.tones) && spec.tones.length ? spec.tones : ['light', 'medium', 'deep'],
+    form,
+    badge: spec.badge ?? 'Mới',
+    description: spec.description || '',
+    gender: spec.gender || (spec.category === 'dresses' ? 'female' : 'unisex'),
+    sold: Number(spec.sold) || 0,
+    image: spec.image || `/images/products/${spec.id}.webp`,
+    garmentImage: spec.garmentImage || `/images/garments/${spec.id}.png`,
+    imageVersion: String(spec.imageVersion || '1'),
+    createdAt: spec.createdAt || new Date().toISOString(),
+    stock,
+    sizeChart: spec.sizeChart || chart(spec.category, form),
+  };
+  const existingIdx = products.findIndex(p => p.id === product.id);
+  if (existingIdx >= 0) products[existingIdx] = product;
+  else products.unshift(product);
+  byId.set(product.id, product);
+  return product;
+}
+
+export function unregisterProduct(id) {
+  const idx = products.findIndex(p => p.id === id);
+  if (idx >= 0) products.splice(idx, 1);
+  byId.delete(id);
+}

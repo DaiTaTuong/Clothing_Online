@@ -1,7 +1,9 @@
-import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { loadCatalog } from '../modules/catalog.mjs';
-import { measurements, styles, faceShapes, genders } from '../../../shared/contracts/index.mjs';
+import sharp from 'sharp';
+import { byId, registerProduct, unregisterProduct } from '../../../data/catalog.mjs';
+import { measurements, styles, faceShapes, genders, sizeGuide } from '../../../shared/contracts/index.mjs';
 import { hashPassword, checkPassword, cleanState, digest, fail, now, uuid } from '../platform/store.mjs';
 import {
   isCognitoEnabled,
@@ -364,7 +366,7 @@ export async function handleIdentityRoutes(ctx) {
   if (p === '/api/admin/overview' && m === 'GET') {
     if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
     json(res, {
-      products: (await loadCatalog(store)).size,
+      products: byId.size,
       accounts: Number((await get('SELECT count(*) AS n FROM accounts')).n),
       jobs: Number((await get('SELECT count(*) AS n FROM jobs WHERE expires>?', now())).n),
       orders: Number((await get('SELECT count(*) AS n FROM orders')).n),
@@ -377,8 +379,7 @@ export async function handleIdentityRoutes(ctx) {
   if (p === '/api/admin/inventory' && m === 'PATCH') {
     if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
     const d = await body(req);
-    const productId = typeof d.productId === 'string' ? d.productId.trim() : '';
-    const product = (await loadCatalog(store, [productId])).get(productId);
+    const product = typeof d.productId === 'string' ? byId.get(d.productId.trim()) : null;
     const size = typeof d.size === 'string' ? d.size.trim() : '';
     if (!product || !Object.hasOwn(product.stock, size)) {
       throw fail(404, 'NOT_FOUND', 'Sản phẩm hoặc size không tồn tại.');
@@ -403,6 +404,359 @@ export async function handleIdentityRoutes(ctx) {
       result = await store.adjustStock(product.id, size, d.delta);
     }
     json(res, { ...result, stock: await store.getProductStock(product.id) });
+    return true;
+  }
+
+  if (p === '/api/admin/products' && m === 'POST') {
+    if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
+    const d = await body(req, 12 * 1024 * 1024);
+    const name = typeof d.name === 'string' ? d.name.trim() : '';
+    const category = typeof d.category === 'string' ? d.category.trim() : '';
+    const color = typeof d.color === 'string' ? d.color.trim() : '';
+    const price = Math.round(Number(d.price));
+    if (name.length < 2 || name.length > 80) throw fail(422, 'INVALID_PRODUCT', 'Tên sản phẩm phải từ 2 đến 80 ký tự.');
+    if (!['tops', 'bottoms', 'dresses'].includes(category)) throw fail(422, 'INVALID_PRODUCT', 'Danh mục phải là tops, bottoms hoặc dresses.');
+    if (color.length < 1 || color.length > 40) throw fail(422, 'INVALID_PRODUCT', 'Vui lòng nhập màu sắc sản phẩm.');
+    if (!Number.isFinite(price) || price < 10000 || price > 50000000) throw fail(422, 'INVALID_PRODUCT', 'Giá sản phẩm phải từ 10.000 đến 50.000.000 ₫.');
+
+    const defaultCut = { tops: 'shirt', bottoms: 'pants', dresses: 'dress' }[category];
+    const allowedCuts = new Set(['shirt', 'tee', 'tank', 'wrap', 'blazer', 'pants', 'skirt', 'dress']);
+    const cut = typeof d.cut === 'string' && allowedCuts.has(d.cut.trim()) ? d.cut.trim() : defaultCut;
+    const gender = ['female', 'male', 'unisex'].includes(d.gender) ? d.gender : (category === 'dresses' ? 'female' : 'unisex');
+    const allowedOccasions = new Set(['office', 'casual', 'formal']);
+    const occasions = Array.isArray(d.occasions)
+      ? [...new Set(d.occasions.filter(o => allowedOccasions.has(o)))]
+      : [];
+    const form = ['minimal', 'classic', 'relaxed'].includes(d.form) ? d.form : 'classic';
+    const badge = typeof d.badge === 'string' ? d.badge.trim().slice(0, 24) : 'Mới';
+    const description = typeof d.description === 'string' ? d.description.trim().slice(0, 300) : '';
+
+    const slugBase = name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 32) || 'item';
+    const rawId = typeof d.id === 'string' && /^[a-z0-9-]{2,48}$/.test(d.id.trim()) ? d.id.trim() : '';
+    let id = rawId || `${slugBase}-${uuid().slice(0, 6)}`;
+    if (byId.has(id)) {
+      if (rawId) throw fail(409, 'PRODUCT_EXISTS', 'Mã sản phẩm đã tồn tại.');
+      id = `${slugBase}-${uuid().slice(0, 8)}`;
+    }
+
+    const decodeDataImage = value => {
+      if (typeof value !== 'string') return null;
+      const match = value.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) return null;
+      return Buffer.from(match[2], 'base64');
+    };
+
+    const imageInput = typeof d.image === 'string' ? d.image.trim() : '';
+    const garmentInput = typeof d.garmentImage === 'string' ? d.garmentImage.trim() : '';
+    if (!imageInput) throw fail(422, 'INVALID_PRODUCT', 'Vui lòng tải lên ảnh sản phẩm.');
+
+    let imageUrl = imageInput;
+    let garmentImageUrl = garmentInput || imageInput;
+
+    const fetchRemoteImage = async url => {
+      if (!/^https?:\/\//.test(url)) return null;
+      let res;
+      try {
+        res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      } catch {
+        throw fail(422, 'INVALID_IMAGE', 'Không tải được ảnh từ đường dẫn URL đã cung cấp.');
+      }
+      if (!res.ok) {
+        throw fail(422, 'INVALID_IMAGE', `Không tải được ảnh từ URL (HTTP ${res.status}).`);
+      }
+      const maxBytes = 10 * 1024 * 1024;
+      const contentLength = Number(res.headers.get('content-length') || 0);
+      if (contentLength > maxBytes) {
+        throw fail(413, 'BODY_LIMIT', 'Ảnh từ URL quá lớn (tối đa 10 MB).');
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > maxBytes) {
+        throw fail(413, 'BODY_LIMIT', 'Ảnh từ URL quá lớn (tối đa 10 MB).');
+      }
+      return buf;
+    };
+
+    const mainBuf = decodeDataImage(imageInput) || (await fetchRemoteImage(imageInput));
+    const garmentBuf = decodeDataImage(garmentInput) || (garmentInput && /^https?:\/\//.test(garmentInput) ? await fetchRemoteImage(garmentInput) : null);
+    const supabaseUrl = (process.env.SUPABASE_URL || '').trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+    const supabaseKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim().replace(/^["'<]+|["'>]+$/g, '');
+    const supabaseBucket = (process.env.SUPABASE_STORAGE_BUCKET || 'product-images').trim();
+
+    const uploadToSupabase = async (storagePath, buffer, contentType) => {
+      if (!supabaseUrl || !supabaseKey) return null;
+      const authHeaders = supabaseKey.startsWith('sb_secret_')
+        ? { apikey: supabaseKey }
+        : { Authorization: `Bearer ${supabaseKey}`, apikey: supabaseKey };
+      const res = await fetch(`${supabaseUrl}/storage/v1/object/${supabaseBucket}/${storagePath}`, {
+        method: 'POST',
+        headers: { ...authHeaders, 'Content-Type': contentType, 'x-upsert': 'true' },
+        signal: AbortSignal.timeout(15000),
+        body: buffer,
+      });
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        console.warn(`[admin/products] Supabase upload ${storagePath} failed (${res.status}): ${text.slice(0, 160)}`);
+        return null;
+      }
+      return `${supabaseUrl}/storage/v1/object/public/${supabaseBucket}/${storagePath}`;
+    };
+
+    const saveAsset = async (subDir, filename, buffer, contentType) => {
+      const storagePath = `${subDir}/${filename}`;
+      const remoteUrl = await uploadToSupabase(storagePath, buffer, contentType);
+      if (remoteUrl) return remoteUrl;
+      const pubDir = resolve(root, 'frontend', 'public', 'images', subDir);
+      await mkdir(pubDir, { recursive: true });
+      await writeFile(resolve(pubDir, filename), buffer);
+      const distDir = resolve(root, 'dist', 'images', subDir);
+      if (existsSync(resolve(root, 'dist'))) {
+        await mkdir(distDir, { recursive: true });
+        await writeFile(resolve(distDir, filename), buffer);
+      }
+      return `/images/${subDir}/${filename}`;
+    };
+
+    if (mainBuf) {
+      let webpBuf;
+      let pngBuf;
+      try {
+        webpBuf = await sharp(mainBuf).rotate().resize(840, 1120, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
+        pngBuf = garmentBuf
+          ? await sharp(garmentBuf).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).png().toBuffer()
+          : await sharp(mainBuf).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).png().toBuffer();
+      } catch {
+        throw fail(422, 'INVALID_IMAGE', 'Ảnh tải lên không hợp lệ (hỗ trợ JPG, PNG, WebP).');
+      }
+      imageUrl = await saveAsset('products', `${id}.webp`, webpBuf, 'image/webp');
+      garmentImageUrl = await saveAsset('garments', `${id}.png`, pngBuf, 'image/png');
+    } else if (!imageInput.startsWith('/images/')) {
+      throw fail(422, 'INVALID_IMAGE', 'Ảnh sản phẩm phải là tệp ảnh tải lên hoặc đường dẫn ảnh hợp lệ.');
+    }
+
+    const defaultQty = Math.max(0, Math.min(10000, Math.floor(Number(d.defaultStock ?? 5)) || 0));
+    const stock = {};
+    for (const sz of Object.keys(sizeGuide)) {
+      const v = d.stock && d.stock[sz] !== undefined ? Number(d.stock[sz]) : defaultQty;
+      stock[sz] = Number.isInteger(v) && v >= 0 && v <= 10000 ? v : defaultQty;
+    }
+
+    const product = registerProduct({
+      id,
+      name,
+      category,
+      cut,
+      color,
+      price,
+      gender,
+      occasions: occasions.length ? occasions : ['casual'],
+      form,
+      badge: badge || 'Mới',
+      description: description || `${name} màu ${color.toLowerCase()}, thiết kế hiện đại dễ phối đồ.`,
+      image: imageUrl,
+      garmentImage: garmentImageUrl,
+      stock,
+    });
+    await store.createProduct(product);
+    json(res, { product }, 201);
+    return true;
+  }
+
+  const updateProdMatch = p.match(/^\/api\/admin\/products\/([^/]+)$/);
+  if (updateProdMatch && ['PATCH', 'PUT'].includes(m)) {
+    if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
+    const id = decodeURIComponent(updateProdMatch[1]).trim();
+    const existing = byId.get(id);
+    if (!existing) throw fail(404, 'NOT_FOUND', 'Sản phẩm không tồn tại.');
+
+    const d = await body(req, 12 * 1024 * 1024);
+    const rawNewId = d.newId !== undefined ? String(d.newId).trim().toLowerCase() : '';
+    const nextId = rawNewId || id;
+    if (nextId !== id) {
+      if (!/^[a-z0-9-]{2,48}$/.test(nextId)) {
+        throw fail(422, 'INVALID_PRODUCT', 'Mã sản phẩm (ID) chỉ gồm chữ thường không dấu, số và dấu gạch ngang (2–48 ký tự).');
+      }
+      if (byId.has(nextId)) {
+        throw fail(409, 'PRODUCT_EXISTS', 'Mã sản phẩm (ID) này đã tồn tại.');
+      }
+    }
+    const name = d.name !== undefined ? String(d.name).trim() : existing.name;
+    const category = d.category !== undefined ? String(d.category).trim() : existing.category;
+    const color = d.color !== undefined ? String(d.color).trim() : existing.color;
+    const price = d.price !== undefined ? Math.round(Number(d.price)) : existing.price;
+
+    if (name.length < 2 || name.length > 80) throw fail(422, 'INVALID_PRODUCT', 'Tên sản phẩm phải từ 2 đến 80 ký tự.');
+    if (!['tops', 'bottoms', 'dresses'].includes(category)) throw fail(422, 'INVALID_PRODUCT', 'Danh mục phải là tops, bottoms hoặc dresses.');
+    if (color.length < 1 || color.length > 40) throw fail(422, 'INVALID_PRODUCT', 'Vui lòng nhập màu sắc sản phẩm.');
+    if (!Number.isFinite(price) || price < 10000 || price > 50000000) throw fail(422, 'INVALID_PRODUCT', 'Giá sản phẩm phải từ 10.000 đến 50.000.000 ₫.');
+
+    const allowedCuts = new Set(['shirt', 'tee', 'tank', 'wrap', 'blazer', 'pants', 'skirt', 'dress']);
+    const cut = d.cut !== undefined && allowedCuts.has(String(d.cut).trim()) ? String(d.cut).trim() : existing.cut;
+    const gender = d.gender !== undefined && ['female', 'male', 'unisex'].includes(d.gender) ? d.gender : existing.gender;
+    const allowedOccasions = new Set(['office', 'casual', 'formal']);
+    const occasions = Array.isArray(d.occasions)
+      ? [...new Set(d.occasions.filter(o => allowedOccasions.has(o)))]
+      : existing.occasions;
+    const form = d.form !== undefined && ['minimal', 'classic', 'relaxed'].includes(d.form) ? d.form : existing.form;
+    const badge = d.badge !== undefined ? String(d.badge).trim().slice(0, 24) : existing.badge;
+    const description = d.description !== undefined ? String(d.description).trim().slice(0, 300) : existing.description;
+
+    const decodeDataImage = value => {
+      if (typeof value !== 'string') return null;
+      const match = value.match(/^data:image\/(png|jpeg|jpg|webp);base64,([A-Za-z0-9+/=]+)$/);
+      if (!match) return null;
+      return Buffer.from(match[2], 'base64');
+    };
+    const fetchRemoteImage = async url => {
+      if (!/^https?:\/\//.test(url)) return null;
+      let res;
+      try {
+        res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      } catch {
+        throw fail(422, 'INVALID_IMAGE', 'Không tải được ảnh từ đường dẫn URL đã cung cấp.');
+      }
+      if (!res.ok) throw fail(422, 'INVALID_IMAGE', `Không tải được ảnh từ URL (HTTP ${res.status}).`);
+      const maxBytes = 10 * 1024 * 1024;
+      if (Number(res.headers.get('content-length') || 0) > maxBytes) {
+        throw fail(413, 'BODY_LIMIT', 'Ảnh từ URL quá lớn (tối đa 10 MB).');
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length > maxBytes) throw fail(413, 'BODY_LIMIT', 'Ảnh từ URL quá lớn (tối đa 10 MB).');
+      return buf;
+    };
+    const supabaseUrl = (process.env.SUPABASE_URL || '').trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+    const supabaseKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim().replace(/^["'<]+|["'>]+$/g, '');
+    const supabaseBucket = (process.env.SUPABASE_STORAGE_BUCKET || 'product-images').trim();
+    const saveAsset = async (subDir, filename, buffer, contentType) => {
+      const storagePath = `${subDir}/${filename}`;
+      if (supabaseUrl && supabaseKey) {
+        const authHeaders = supabaseKey.startsWith('sb_secret_')
+          ? { apikey: supabaseKey }
+          : { Authorization: `Bearer ${supabaseKey}`, apikey: supabaseKey };
+        const up = await fetch(`${supabaseUrl}/storage/v1/object/${supabaseBucket}/${storagePath}`, {
+          method: 'POST',
+          headers: { ...authHeaders, 'Content-Type': contentType, 'x-upsert': 'true' },
+          signal: AbortSignal.timeout(15000),
+          body: buffer,
+        });
+        if (up.ok) return `${supabaseUrl}/storage/v1/object/public/${supabaseBucket}/${storagePath}`;
+      }
+      const pubDir = resolve(root, 'frontend', 'public', 'images', subDir);
+      await mkdir(pubDir, { recursive: true });
+      await writeFile(resolve(pubDir, filename), buffer);
+      if (existsSync(resolve(root, 'dist'))) {
+        const distDir = resolve(root, 'dist', 'images', subDir);
+        await mkdir(distDir, { recursive: true });
+        await writeFile(resolve(distDir, filename), buffer);
+      }
+      return `/images/${subDir}/${filename}`;
+    };
+
+    let imageUrl = existing.image;
+    let garmentImageUrl = existing.garmentImage;
+    const imageInput = typeof d.image === 'string' ? d.image.trim() : '';
+    const garmentInput = typeof d.garmentImage === 'string' ? d.garmentImage.trim() : '';
+    const imageChanged = Boolean(imageInput && imageInput !== existing.image);
+    const garmentChanged = Boolean(garmentInput && garmentInput !== existing.garmentImage);
+
+    if (imageChanged) {
+      const mainBuf = decodeDataImage(imageInput) || (await fetchRemoteImage(imageInput));
+      if (mainBuf) {
+        try {
+          const webpBuf = await sharp(mainBuf).rotate().resize(840, 1120, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 86 }).toBuffer();
+          imageUrl = await saveAsset('products', `${nextId}.webp`, webpBuf, 'image/webp');
+          if (!garmentChanged) {
+            const pngBuf = await sharp(mainBuf).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).png().toBuffer();
+            garmentImageUrl = await saveAsset('garments', `${nextId}.png`, pngBuf, 'image/png');
+          }
+        } catch {
+          throw fail(422, 'INVALID_IMAGE', 'Ảnh tải lên không hợp lệ (hỗ trợ JPG, PNG, WebP).');
+        }
+      } else if (imageInput.startsWith('/images/')) {
+        imageUrl = imageInput;
+      } else {
+        throw fail(422, 'INVALID_IMAGE', 'Ảnh sản phẩm phải là tệp ảnh tải lên hoặc đường dẫn ảnh hợp lệ.');
+      }
+    }
+
+    if (garmentChanged) {
+      const gBuf = decodeDataImage(garmentInput) || (await fetchRemoteImage(garmentInput));
+      if (gBuf) {
+        try {
+          const pngBuf = await sharp(gBuf).rotate().resize(1024, 1024, { fit: 'inside', withoutEnlargement: true }).png().toBuffer();
+          garmentImageUrl = await saveAsset('garments', `${nextId}.png`, pngBuf, 'image/png');
+        } catch {
+          throw fail(422, 'INVALID_IMAGE', 'Ảnh trang phục không hợp lệ (hỗ trợ JPG, PNG, WebP).');
+        }
+      } else if (garmentInput.startsWith('/images/')) {
+        garmentImageUrl = garmentInput;
+      } else {
+        throw fail(422, 'INVALID_IMAGE', 'Đường dẫn ảnh trang phục không hợp lệ.');
+      }
+    }
+
+    const moveSupabaseAsset = async (currentUrl, subDir, ext) => {
+      if (!supabaseUrl || !supabaseKey || typeof currentUrl !== 'string') return currentUrl;
+      const prefix = `${supabaseUrl}/storage/v1/object/public/${supabaseBucket}/`;
+      if (!currentUrl.startsWith(prefix)) return currentUrl;
+      const sourceKey = currentUrl.slice(prefix.length).split('?')[0];
+      const destinationKey = `${subDir}/${nextId}.${ext}`;
+      if (sourceKey === destinationKey) return currentUrl;
+      const authHeaders = supabaseKey.startsWith('sb_secret_')
+        ? { apikey: supabaseKey }
+        : { Authorization: `Bearer ${supabaseKey}`, apikey: supabaseKey };
+      try {
+        const mv = await fetch(`${supabaseUrl}/storage/v1/object/move`, {
+          method: 'POST',
+          headers: { ...authHeaders, 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(15000),
+          body: JSON.stringify({ bucketId: supabaseBucket, sourceKey, destinationKey }),
+        });
+        if (mv.ok) return `${prefix}${destinationKey}`;
+        const text = await mv.text().catch(() => '');
+        console.warn(`[admin/products] Supabase move ${sourceKey} -> ${destinationKey} failed (${mv.status}): ${text.slice(0, 160)}`);
+      } catch (err) {
+        console.warn(`[admin/products] Supabase move error: ${err?.message || err}`);
+      }
+      return currentUrl;
+    };
+
+    if (nextId !== id) {
+      if (!imageChanged) imageUrl = await moveSupabaseAsset(imageUrl, 'products', 'webp');
+      if (!garmentChanged) garmentImageUrl = await moveSupabaseAsset(garmentImageUrl, 'garments', 'png');
+    }
+
+    const liveStock = await store.getProductStock(id);
+    if (nextId !== id) {
+      await store.renameProductId(id, nextId);
+      unregisterProduct(id);
+    }
+    const updated = registerProduct({
+      ...existing,
+      id: nextId,
+      name,
+      category,
+      cut,
+      color,
+      price,
+      gender,
+      occasions: occasions.length ? occasions : ['casual'],
+      form,
+      badge,
+      description,
+      image: imageUrl,
+      garmentImage: garmentImageUrl,
+      imageVersion: String(Date.now()),
+      stock: liveStock || existing.stock,
+    });
+    await store.updateProduct(updated);
+    json(res, { product: updated });
     return true;
   }
 

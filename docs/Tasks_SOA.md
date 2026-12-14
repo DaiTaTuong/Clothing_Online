@@ -10,9 +10,9 @@
 ## 📌 NGUYÊN TẮC THIẾT KẾ VÀ PHẠM VI DỰ ÁN
 
 1. **Phân tách Trách nhiệm Giao diện & Dịch vụ Rõ ràng (5 Thành viên):**
-   * **Doãn Duy Lợi** phụ trách **UI giao diện chung** cho cả nhóm (`frontend/src/app/App.jsx`, `components/ui/index.jsx`, `styles.css`, Auth & Onboarding `ProfileSetup`), **Backend API Gateway** (`backend/src/server.mjs`), **Database Adapter** PostgreSQL/Supabase & SQLite (`backend/src/platform/store.mjs` — 11 bảng), tích hợp **Amazon Cognito** (`backend/src/platform/cognito.mjs`), Privacy Engine TTL 24h và **Lead Security Review** (`tests/security.test.mjs`).
-   * **Nguyễn Xuân Tường** *(Nhóm trưởng)* phụ trách phân hệ **Catalog, Search, Cart & Checkout Orders** (`catalog-cart.routes.mjs`), giao diện Cửa hàng (`Shop.jsx`), Thanh toán (`Checkout.jsx`), Kênh người bán/Admin đăng sản phẩm (`ProductDialog.jsx`, `POST /api/admin/products`), quản lý đơn hàng (`Account.jsx`), **Orders Lifecycle `v1 → v2`**, tài liệu DX (`API_Quickstart_DX.md`, `Lifecycle_Plan.md`, Postman), Release `v1.0.0` và tổng hợp báo cáo/slide.
-   * **Hoàng Lâm Tùng** phụ trách **AI Stylist** (`stylist.routes.mjs`, `rules.mjs`, `llm.mjs`), thuật toán giải quyết xung đột slot & phân tầng `validateAndOrderOutfit` kèm ưu đãi **combo 5%** (`calculateComboPricing`), chuẩn hóa **Dataset 17 sản phẩm mẫu hiện hành** trong `data/catalog.mjs` (được kiểm tra khớp bộ ảnh `.webp` + `.png` tách nền) và **Lead Automated Test Report & Coverage Analysis** (`Test_Report.md`).
+   * **Doãn Duy Lợi** phụ trách **UI giao diện chung** cho cả nhóm (`frontend/src/app/App.jsx`, `components/ui/index.jsx`, `styles.css`, Auth & Onboarding `ProfileSetup`), **Quản trị sản phẩm & tồn kho** (`AddProductDialog`, nút **Sửa**, `POST /api/admin/products`, `PATCH /api/admin/products/:id` với Supabase Storage + `products.meta`), **Backend API Gateway** (`backend/src/server.mjs`), **Database Adapter** PostgreSQL/Supabase & SQLite (`backend/src/platform/store.mjs` — 10 bảng), tích hợp **Amazon Cognito** (`backend/src/platform/cognito.mjs`), Privacy Engine TTL 24h và **Lead Security Review** (`tests/security.test.mjs`).
+   * **Nguyễn Xuân Tường** *(Nhóm trưởng)* phụ trách phân hệ **Catalog, Search, Cart & Checkout Orders** (`catalog-cart.routes.mjs`), giao diện Cửa hàng (`Shop.jsx`), Thanh toán (`Checkout.jsx`), quản lý đơn hàng & tồn kho (`Account.jsx`, `PATCH /api/admin/inventory`), **Orders Lifecycle `v1 → v2`**, tài liệu DX (`API_Quickstart_DX.md`, `Lifecycle_Plan.md`, Postman), Release `v1.0.0` và tổng hợp báo cáo/slide.
+   * **Hoàng Lâm Tùng** phụ trách **AI Stylist (AI-First LLM + Rule Ranking)** (`stylist.routes.mjs` qua `assistWithLlm()`, `rules.mjs` theo `stockMap`, `llm.mjs`), thuật toán giải quyết xung đột slot & phân tầng `validateAndOrderOutfit` kèm ưu đãi **combo 5%** (`calculateComboPricing`), chuẩn hóa **Dataset 17 sản phẩm mẫu hiện hành** trong `data/catalog.mjs` (`registerProduct`/`unregisterProduct`) và **Lead Automated Test Report & Coverage Analysis** (`Test_Report.md`).
    * **Nguyễn Phúc Thành** phụ trách **Media TTL & Async Try-On Jobs** (`media-jobs.routes.mjs`, `jobs.mjs` — `202 Accepted` + Polling `GET /api/jobs/:id`), **Giao diện Phòng thử đồ 3 cột** (`Fitting.jsx`, `jobs.js` — Camera Silhouette Guide, đo sáng, đếm ngược `3s/5s`, `keepBackground`, Before/After `clip-path`, lịch sử `?look=`, mua cả bộ), `tests/media-jobs.test.mjs`, **Lead Backend Load Testing** (`scripts/load-test.mjs`, `Performance_Evidence.md`) và kịch bản Demo Bảo vệ.
    * **An Đức Minh Trí** phụ trách **AI Vision Microservice** (`ai-service/app.py`), Gateway Proxy & SHA-256 Cache (`ai-vision.routes.mjs`, `client.mjs`, `engines.mjs`), **3 thế hệ VTON Engine** (`CatVTON` mặc định 1–3 món `top/outer/bottom/dress`, `HR-VITON` tự train trên Kaggle/local để rollback, `VITON-HD` deprecated), hỗ trợ cả **NVIDIA CUDA** và **AMD ROCm**, kiểm thử Python (`ai-service/test_*.py`, `scripts/hrviton/test_*.py`), Gateway Resilience (`tests/ai-gateway-resilience.test.mjs`) và **AI Model Lifecycle**.
 2. **Chi phí bên thứ ba = 0 VNĐ & Không dùng ảnh giả fallback:**
@@ -168,10 +168,9 @@ Thành viên **Doãn Duy Lợi** thiết kế và phát triển lõi Backend Gat
 -- 8. orders: Đơn hàng Checkout (id PK, owner, items, shipping_info, payment_method, subtotal, discount, total,
 --            status, payment_status, estimated_delivery, cancelled_at, try_on_job_id, created)
 -- 9. inventory: Tồn kho động theo size (product_id, size, quantity CHECK >= 0, updated; PK(product_id, size))
--- 10. products: Danh mục sản phẩm (17 mẫu seed + sản phẩm seller/admin đăng bán)
--- 11. product_listings: Chi tiết & ảnh WebP nhị phân của sản phẩm mới đăng bán (product_id PK FK, details, image)
+-- 10. products: Danh mục sản phẩm (17 mẫu seed + sản phẩm Admin thêm/sửa kèm cột JSON meta & URL ảnh Supabase/local)
 ```
-*(Ghi chú: Toàn bộ schema 11 bảng được định nghĩa đồng bộ trong `PG_SCHEMA` và `SQLITE_SCHEMA` tại `backend/src/platform/store.mjs` kèm bộ nhớ đệm 30 giây `cachedLoader` cho catalog/inventory/soldCount và tự động `invalidate()` khi đặt/hủy đơn hoặc cập nhật kho).*
+*(Ghi chú: Toàn bộ schema 10 bảng được định nghĩa đồng bộ trong `PG_SCHEMA` và `SQLITE_SCHEMA` tại `backend/src/platform/store.mjs` kèm bộ nhớ đệm 30 giây `cachedLoader` cho catalog/inventory/images/soldCount và tự động `invalidate()` khi đặt/hủy đơn, thêm/sửa sản phẩm hoặc cập nhật kho).*
 
 #### 4. Cơ chế Bảo mật Dữ liệu & Tự động Xóa ảnh sau 24h (Privacy Engine)
 * Mọi ảnh và lượt thử đồ của phiên khách được gán thời hạn `expires = now() + 86400000` (24 giờ). Khi người dùng đăng nhập và bấm **Lưu kết quả** (hoặc khi `mergeSession()` chuyển dữ liệu khách sang tài khoản), thời hạn được gia hạn lên **30 ngày**.
@@ -200,12 +199,12 @@ Thành viên **Doãn Duy Lợi** thiết kế và phát triển lõi Backend Gat
 
 Thành viên **Hoàng Lâm Tùng** thiết kế và lập trình module Stylist tại `backend/src/modules/stylist/rules.mjs`, `llm.mjs` và `backend/src/routes/stylist.routes.mjs`, kết hợp hàm dùng chung `calculateComboPricing` trong `shared/contracts/index.mjs`.
 
-#### 1. Chuẩn hóa Bộ Dataset Sản phẩm (`data/catalog.mjs` & `loadCatalog`)
+#### 1. Chuẩn hóa Bộ Dataset Sản phẩm (`data/catalog.mjs` & `registerProduct`)
 * Bộ ảnh gốc gồm 24 sản phẩm trong `frontend/public/images/`, trong đó `data/catalog.mjs` lọc tự động các sản phẩm có đủ cả ảnh trưng bày (`.webp`) và ảnh trang phục tách nền (`.png`), hiện gồm **17 sản phẩm mẫu hoạt động**:
   * **8 Áo (`tops`)**: gồm áo thun (`tee`), áo sơ mi (`shirt`), áo sát nách/trễ vai (`tank`), áo vạt chéo (`wrap`).
   * **4 Quần dài (`bottoms`)**: quần tây ống loe, quần kaki ống đứng, quần ống rộng, quần ống loe họa tiết (`pants`).
   * **5 Đầm liền (`dresses`)**: đầm ren móc, đầm tulle midi, đầm ôm, đầm maxi (`dress`).
-* Hỗ trợ đầy đủ thuộc tính: `gender` (`female` / `male` / `unisex`), bảng size `XS → 3XL`, tồn kho động đồng bộ với bảng `inventory`, dịp mặc (`office`, `casual`, `formal`), tông da (`light`, `medium`, `deep`) và phong cách (`minimal`, `classic`, `relaxed`). Ngoài ra `loadCatalog(store)` tự động gộp thêm sản phẩm mới do Admin/Seller đăng bán từ bảng `products` & `product_listings`.
+* Hỗ trợ đầy đủ thuộc tính: `gender` (`female` / `male` / `unisex`), bảng size `XS → 3XL`, tồn kho động đồng bộ với bảng `inventory`, dịp mặc (`office`, `casual`, `formal`), tông da (`light`, `medium`, `deep`) và phong cách (`minimal`, `classic`, `relaxed`). Ngoài ra khi khởi động server, `listCustomProducts()` nạp và đăng ký các sản phẩm Admin thêm/sửa từ bảng `products` (cột `meta`, `image_url`, `garment_image_url`) vào catalog qua `registerProduct()`.
 
 #### 2. Thuật toán Tiền xử lý Set đồ, Layering & Combo 5% (`validateAndOrderOutfit`)
 * Khi nhận danh sách `productIds`, giải quyết xung đột giữa 4 slot (`top`, `bottom`, `outer`, `dress`):
@@ -324,7 +323,7 @@ Dự án chia đều cho **5 thành viên (20% khối lượng / người)**, k�
 * **L4 (Security Review & Kiểm thử):** Viết `tests/security.test.mjs` (**9/9 PASS**, chứng minh Anti-IDOR `404`, Auth, RBAC, CSRF, SQLi, TTL 24h, Rate-limit), lập `docs/tuan-15/Security_Review.md` (Ma trận rủi ro R1–R6) và mục Release/Monitoring/Incident trong `Lifecycle_Plan.md`.
 
 #### 2. Nguyễn Xuân Tường *(Nhóm trưởng)* — Catalog, Checkout, Seller/Admin UI, Orders `v1 → v2` & Final Release
-* **Tu1 (Catalog, Cart & Seller Product UI):** Hoàn thiện `02-catalog-cart.json`, `catalog-cart.routes.mjs` (lọc/phân trang, `/api/recommendations`, `/api/search`, `/api/cart/items` thêm lẻ/cả bộ), bổ sung kênh đăng bán sản phẩm (`POST /api/admin/products`, `GET /api/products/:id/image`, `ProductDialog.jsx`).
+* **Tu1 (Catalog, Cart & Admin Product CRUD):** Hoàn thiện `02-catalog-cart.json`, `catalog-cart.routes.mjs` (lọc/phân trang, `/api/recommendations`, `/api/search`, `/api/cart/items` thêm lẻ/cả bộ), phối hợp với nhánh quản trị sản phẩm (`AddProductDialog`, nút **Sửa**, `POST /api/admin/products`, `PATCH /api/admin/products/:id`).
 * **Tu2 (Checkout & Quản lý Đơn hàng):** Xây dựng `Checkout.jsx` và `POST/GET /api/orders` (4 phương thức thanh toán `cod`, `bank_transfer`, `momo`, `card` + VietQR), trừ tồn kho nguyên tử trong DB, hiển thị rõ **ưu đãi phối set 5%** (hoặc gợi ý chọn thêm danh mục khác khi chưa đạt), gắn `tryOnJobId`, hủy đơn hoàn kho (`PATCH /api/orders/:id/cancel`), xác nhận thanh toán & giao hàng (`Account.jsx`, `GET /api/admin/orders`).
 * **Tu3 (Orders API Lifecycle `v1 → v2` & DX):** Triển khai song song `GET /api/v1/orders` (gắn header RFC 8594/9745 `X-API-Version: 1.0`, `Deprecation: true`, `Sunset`, `Link`) và `GET /api/v2/orders(/:id)` (envelope `{ data, meta, links }`, `pricing.currency: "VND"`, `status: { code, label }`); biên soạn `Lifecycle_Plan.md`, `API_Quickstart_DX.md`, `FORME_Studio_API.postman_collection.json`.
 * **Tu4 (Kiểm thử & Tổng hợp):** Viết `tests/checkout.test.mjs` & `scripts/checkout-smoke.mjs`, chạy `openapi:export`, gắn Git Release `v1.0.0`, tổng hợp `Bao_cao_cuoi_ky.md`, `Bao_cao_tien_do_Tuan14/15`, `README.md` và Slide bảo vệ.
@@ -418,7 +417,7 @@ Dự án phát triển qua **4 mốc tuần liên tiếp** (Tuần 12 → Tuần
 | Thành viên | Vai trò Tuần 14–15 | Các tính năng mở rộng & Bằng chứng Chất lượng đã triển khai | Sản phẩm bàn giao thực tế |
 | :--- | :--- | :--- | :--- |
 | **Doãn Duy Lợi** | **Lead Security Review** & Ops/Monitoring | • Bổ sung đầy đủ Cognito endpoints (`confirm-email`, `resend-code`, `forgot-password`, `reset-password`, `change-password`), `ProfileSetup` (`/onboarding/profile` + `POST /api/profile/skip`), Sổ địa chỉ (`GET/PUT /api/addresses`), bảng `cognito_sessions`, cập nhật kho (`PATCH /api/admin/inventory`).<br>• Viết `tests/security.test.mjs` (**9/9 PASS**), đánh giá 4 trụ cột bảo mật + Risk Matrix R1–R6 và mục Ops/Monitoring trong `Lifecycle_Plan.md`. | • `Security_Review.md`, `tests/security.test.mjs`<br>• `Lifecycle_Plan.md` §4 (Ops/Monitoring)<br>• `Huong_dan_chay_demo_Loi_Tuan15.md` |
-| **Nguyễn Xuân Tường** *(Nhóm trưởng)* | **Lead Lifecycle `v1 → v2`**, **DX** & **Release `v1.0.0`** | • Triển khai tồn kho động (`inventory`) + trừ/hoàn kho nguyên tử khi đặt/hủy đơn (`PATCH /api/orders/:id/cancel`), trạng thái thanh toán/vận đơn (`GET /api/admin/orders`, `PATCH /api/orders/:id/status`, `POST /api/orders/:id/payment`), kênh **Seller/Admin đăng bán sản phẩm** (`POST /api/admin/products`, `ProductDialog.jsx`).<br>• Triển khai live Orders **`v1 → v2`** (`Deprecation`/`Sunset`/`Link`, envelope `{ data, meta, links }`); xuất OpenAPI 3.0.3 (42 paths / 48 ops), Postman Collection, `Lifecycle_Plan.md`, `API_Quickstart_DX.md`, `CHANGELOG.md`, tag `v1.0.0`, `Bao_cao_cuoi_ky.md` & Slide 12 trang. | • `Lifecycle_Plan.md` §1–2, `API_Quickstart_DX.md`<br>• `Bao_cao_cuoi_ky.md`, `Bao_cao_tien_do_Tuan15.md`<br>• `Slide_Tuan15_Final_Defense.pptx`, `openapi.json` |
+| **Nguyễn Xuân Tường** *(Nhóm trưởng)* | **Lead Lifecycle `v1 → v2`**, **DX** & **Release `v1.0.0`** | • Triển khai tồn kho động (`inventory`) + trừ/hoàn kho nguyên tử khi đặt/hủy đơn (`PATCH /api/orders/:id/cancel`), trạng thái thanh toán/vận đơn (`GET /api/admin/orders`, `PATCH /api/orders/:id/status`, `POST /api/orders/:id/payment`), quản lý đơn hàng & kho (`Account.jsx`, `PATCH /api/admin/inventory`).<br>• Triển khai live Orders **`v1 → v2`** (`Deprecation`/`Sunset`/`Link`, envelope `{ data, meta, links }`); xuất OpenAPI 3.0.3 (42 paths / 48 ops), Postman Collection, `Lifecycle_Plan.md`, `API_Quickstart_DX.md`, `CHANGELOG.md`, tag `v1.0.0`, `Bao_cao_cuoi_ky.md` & Slide 12 trang. | • `Lifecycle_Plan.md` §1–2, `API_Quickstart_DX.md`<br>• `Bao_cao_cuoi_ky.md`, `Bao_cao_tien_do_Tuan15.md`<br>• `Slide_Tuan15_Final_Defense.pptx`, `openapi.json` |
 | **Hoàng Lâm Tùng** | **Lead Automated Test Report & Coverage** | • Hoàn thiện test Stylist (20 kịch bản tiếng Việt, fallback `llm.mjs ↔ rules.mjs`, prompt injection, `409`/`429`).<br>• Chạy đo độ phủ toàn dự án (`node --test --experimental-test-coverage`: **29/29 PASS**, Line **92.85%**, Branch **80.23%**, Funcs **89.70%**) và tổng hợp `Test_Report.md` kèm phân tích phần chưa kiểm thử. | • `Test_Report.md`<br>• `evidence/tests/node-tests-coverage.txt` |
 | **Nguyễn Phúc Thành** | **Lead Backend Load Testing** & Demo | • Viết `tests/media-jobs.test.mjs` (IDOR `404`, `413`, `429`), thiết kế `scripts/load-test.mjs` chạy 9 lượt × 30s ở 10/25/50 VUs (**183.402 requests**, 0% lỗi; đối chứng Polling Backoff giảm **82,19%** lượt GET), lập `Performance_Evidence.md`.<br>• Hoàn thiện `scripts/e2e-demo-smoke.mjs`, `Kich_ban_Demo_Final_Defense.md` và bộ 7–10 ảnh chụp E2E (`evidence/demo/`). | • `scripts/load-test.mjs`, `Performance_Evidence.md`<br>• `evidence/perf/` (`charts.svg`, `summary.json`)<br>• `Kich_ban_Demo_Final_Defense.md`, `Ban_giao_Thanh_Tuan15.md` |
 | **An Đức Minh Trí** | **Lead AI Python Tests, Resilience & Model Lifecycle** | • Nâng cấp **CatVTON** (`SegFormer-B2-Clothes`, CUDA + AMD ROCm) là engine mặc định thế hệ 3; giữ **HR-VITON** (gen 2) & **VITON-HD** (gen 1) có rollback & kiểm soát `VTON_VERSION_MISMATCH`.<br>• Hoàn thiện **42 tests** Python (`ai-service/test_*.py`, coverage 65%, `app.py` 79%, `images.py` 97%), **18 tests** `scripts/hrviton`, **7 tests** `tests/ai-gateway-resilience.test.mjs` và mục **AI Model Lifecycle** trong `Lifecycle_Plan.md`. | • `AI_Python_Tests_Tri.md`, `python-ai-service-tests.txt`<br>• `ai-gateway-resilience-test.txt`<br>• `Lifecycle_Plan.md` §3 |
@@ -498,8 +497,8 @@ Hệ thống gồm **42 paths / 48 operations** chuẩn hóa trong `docs/api/ope
 | **01. Profile & Địa chỉ** | `GET` / `PUT` | `/api/addresses` | Lấy / cập nhật sổ địa chỉ giao hàng của phiên hiện tại (tối đa 10 địa chỉ) | `200`, `422` |
 | **01. Admin & Kho** | `GET` | `/api/admin/overview` | Thống kê sản phẩm, tổng tồn kho, đơn hàng, tài khoản, jobs, cấu hình AI (chỉ `admin`) | `200`, `403` |
 | **01. Admin & Kho** | `PATCH` | `/api/admin/inventory` | Đặt số cố định (`quantity`) hoặc tăng/giảm (`delta`) tồn kho theo `(productId, size)` (chỉ `admin`) | `200`, `403`, `404`, `422` |
-| **02. Catalog & Seller** | `POST` | `/api/admin/products` | Đăng bán sản phẩm mới (chuyển ảnh WebP 900×1200 lưu vào DB `product_listings`, chỉ `admin`) | `201`, `403`, `422` |
-| **02. Catalog & Seller** | `GET` | `/api/products/:id/image` | Đọc ảnh WebP của sản phẩm mới đăng từ bảng `product_listings` | `200`, `404` |
+| **01. Admin Sản phẩm** | `POST` | `/api/admin/products` | Thêm sản phẩm mới (file ảnh, URL ngoài hoặc `garmentImage` tách nền, lưu Supabase Storage/`public/images` + `products.meta`) | `201`, `403`, `409`, `422` |
+| **01. Admin Sản phẩm** | `PATCH`/`PUT` | `/api/admin/products/:id` | Sửa thông tin, ảnh hoặc đổi mã `newId` của sản phẩm (hỗ trợ cả Supabase asset move, chỉ `admin`) | `200`, `403`, `404`, `409`, `422` |
 | **02. Catalog & Seller** | `GET` | `/api/products` | Danh sách sản phẩm phân trang (`page`, `limit`), lọc & kèm số lượng đã bán (`sold`) | `200` |
 | **02. Catalog & Seller** | `GET` | `/api/products/:id` | Lấy thông tin chi tiết 1 sản phẩm theo `id` (kèm tồn kho động & `sold`) | `200`, `404` |
 | **02. Catalog & Seller** | `GET` / `POST` | `/api/recommendations`, `/api/search` | Gợi ý theo hồ sơ & tìm kiếm nâng cao theo từ khóa/danh mục/tông da/dịp mặc/ngân sách | `200` |
@@ -551,7 +550,7 @@ Hệ thống gồm **42 paths / 48 operations** chuẩn hóa trong `docs/api/ope
 
 ### 4.3. Mô hình Dữ liệu (11 Bảng PostgreSQL/SQLite + Catalog tĩnh)
 
-Hệ thống hỗ trợ song song **PostgreSQL (Supabase / Docker)** cho môi trường thật và **SQLite** (`.runtime/forme.sqlite` / `:memory:`) cho kiểm thử tự động với **11 bảng quan hệ** trong `backend/src/platform/store.mjs`, kết hợp danh mục nền `data/catalog.mjs`:
+Hệ thống hỗ trợ song song **PostgreSQL (Supabase / Docker)** cho môi trường thật và **SQLite** (`.runtime/forme.sqlite` / `:memory:`) cho kiểm thử tự động với **10 bảng quan hệ** trong `backend/src/platform/store.mjs`, kết hợp danh mục nền `data/catalog.mjs`:
 
 1. **`accounts`**: `id` (PK), `email` (UNIQUE), `name`, `password` (`salt:scrypt_hash` hoặc `'cognito:sub'`), `role` (`'member' | 'admin'`).
 2. **`sessions`**: `token` (PK — SHA-256 của cookie `forme_sid`), `owner` (`'g:<uuid>'` hoặc `'u:<id>'`), `user_id` (FK → `accounts.id`), `expires`.
@@ -562,8 +561,7 @@ Hệ thống hỗ trợ song song **PostgreSQL (Supabase / Docker)** cho môi tr
 7. **`usage`**: `date` (PK — `YYYY-MM-DD`), `count` (đếm lượt AI theo ngày so với `AI_DAILY_LIMIT`).
 8. **`orders`**: `id` (PK), `owner`, `items` (JSON), `shipping_info` (JSON), `payment_method`, `subtotal`, `discount`, `total`, `status` (`'pending_payment' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled'`), `payment_status` (`'unpaid' | 'processing' | 'paid' | 'failed'`), `estimated_delivery`, `cancelled_at`, `try_on_job_id` (liên kết job thử đồ AI), `created`.
 9. **`inventory`**: `(product_id, size)` (PK), `quantity` (`INTEGER CHECK (quantity >= 0)`), `updated` — trừ/hoàn kho nguyên tử trong transaction.
-10. **`products`**: `id` (PK), `name`, `category`, `cut`, `color`, `price`, `image_url`, `garment_image_url`, `updated` — lưu cả 17 sản phẩm mẫu và sản phẩm mới đăng bán.
-11. **`product_listings`**: `product_id` (PK, FK → `products.id` ON DELETE CASCADE), `details` (JSON `description`, `gender`, `form`, `occasions`, `hex`), `image` (`BYTEA`/`BLOB` ảnh WebP của sản phẩm mới đăng).
+10. **`products`**: `id` (PK), `name`, `category`, `cut`, `color`, `price`, `image_url`, `garment_image_url`, `meta` (JSON `gender`, `occasions`, `tones`, `form`, `badge`, `description`, `hex`, `createdAt`), `updated` — lưu cả 17 sản phẩm mẫu và sản phẩm Admin thêm/sửa.
 
 ---
 
@@ -580,7 +578,6 @@ erDiagram
     STATES ||--o{ ORDERS : "đặt nhiều đơn hàng (owner)"
     JOBS }o--o| MEDIA : "tham chiếu ảnh kết quả (payload.imageId)"
     ORDERS }o--o| JOBS : "gắn lượt thử AI (try_on_job_id)"
-    PRODUCTS ||--o| PRODUCT_LISTINGS : "thông tin & ảnh seller (product_id)"
     PRODUCTS ||--o{ INVENTORY : "tồn kho từng size (product_id, size)"
     STATES }o--o{ PRODUCTS : "giỏ hàng tham chiếu (cart[].productId)"
     ORDERS }o--o{ PRODUCTS : "đơn hàng trừ/hoàn tồn kho"
@@ -653,11 +650,7 @@ erDiagram
         INTEGER price
         TEXT image_url
         TEXT garment_image_url
-    }
-    PRODUCT_LISTINGS {
-        TEXT product_id PK
-        TEXT details
-        BYTEA image
+        TEXT meta
     }
     INVENTORY {
         TEXT product_id PK
@@ -742,7 +735,7 @@ flowchart LR
 | **UC07** | **Lưu & Khôi phục lịch sử phối đồ**<br>*(Guest, Member)* | • **Pre:** Job try-on trạng thái `completed`.<br>• **Post:** `saved = true`, gia hạn TTL 30 ngày cho Member; mở lại được ảnh & toàn bộ slot. | 1. Bấm Bookmark *"Lưu kết quả"* (`PATCH /api/try-ons/:id`).<br>2. Mở *"Lịch sử phối đồ"* hoặc `/account` bấm vào look để nạp `/fitting-room?look=<jobId>`. | • **E1 (`404 NOT_FOUND`):** Lượt thử hết hạn TTL hoặc thuộc `owner` khác (chống IDOR). | `PATCH /api/try-ons/:id`<br>`GET /api/try-ons`<br>`GET /api/jobs/:id` |
 | **UC08** | **Quản lý giỏ hàng (Lẻ & Trọn bộ)**<br>*(Guest, Member)* | • **Pre:** Tồn kho `inventory` của `(productId, size) > 0`.<br>• **Post:** Cập nhật `states.cart` và tổng tiền nguyên tử. | 1. Thêm lẻ từ Cửa hàng hoặc bấm *"Thêm cả bộ"* từ Phòng thử đồ.<br>2. Gateway kiểm tra toàn bộ mảng `items` trước khi ghi (không lưu nửa chừng nếu 1 món hết hàng). | • **E1 (`422 INVALID_CART`):** Vượt quá số lượng trong bảng `inventory`. | `GET /api/cart`<br>`POST/PATCH/DELETE /api/cart/items` |
 | **UC09** | **Thanh toán Checkout, Theo dõi & Hủy đơn (`v1 → v2`)**<br>*(Guest, Member)* | • **Pre:** Giỏ hàng (hoặc `items`) hợp lệ, đủ tồn kho, SĐT & địa chỉ hợp lệ.<br>• **Post:** Tạo đơn trong `orders`, trừ tồn kho nguyên tử, áp giảm 5% combo, gắn `tryOnJobId`. | 1. Chọn *"Thanh toán"* (`Checkout.jsx` hoặc drawer Giỏ hàng), chọn địa chỉ & phương thức (`cod`/`bank_transfer`/`momo`/`card`).<br>2. `POST /api/orders` trừ kho & xóa giỏ, trả `201` + `Location` + mã VietQR nếu chuyển khoản/MoMo.<br>3. Theo dõi đơn, xác nhận thanh toán, xác nhận đã nhận hàng hoặc hủy đơn (`PATCH /api/orders/:id/cancel`) để hoàn kho. | • **E1 (`422`):** Giỏ rỗng, SĐT sai, hết kho.<br>• **E2 (`409`):** Đơn đã thanh toán hoặc đã giao không thể hủy.<br>• **E3 (`404`):** Chặn IDOR xem/hủy đơn người khác trên `v1` & `v2`. | `POST /api/orders`<br>`GET /api/orders(/:id)`<br>`GET /api/v1/orders(/:id)`<br>`GET /api/v2/orders(/:id)`<br>`POST /api/orders/:id/payment`<br>`PATCH /api/orders/:id/cancel` |
-| **UC10** | **Đăng bán sản phẩm & Cập nhật tồn kho**<br>*(Admin / Seller)* | • **Pre:** Đăng nhập `role: 'admin'` (`DEMO_ADMIN=1` khi đăng bán).<br>• **Post:** Lưu sản phẩm mới (`products` + `product_listings` WebP) và cập nhật bảng `inventory`. | 1. Tại `Account.jsx`, bấm *"Thêm sản phẩm mới"* (`ProductDialog.jsx`), upload ảnh, nhập thông tin & số lượng size.<br>2. Tại mục *"Sản phẩm và tồn kho"*, sửa số lượng hoặc bấm `+10` (`PATCH /api/admin/inventory`). | • **E1 (`403 FORBIDDEN`):** Chặn Guest/Member thường.<br>• **E2 (`422 INVALID_PRODUCT` / `INVALID_INVENTORY`).** | `POST /api/admin/products`<br>`GET /api/products/:id/image`<br>`PATCH /api/admin/inventory` |
+| **UC10** | **Quản trị sản phẩm & Cập nhật tồn kho**<br>*(Admin)* | • **Pre:** Đăng nhập `role: 'admin'`.<br>• **Post:** Lưu/cập nhật sản phẩm (`products` + ảnh WebP/PNG trên Supabase Storage hoặc `frontend/public/images/`) và đồng bộ `inventory`. | 1. Tại `Account.jsx`, bấm **Thêm sản phẩm mới** hoặc **Sửa** (`AddProductDialog`), chọn ảnh/URL, chỉnh mã/tên/giá/màu/dịp mặc.<br>2. Tại mục *"Sản phẩm và tồn kho"*, sửa số lượng hoặc bấm `+10` (`PATCH /api/admin/inventory`). | • **E1 (`403 FORBIDDEN`):** Chặn Guest/Member thường.<br>• **E2 (`409 PRODUCT_EXISTS` / `422 INVALID_PRODUCT` / `INVALID_INVENTORY`).** | `POST /api/admin/products`<br>`PATCH /api/admin/products/:id`<br>`PATCH /api/admin/inventory` |
 | **UC11** | **Thống kê tổng quan & Quản lý vận đơn**<br>*(Admin)* | • **Pre:** Đăng nhập tài khoản `role: 'admin'`.<br>• **Post:** Hiển thị số liệu hệ thống và chuyển trạng thái vận đơn `confirmed → shipped → delivered`. | 1. Mở `Account.jsx`, xem bảng Quản trị demo (`GET /api/admin/overview`).<br>2. Duyệt danh sách *"Quản lý vận đơn (Admin)"* có phân trang và chuyển trạng thái giao hàng. | • **E1 (`403 FORBIDDEN`):** Chặn mọi tài khoản không phải `admin`. | `GET /api/admin/overview`<br>`GET /api/admin/orders`<br>`PATCH /api/orders/:id/status` |
 
 ---

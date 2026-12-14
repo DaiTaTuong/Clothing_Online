@@ -1753,7 +1753,7 @@ select:hover{border-color:rgba(30,28,26,.25)}
 .admin-inventory-section{margin-top:32px;border-top:1px solid var(--line-soft);padding-top:20px}
 .admin-inventory-head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
 .admin-inventory-head h2{display:flex;align-items:center;gap:8px;margin-bottom:4px}
-.admin-inventory-search{width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:13.5px}
+.admin-inventory-search{min-width:220px;max-width:300px;width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:13.5px}
 .admin-inv-list{display:grid;gap:12px;max-height:540px;overflow-y:auto;padding-right:4px}
 .admin-inv-card{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);display:grid;gap:10px}
 .admin-inv-top{display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}
