@@ -8,7 +8,7 @@
 - Mở sẵn `Performance_Evidence.md`, `evidence/perf/backend/charts.svg`, `evidence/tests/` và `evidence/demo/`.
 - Website thật: cấu hình `.env` theo README rồi `npm.cmd run dev:ai`. Kiểm tra `/api/health`, `/api/ai/status` và readiness trước khi chọn demo GPU. Không mở `.env`, cookie hoặc dữ liệu người thật lên màn hình chiếu.
 - Demo/test tự động dùng SQLite in-memory riêng; không cần kết nối Supabase và không ghi vào database thật. AI giả lập trong browser smoke phải được giới thiệu đúng là kiểm tra hợp đồng/workflow, không phải CatVTON thật.
-- Tùng/Lợi/Trí chuẩn bị kết quả phân hệ của mình. Hiện chưa có `tests/security.test.mjs` và benchmark GPU tuần 15 trong bản bàn giao này; không gọi những file chưa tồn tại hoặc khẳng định đã đo GPU.
+- Tùng/Lợi/Trí chuẩn bị kết quả phân hệ của mình. Lưu ý: `tests/security.test.mjs` (9/9 PASS) và `ai-service/test_*.py` (42/42 PASS) đã được merge vào repo; riêng thư mục benchmark GPU RTX 3050 tuần 15 (`evidence/ai-benchmark/`) nếu chưa có thì trình bày trung thực như giới hạn còn lại, không khẳng định đã đo GPU.
 
 ## 2. Phân vai và timeline
 
