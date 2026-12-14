@@ -81,6 +81,11 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
   const measureReply=answer('quần áo này có phải xét thêm chiều cao lẫn cân nặng ko',sampleProfile,null);
   assert.equal(measureReply.cards.length,0);
   assert.match(measureReply.text,/chiều cao và cân nặng/);
+  assert.equal(answer('chào em nha',sampleProfile,null).cards.length,0);
+  assert.equal(answer('cảm ơn shop nhiều nhé',sampleProfile,null).cards.length,0);
+  const pronReply=answer('từ giờ xưng em gọi anh nhé',sampleProfile,null);
+  assert.equal(pronReply.cards.length,0);
+  assert.match(pronReply.text,/em.*anh/i);
   assert.equal(products.length, 17);
 });
 

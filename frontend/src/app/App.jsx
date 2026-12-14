@@ -228,7 +228,7 @@ export function App(){
       <footer className="site-footer"><div className="shell footer-inner"><Link to="/" navigate={navigate} className="brand"><strong>FORME<span>°</span></strong><small>STUDIO</small></Link><span>© {new Date().getFullYear()} FORME Studio</span><Link to={tryUrl()} navigate={navigate}>Phòng thử đồ <ArrowUpRight size={15}/></Link></div></footer>
     </div>
 
-    {session&&!account&&!checkout&&<Chat open={chat} setOpen={setChat} session={session} {...{products,navigate}} page={fitting?'fitting':'shop'} productId={fitting?item:undefined}/>}
+    {session&&!account&&!checkout&&<Chat open={chat} setOpen={setChat} session={session} {...{products,navigate}} page={fitting?'fitting':'shop'} productId={fitting?item:undefined} outfitIds={fitting?(params.get('items')?params.get('items').split(',').filter(Boolean):(item?[item]:[])):[]}/>}
     {dialog?.type==='profile'&&session&&<ProfileDialog {...{session,close,navigate}} save={saveProfile}/>}
     {dialog?.type==='size'&&<SizeDialog product={dialog.product} showTry={dialog.showTry} {...{profile,close,navigate,add}}/>}
     {dialog?.type==='cart'&&<Cart {...{cart,session,close,notify,tryOnJobId,navigate}} update={updateCart} onSaveAddresses={saveAddresses} onCatalogChange={refreshCatalog} onOrderCreated={nextCart=>{setSession(s=>({...s,cart:nextCart||emptyCart}));setTryOnJobId(null);refreshCatalog();}}/>}

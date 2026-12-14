@@ -1,7 +1,7 @@
 import { byId, products } from '../../../data/catalog.mjs';
 import { calculateComboPricing, fitSize } from '../../../shared/contracts/index.mjs';
 import { digest, fail, uuid } from '../platform/store.mjs';
-import { answer } from '../modules/stylist/rules.mjs';
+import { answer, detectPronouns } from '../modules/stylist/rules.mjs';
 import { assistWithLlm } from '../modules/stylist/llm.mjs';
 
 const SLOT_ORDER = { bottom: 1, top: 2, dress: 3, outer: 4 };
@@ -96,8 +96,11 @@ export async function handleStylistRoutes(ctx) {
       });
       const liveById = new Map(liveCatalog.map(item => [item.id, item]));
       const page = d.page === 'fitting' ? 'fitting' : 'shop';
+      const nextPronouns = detectPronouns(message);
+      const activePronouns = nextPronouns || current.chatPronouns || { bot: 'mình', user: 'bạn' };
+      const fittingItems = Array.isArray(d.outfitIds) ? d.outfitIds.filter(id => typeof id === 'string').slice(0, 6) : [];
 
-      const fallback = answer(message, current.profile, product, current.messages, stockMap);
+      const fallback = answer(message, current.profile, product, current.messages, stockMap, activePronouns);
       const llmResult = await assistWithLlm({
         message,
         history: current.messages,
@@ -106,6 +109,9 @@ export async function handleStylistRoutes(ctx) {
         current: product ? liveById.get(product.id) || product : null,
         catalog: liveCatalog,
         fallback,
+        cart: current.cart,
+        pronouns: activePronouns,
+        fittingItems,
       });
 
       let assistantText;
@@ -115,7 +121,8 @@ export async function handleStylistRoutes(ctx) {
         cards = Array.isArray(llmResult.productIds)
           ? llmResult.productIds
             .map(id => liveById.get(id))
-            .filter(Boolean)
+            .filter(prod => prod && Object.values(prod.stock || {}).some(qty => Number(qty) > 0))
+            .slice(0, 3)
             .map(prod => ({
               productId: prod.id,
               recommendedSize: fitSize(prod, current.profile),
@@ -130,6 +137,7 @@ export async function handleStylistRoutes(ctx) {
         throw fail(409, 'SESSION_CHANGED', 'Phiên đã thay đổi.');
       }
       const latest = await state(), stamp = new Date().toISOString();
+      if (nextPronouns) latest.chatPronouns = nextPronouns;
       latest.messages = [
         ...latest.messages,
         { id: uuid(), role: 'user', text: message, createdAt: stamp },
