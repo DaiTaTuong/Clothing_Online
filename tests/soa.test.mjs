@@ -454,6 +454,50 @@ test('Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, 
       const truncRes = await client('/api/chat', 'POST', { message: 'Phối set đi làm dưới 1,2 triệu' });
       assert.equal(truncRes.status, 200);
       assert.ok(truncRes.data.messages.at(-1).text.includes('ưu đãi combo 5%'));
+
+      // AI-first JSON mode: server validates productIds, persists pronouns, sends cart/history cards/fittingOutfit
+      await client('/api/cart/items', 'POST', { productId: 'rose-knit', size: 'M', quantity: 1 });
+      const pronClient = client;
+      let aiPayload = null;
+      globalThis.fetch = async (url, init) => {
+        if (String(url).includes('generativelanguage.googleapis.com')) {
+          aiPayload = JSON.parse(JSON.parse(init.body).contents[0].parts[0].text);
+          return new Response(JSON.stringify({
+            candidates: [{
+              finishReason: 'STOP',
+              content: {
+                parts: [{
+                  text: JSON.stringify({
+                    reply: 'Dạ em gợi ý anh mẫu **Áo sơ mi caro Rosé** ạ.\n- Giảm 5% khi thêm 1 quần khác danh mục.',
+                    productIds: ['rose-knit', 'fake-hallucinated-id'],
+                  }),
+                }],
+              },
+            }],
+          }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        }
+        return origFetch(url, init);
+      };
+      const aiRes = await pronClient('/api/chat', 'POST', {
+        message: 'Từ giờ xưng em gọi anh nhé, gợi ý thêm đồ phối cùng giỏ hàng',
+        page: 'fitting',
+        outfitIds: ['rose-knit', 'blue-jeans'],
+      });
+      assert.equal(aiRes.status, 200);
+      assert.deepEqual(aiPayload.pronouns, { bot: 'em', user: 'anh' });
+      assert.equal(aiPayload.cartSummary.needsOneMoreCategoryForCombo, true);
+      assert.equal(aiPayload.fittingOutfit.length, 2);
+      assert.ok(aiPayload.history.some(h => Array.isArray(h.cards) && h.cards.length > 0));
+      assert.deepEqual(aiRes.data.messages.at(-1).cards.map(c => c.productId), ['rose-knit']);
+      assert.ok(aiRes.data.messages.at(-1).text.includes('\n- Giảm 5%'));
+      assert.ok(!aiRes.data.messages.at(-1).text.includes('**'));
+
+      // Pronouns persist across turns even when LLM is unavailable (rules fallback)
+      delete process.env.GEMINI_API_KEY;
+      const greetAfter = await pronClient('/api/chat', 'POST', { message: 'chào em nha' });
+      assert.equal(greetAfter.status, 200);
+      assert.equal(greetAfter.data.messages.at(-1).cards.length, 0);
+      assert.ok(greetAfter.data.messages.at(-1).text.includes('anh') && greetAfter.data.messages.at(-1).text.includes('em'));
     } finally {
       globalThis.fetch = origFetch;
       if (prevGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
