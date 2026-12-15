@@ -222,5 +222,56 @@ class CatVtonAcceleratorTests(unittest.TestCase):
         self.assertEqual(engine._attention_chunk(), 256)
 
 
+class CatVtonVaeTilingTests(unittest.TestCase):
+    """The VAE sees the whole image; tiles (which shift colours) are only a low-memory fallback."""
+
+    def engine(self, vae_tiling='auto'):
+        from catvton.pipeline import CatVtonEngine
+        engine = CatVtonEngine(CatVtonSettings(Path('.'), Path('.'), Path('.'), Path('.'), vae_tiling=vae_tiling))
+        engine.vae = MagicMock(use_tiling=False)
+        engine.vae.enable_tiling.side_effect = lambda: setattr(engine.vae, 'use_tiling', True)
+        return engine
+
+    def test_whole_image_is_used_when_memory_is_enough(self):
+        import torch
+        engine, seen = self.engine(), []
+        before = torch.backends.cudnn.benchmark
+        torch.backends.cudnn.benchmark = True
+        try:
+            self.assertEqual(engine._run_vae(lambda: seen.append(torch.backends.cudnn.benchmark) or 'ok'), 'ok')
+            self.assertTrue(torch.backends.cudnn.benchmark)
+        finally:
+            torch.backends.cudnn.benchmark = before
+        self.assertEqual(seen, [False])
+        engine.vae.enable_tiling.assert_not_called()
+
+    def test_auto_retries_once_with_512_px_tiles_after_running_out_of_memory(self):
+        import torch
+        engine = self.engine()
+        call = MagicMock(side_effect=[torch.OutOfMemoryError('full image'), 'tiled'])
+        with self.assertLogs('catvton.pipeline', 'WARNING'):
+            self.assertEqual(engine._run_vae(call), 'tiled')
+        self.assertEqual((engine.vae.tile_sample_min_size, engine.vae.tile_latent_min_size), (512, 64))
+        again = MagicMock(side_effect=torch.OutOfMemoryError('tiles do not fit either'))
+        with self.assertRaises(torch.OutOfMemoryError):
+            engine._run_vae(again)
+        self.assertEqual(again.call_count, 1)
+
+    def test_never_tiles_when_disabled(self):
+        import torch
+        engine = self.engine('0')
+        with self.assertRaises(torch.OutOfMemoryError):
+            engine._run_vae(MagicMock(side_effect=torch.OutOfMemoryError('full image')))
+        engine.vae.enable_tiling.assert_not_called()
+
+    def test_setting_comes_from_the_environment_and_changes_the_model_version(self):
+        with patch.dict('os.environ', {}, clear=True):
+            auto = CatVtonSettings.from_env()
+        with patch.dict('os.environ', {'CATVTON_VAE_TILING': '1'}, clear=True):
+            tiled = CatVtonSettings.from_env()
+        self.assertEqual((auto.vae_tiling, tiled.vae_tiling), ('auto', '1'))
+        self.assertNotEqual(auto.model_version(), tiled.model_version())
+
+
 if __name__ == '__main__':
     unittest.main()
