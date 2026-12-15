@@ -4,18 +4,18 @@ Phần của mục A.5 và C trong [bản phân công](Phan_cong_nhiem_vu_Report
 
 ## 1. Tóm tắt 60 giây
 
-> Em phụ trách phân hệ 05, AI Vision. Đây là một service Python/FastAPI riêng, gateway Node gọi qua HTTP. Người dùng tải ảnh, service tách vùng quần áo bằng SegFormer, rồi CatVTON vẽ lại vùng đó theo món đồ đã chọn. Một món mất khoảng 72 giây nên gateway trả `202` trong dưới 0,1 giây và chạy job nền; trình duyệt hỏi trạng thái. Gửi lại đúng yêu cầu cũ thì cache SHA-256 trả trong 59 mili giây, nhanh hơn khoảng 1.230 lần. Em đo trên RX 9060 XT 16 GB; chưa có số đo trên RTX 3050 6 GB.
+> Em phụ trách phân hệ 05, AI Vision. Đây là một service Python/FastAPI riêng, gateway Node gọi qua HTTP. Người dùng tải ảnh, service tách vùng quần áo bằng SegFormer, rồi CatVTON vẽ lại vùng đó theo món đồ đã chọn. Một món mất khoảng 77 giây nên gateway trả `202` trong khoảng 0,1 giây và chạy job nền; trình duyệt hỏi trạng thái. Gửi lại đúng yêu cầu cũ thì cache SHA-256 trả trong 65 mili giây, nhanh hơn khoảng 1.170 lần. Em đo trên RX 9060 XT 16 GB; chưa có số đo trên RTX 3050 6 GB.
 
 | Con số cần nhớ | Giá trị |
 | :--- | :--- |
-| Bước 1, chuẩn bị ảnh | p50 2,94 s · p95 3,11 s |
-| Cache miss 1 / 2 / 3 món (đầu-cuối) | 72,2 s / 139,6 s / 206,4 s |
-| Cache hit | 58,5 ms · p95 81,0 ms (99 request, 0 lỗi) |
-| VRAM đỉnh | 5,3 GiB; 5,7 GiB lúc khởi động lạnh |
+| Bước 1, chuẩn bị ảnh | p50 4,39 s · p95 4,87 s |
+| Cache miss 1 / 2 / 3 món (đầu-cuối) | 76,6 s / 146,2 s / 216,4 s |
+| Cache hit | 65,4 ms · p95 90,4 ms (99 request, 0 lỗi) |
+| VRAM đỉnh | 7,4 GiB (tensor thực dùng khoảng 4,2 GiB) |
 | Tối ưu attention trên ROCm | 1 món 156,7 s → 43,4 s (đo trực tiếp trên runtime, DPM++ 20 bước) |
-| Cấu hình đang chạy | DDIM 30 bước; đối chứng DPM++ 20 bước: 45,9 s/món |
+| Cấu hình đang chạy | DDIM 30 bước; đo trực tiếp trên runtime: 67,2 s/món, DPM++ 20 bước 45,7 s, DPM++ 15 bước 33,5 s |
 | HR-VITON tự train | SSIM 0,8629 · FID 13,75 / 16,18 (2.032 cặp) |
-| Test | Python 46/46 · gateway AI 11/11 · coverage nhánh toàn service 65% |
+| Test | Python 57/57 · gateway AI 11/11 · coverage nhánh toàn service 66% |
 
 ## 2. Luồng một lượt thử đồ
 
@@ -29,13 +29,13 @@ Phần của mục A.5 và C trong [bản phân công](Phan_cong_nhiem_vu_Report
 | # | Hạn chế | Nguyên nhân | Hướng xử lý |
 | :-: | :--- | :--- | :--- |
 | 1 | **Viền bàn tay, cổ tay đôi khi bị vẽ lại** | `segformer_b2_clothes` chỉ có nhãn "tay", không tách bàn tay. Code coi 15% xa vai nhất là bàn tay và giữ nguyên phần đó. Tư thế gập tay làm ước lượng lệch | Dùng keypoint cổ tay (DWPose, đã có trong HR-VITON) hoặc model phân vùng có nhãn bàn tay |
-| 2 | **Chậm khi cache miss**, khoảng 70 s mỗi món | 30 bước UNet chiếm khoảng 91% thời gian | So chất lượng với DPM++ 20 bước (nhanh hơn khoảng 36%); TensorRT hoặc MIGraphX |
+| 2 | **Chậm khi cache miss**, khoảng 72–77 s mỗi món | 30 bước UNet chiếm khoảng 86% thời gian | DPM++ 15 bước nhanh gấp đôi, nhìn tương đương trên 3 cặp ảnh; cần thử thêm ảnh trước khi đổi mặc định; TensorRT hoặc MIGraphX |
 | 3 | **GPU 6 GB phải chuyển VAE ↔ UNet qua CPU** | Không đủ VRAM giữ cả hai | Ép offload trên RX 9060 XT (DPM++ 20 bước): 46,1 s thay vì 43,4 s. **Chưa đo trên RTX 3050**, không suy ra số cho card đó |
 | 4 | **CatVTON không chặn ảnh nhiều người** | Luồng CatVTON chỉ kiểm tra có người và có đầu. Đã thử ảnh ghép hai người: vẫn được chấp nhận. Chỉ HR-VITON và VITON-HD chặn, nhờ nhận dạng tư thế | Đếm người ở Bước 1 trước khi tách vùng |
 | 5 | **Phối nhiều món dùng chung một bản đồ vùng** | Vùng cơ thể tách một lần từ ảnh gốc, không tách lại sau mỗi món | Tách vùng lại sau từng món, thêm khoảng 3 s mỗi món |
 | 6 | **Chưa có điểm chất lượng của CatVTON** | SSIM, FID, CLIP trong báo cáo là của HR-VITON | Chạy CatVTON trên cùng 2.032 cặp |
 | 7 | **Hàng đợi nằm trong RAM của gateway** | Một tiến trình, một hàng đợi; khởi động lại thì job đang chạy thành `failed` | Redis/BullMQ và GPU worker riêng |
-| 8 | **Render quá 300 giây báo lỗi `AI_UNAVAILABLE`** | `fetch` của Node tự ngắt sau 300 s, dù `AI_TRYON_TIMEOUT_MS` đặt 600 s. Máy rảnh thì 3 món mất 207 s; lúc có game chạy cùng, cả 3 lượt 3 món đều lỗi | Nộp job rồi hỏi kết quả bằng request ngắn (đã viết ở nhánh `Tri_Tuan15_vercel`) |
+| 8 | **Render quá 300 giây từng báo lỗi `AI_UNAVAILABLE`** | `fetch` của Node tự ngắt sau 300 s, dù `AI_TRYON_TIMEOUT_MS` đặt 600 s | **Đã xử lý ở PR #51:** nộp job rồi hỏi kết quả bằng request ngắn; một lượt 458 s đã chạy xong |
 | 9 | **Ảnh chỉ để tham khảo, không xác nhận size** | Model vẽ ảnh 2D, không biết số đo | Đã ghi trong `warnings` của mỗi kết quả |
 
 ## 4. Bài học
@@ -60,8 +60,8 @@ Render 72–207 giây, giữ kết nối lâu dễ bị trình duyệt hoặc pr
 Engine, phiên bản model, phiên bản tiền xử lý, địa chỉ AI service, ảnh người, từng món (mã, loại, ảnh) và khung hình. Không dùng chung: truy vấn luôn kèm `owner`, vì kết quả chứa ảnh của người dùng.
 *Mở:* biến `key` trong `backend/src/routes/ai-vision.routes.mjs`.
 
-**Con số 1.230 lần có công bằng không?**
-Đó là 72,2 s chia 58,5 ms, cho cùng một yêu cầu gửi lại. Nó không có nghĩa hệ thống nhanh hơn 1.230 lần với ảnh mới: ảnh mới luôn là cache miss.
+**Con số 1.170 lần có công bằng không?**
+Đó là 76,6 s chia 65,4 ms, cho cùng một yêu cầu gửi lại. Nó không có nghĩa hệ thống nhanh hơn 1.170 lần với ảnh mới: ảnh mới luôn là cache miss.
 
 **Vì sao không đo trên RTX 3050 như phân công?**
 Máy của em là RX 9060 XT. Em ghi đúng phần cứng đã đo, không quy đổi. Script `npm run bench:ai` chạy lại được trên máy RTX 3050.

@@ -1,21 +1,21 @@
 # Kiểm thử AI Microservice & Gateway AI — An Đức Minh Trí (Tuần 15)
 
-Phần ghép cho `Test_Report.md` (Tùng) và `Security_Review.md` (Lợi). Đo ngày 12/12/2026 trên máy dev: Windows 11, Python 3.12.10 (`.venv`, torch CPU), Node v26.7.0. Không cần GPU hay trọng số model: các test thay model bằng đối tượng giả hoặc mạng nhẹ, nên chạy được trên CI.
+Phần ghép cho `Test_Report.md` (Tùng) và `Security_Review.md` (Lợi). Đo ngày 15/12/2026 trên máy dev: Windows 11, Python 3.12.10 (`.venv`, torch CPU), Node v26.7.0. Không cần GPU hay trọng số model: các test thay model bằng đối tượng giả hoặc mạng nhẹ, nên chạy được trên CI.
 
 ## 1. Kết quả
 
 | Bộ test | Số test | Pass | Fail | Thời gian | Log |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| `ai-service/test_app.py` (hợp đồng API, ảnh đầu vào, bảo mật, engine mặc định) | 25 | 25 | 0 | 2.3 s | [python-ai-service-tests.txt](python-ai-service-tests.txt) |
-| `ai-service/test_hrviton.py` (adapter HR-VITON, ghép ảnh gốc) | 12 | 12 | 0 | 4.0 s | như trên |
-| `ai-service/test_catvton.py` (CatVTON runtime, chia khúc attention, offload GPU) | 9 | 9 | 0 | < 0.1 s | như trên |
-| **Tổng Python (`unittest discover`)** | **46** | **46** | **0** | **4.2 s** | |
+| `ai-service/test_app.py` (hợp đồng API, ảnh đầu vào, bảo mật, engine mặc định, job thử đồ) | 32 | 32 | 0 | 3.5 s | [python-ai-service-tests.txt](python-ai-service-tests.txt) |
+| `ai-service/test_hrviton.py` (adapter HR-VITON, ghép ảnh gốc) | 12 | 12 | 0 | 3.5 s | như trên |
+| `ai-service/test_catvton.py` (CatVTON runtime, chia khúc attention, offload GPU, chia ô VAE) | 13 | 13 | 0 | < 0.1 s | như trên |
+| **Tổng Python (`unittest discover`)** | **57** | **57** | **0** | **6.0 s** | |
 | `tests/ai-gateway-resilience.test.mjs` (Gateway → AI service) + `tests/ai-engines.test.mjs` (vòng đời model) | 11 | 11 | 0 | 0.48 s | [ai-gateway-resilience-test.txt](ai-gateway-resilience-test.txt) |
 
 Dòng điền sẵn cho bảng §1 của `Test_Report.md`:
 
 ```
-| **AI Python Microservice** | `ai-service/test_*.py` *(An Đức Minh Trí)* | 46 | 46 | 0 | 0 | 4.2 s | Coverage nhánh 65% toàn ai-service, `app.py` 80%, `viton/images.py` 97%; MIME giả, pixel bomb, nhiều người/thiếu mặt, lỗi model không lộ chi tiết |
+| **AI Python Microservice** | `ai-service/test_*.py` *(An Đức Minh Trí)* | 57 | 57 | 0 | 0 | 6.0 s | Coverage nhánh 66% toàn ai-service, `app.py` 86%, `viton/images.py` 97%; MIME giả, pixel bomb, nhiều người/thiếu mặt, lỗi model không lộ chi tiết |
 | **Gateway AI Resilience & Model Lifecycle** | `tests/ai-gateway-resilience.test.mjs`, `tests/ai-engines.test.mjs` *(An Đức Minh Trí)* | 11 | 11 | 0 | 0 | 0.48 s | Timeout → 503, mất kết nối → 503 + `ready:false`, AI 400/422 → 422, AI 5xx → 503, không fallback ảnh giả; CatVTON mặc định, engine cũ chọn lại được |
 ```
 
@@ -25,10 +25,10 @@ Chi tiết từng dòng: [python-ai-service-coverage.txt](python-ai-service-cove
 
 | File | Trước | Sau | Phần chưa phủ |
 | :--- | :---: | :---: | :--- |
-| `app.py` (API) | 59% | **80%** | Chỉ còn mã khởi động: đọc `.env`, tự chuyển sang `.venv`/`AI_PYTHON`, `uvicorn.run` |
+| `app.py` (API) | 59% | **86%** | Chỉ còn mã khởi động: đọc `.env`, tự chuyển sang `.venv`/`AI_PYTHON`, `uvicorn.run` |
 | `viton/images.py` (giải mã, kiểm tra ảnh) | 91% | **97%** | Dùng mask áo do client gửi kèm (đúng kích thước) |
 | `viton/schemas.py`, `viton/errors.py`, `hrviton/config.py`, `viton/conditioning.py` | — | 100% | |
-| Toàn `ai-service` | 63% | **65%** | Thấp nhất `catvton/pipeline.py` 26%: phần suy luận diffusion cần trọng số CatVTON + GPU; được kiểm tra bằng chạy thật trên GPU (benchmark), không bằng unit test |
+| Toàn `ai-service` | 63% | **66%** | Thấp nhất `catvton/pipeline.py` 30%: phần suy luận diffusion cần trọng số CatVTON + GPU; được kiểm tra bằng chạy thật trên GPU (benchmark), không bằng unit test |
 
 ## 3. Ca kiểm thử bảo mật đầu vào (cho `Security_Review.md`)
 

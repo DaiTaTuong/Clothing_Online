@@ -1,4 +1,4 @@
-# Python AI microservice test suite (ai-service) — 2026-12-12 19:54
+# Python AI microservice test suite (ai-service) — 2026-12-15 22:42
 # Python 3.12.10, torch CPU, không tải trọng số/không cần GPU
 # Lệnh: cd ai-service; ..\.venv\Scripts\python.exe -m coverage run --branch --source=. --omit="test_*.py" -m unittest discover -p "test_*.py" -v
 
@@ -27,15 +27,26 @@ test_several_people_or_no_visible_face_get_a_reason_and_no_image (test_app.Input
 test_spoofed_mime_and_non_image_bytes_are_rejected_before_the_model (test_app.InputSecurityTests.test_spoofed_mime_and_non_image_bytes_are_rejected_before_the_model) ... ok
 test_the_real_format_decides_not_the_declared_mime (test_app.InputSecurityTests.test_the_real_format_decides_not_the_declared_mime) ... ok
 test_unexpected_failures_return_503_without_internals_and_the_service_keeps_serving (test_app.InputSecurityTests.test_unexpected_failures_return_503_without_internals_and_the_service_keeps_serving) ... ok
+test_health_advertises_async_jobs (test_app.TunnelDeploymentTests.test_health_advertises_async_jobs) ... ok
+test_job_errors_keep_their_status_and_message (test_app.TunnelDeploymentTests.test_job_errors_keep_their_status_and_message) ... ok
+test_job_returns_at_once_and_is_polled_for_the_render (test_app.TunnelDeploymentTests.test_job_returns_at_once_and_is_polled_for_the_render) ... ok
+test_photo_check_is_available_as_a_job (test_app.TunnelDeploymentTests.test_photo_check_is_available_as_a_job) ... ok
+test_queue_is_bounded_by_ai_max_queue (test_app.TunnelDeploymentTests.test_queue_is_bounded_by_ai_max_queue) ... ok
+test_renders_never_overlap (test_app.TunnelDeploymentTests.test_renders_never_overlap) ... ok
+test_token_is_required_on_every_route_when_configured (test_app.TunnelDeploymentTests.test_token_is_required_on_every_route_when_configured) ... ok
 test_accelerator_settings_come_from_the_environment (test_catvton.CatVtonAcceleratorTests.test_accelerator_settings_come_from_the_environment) ... ok
 test_chunked_attention_matches_one_fused_call (test_catvton.CatVtonAcceleratorTests.test_chunked_attention_matches_one_fused_call) ... ok
 test_offload_and_chunk_choices (test_catvton.CatVtonAcceleratorTests.test_offload_and_chunk_choices) ... ok
 test_build_slot_mask_pair_and_compose_hard_protect_face_and_hands (test_catvton.CatVtonQualityOptimizationTests.test_build_slot_mask_pair_and_compose_hard_protect_face_and_hands) ... ok
-test_default_settings_use_fast_dpmpp_20_steps_and_support_ddim_fallback (test_catvton.CatVtonQualityOptimizationTests.test_default_settings_use_fast_dpmpp_20_steps_and_support_ddim_fallback) ... ok
+test_default_settings_use_ddim_30_steps_and_support_dpmpp_override (test_catvton.CatVtonQualityOptimizationTests.test_default_settings_use_ddim_30_steps_and_support_dpmpp_override) ... ok
 test_dress_mask_extends_below_knees_across_legs_while_protecting_shoes (test_catvton.CatVtonQualityOptimizationTests.test_dress_mask_extends_below_knees_across_legs_while_protecting_shoes) ... ok
 test_render_items_parses_person_once_and_preserves_layer_order (test_catvton.CatVtonQualityOptimizationTests.test_render_items_parses_person_once_and_preserves_layer_order) ... ok
 test_short_dress_auto_detection_preserves_lower_calves (test_catvton.CatVtonQualityOptimizationTests.test_short_dress_auto_detection_preserves_lower_calves) ... ok
 test_split_arm_and_hand_protects_raised_horizontal_hand (test_catvton.CatVtonQualityOptimizationTests.test_split_arm_and_hand_protects_raised_horizontal_hand) ... ok
+test_auto_retries_once_with_512_px_tiles_after_running_out_of_memory (test_catvton.CatVtonVaeTilingTests.test_auto_retries_once_with_512_px_tiles_after_running_out_of_memory) ... ok
+test_never_tiles_when_disabled (test_catvton.CatVtonVaeTilingTests.test_never_tiles_when_disabled) ... ok
+test_setting_comes_from_the_environment_and_changes_the_model_version (test_catvton.CatVtonVaeTilingTests.test_setting_comes_from_the_environment_and_changes_the_model_version) ... ok
+test_whole_image_is_used_when_memory_is_enough (test_catvton.CatVtonVaeTilingTests.test_whole_image_is_used_when_memory_is_enough) ... ok
 test_no_person_found_returns_none_and_the_engine_falls_back_to_the_approximation (test_hrviton.DensePoseModelTests.test_no_person_found_returns_none_and_the_engine_falls_back_to_the_approximation) ... ok
 test_parts_are_the_fine_index_where_the_coarse_map_says_body_inside_the_box (test_hrviton.DensePoseModelTests.test_parts_are_the_fine_index_where_the_coarse_map_says_body_inside_the_box) ... ok
 test_settings_use_the_model_file_when_present_and_version_records_it (test_hrviton.DensePoseModelTests.test_settings_use_the_model_file_when_present_and_version_records_it) ... ok
@@ -52,6 +63,6 @@ test_parts_follow_bones_and_sides (test_hrviton.PseudoDensePoseTests.test_parts_
 test_render_uses_detectron2_parula_colours (test_hrviton.PseudoDensePoseTests.test_render_uses_detectron2_parula_colours) ... ok
 
 ----------------------------------------------------------------------
-Ran 46 tests in 4.249s
+Ran 57 tests in 6.008s
 
 OK

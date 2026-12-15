@@ -184,11 +184,11 @@ Số đo hiệu năng CatVTON đo qua gateway trên **AMD RX 9060 XT 16 GB (ROCm
 
   | Phép đo | Trung bình (p95) |
   | :--- | :---: |
-  | Cache miss 1 món / 2 món / 3 món (đầu-cuối) | 72,2 s (73,4 s) / 139,6 s (140,9 s) / 206,4 s (207,1 s) |
-  | Cache hit SHA-256 | 58,5 ms (81,0 ms) |
-  | VRAM đỉnh (tiến trình AI service) | 5,3 GiB khi model đã nạp; 5,7 GiB lúc khởi động lạnh |
+  | Cache miss 1 món / 2 món / 3 món (đầu-cuối) | 76,6 s (77,8 s) / 146,2 s (148,1 s) / 216,4 s (218,9 s) |
+  | Cache hit SHA-256 | 65,4 ms (90,4 ms) |
+  | VRAM đỉnh (tiến trình AI service) | 7,4 GiB khi model đã nạp; 6,5 GiB ở lượt khởi động lạnh |
 
-  Đổi `modelVersion` (hoặc cấu hình `ddim` 30 bước / `vae-fp32` / `segformer-b2-clothes-v4` ở PR #49) làm khoá cache SHA-256 thay đổi, nên sau khi nâng cấp hoặc rollback engine, lượt đầu mỗi ảnh sẽ là cache miss. Đối chứng cùng buổi đo, `dpm++` 20 bước mất 45,9 s/món. Chưa đo trên RTX 3050 6 GB (nơi model phải offload qua CPU).
+  Đổi `modelVersion` (hoặc cấu hình `ddim` 30 bước / `vae-fp32` / `segformer-b2-clothes-v4` ở PR #49) làm khoá cache SHA-256 thay đổi, nên sau khi nâng cấp hoặc rollback engine, lượt đầu mỗi ảnh sẽ là cache miss. Đo trực tiếp trên runtime, `dpm++` 20 bước mất 45,7 s/món so với 67,2 s của `ddim` 30 bước. Chưa đo trên RTX 3050 6 GB (nơi model phải offload qua CPU).
 
 ### 3.4. Chuyển engine và rollback
 

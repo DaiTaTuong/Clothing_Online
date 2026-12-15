@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "startedAt": "2026-12-15T10:18:32.298Z",
+    "startedAt": "2026-12-15T14:50:05.939Z",
     "node": "v26.7.0",
     "os": "Windows_NT 10.0.26200 x64",
     "cpu": "AMD Ryzen 5 7500F 6-Core Processor",
@@ -26,7 +26,7 @@
       "endToEndMs": "POST /api/ai/try-on until the result image (GET /api/media/:id) is fully read; polling every 250 ms",
       "step1Ms": "POST /api/ai/validate-and-matting until the prepared 768x1024 image is read"
     },
-    "gitRevision": "4fe10e632d4ce668e66f6fdd2b37c3f9fabfdee6",
+    "gitRevision": "9258ad6dda2b30e6bea50798cb1e9559d23cbb16",
     "gpuDrivers": {
       "Name": "AMD Radeon RX 9060 XT",
       "DriverVersion": "32.0.32029.2010"
@@ -44,61 +44,46 @@
       "offload": "auto",
       "attentionChunk": "auto"
     },
-    "aiServicePid": 22440,
+    "aiServicePid": 14260,
     "aiStatus": {
       "engine": "catvton",
-      "modelVersion": "9ec20e81419c036d47837639",
+      "modelVersion": "0d7baeaa63a5d7c89e0d1e15",
       "preprocessingVersion": "segformer-b2-clothes-v4",
       "device": "auto",
       "accelerator": "AMD Radeon RX 9060 XT (rocm 7.17.26434)",
       "offload": "auto",
       "modelLoadedAtStart": false
     },
-    "finishedAt": "2026-12-15T10:44:41.449Z",
-    "vramSamples": 1041,
-    "peakVramGiBOverall": 5.67,
-    "images": "VITON-HD test split (F:/hrviton-amd/data/vitonhd/test/image), half-body photos; not committed",
-    "garments": {
-      "1": [
-        "rose-knit"
-      ],
-      "2": [
-        "sage-tee",
-        "blue-jeans"
-      ],
-      "3": [
-        "sage-tee",
-        "blue-jeans",
-        "navy-blazer"
-      ]
-    }
+    "finishedAt": "2026-12-15T15:17:47.087Z",
+    "vramSamples": 1091,
+    "peakVramGiBOverall": 7.43
   },
   "phases": {
     "coldStart": {
       "photo": "14679_00.jpg",
-      "step1Ms": 7701.9,
+      "step1Ms": 9132.9,
       "status": 202,
       "imageStatus": 200,
-      "acceptMs": 70.6,
-      "endToEndMs": 119330.3,
-      "polls": 254,
+      "acceptMs": 61.4,
+      "endToEndMs": 120625.8,
+      "polls": 259,
       "cached": false,
-      "peakVramGiB": 5.67
+      "peakVramGiB": 6.52
     },
     "step1": {
       "n": 8,
-      "meanMs": 2962,
-      "p50Ms": 2942.6,
-      "p95Ms": 3114.5,
-      "p99Ms": 3114.5,
-      "minMs": 2887.2,
-      "maxMs": 3114.5,
+      "meanMs": 4440,
+      "p50Ms": 4391.4,
+      "p95Ms": 4867.4,
+      "p99Ms": 4867.4,
+      "minMs": 4087.8,
+      "maxMs": 4867.4,
       "errors": 0,
       "errorDetails": [],
       "framings": {
         "half_body": 8
       },
-      "peakVramGiB": 4.23
+      "peakVramGiB": 4.83
     },
     "miss1": {
       "items": [
@@ -106,25 +91,25 @@
       ],
       "accept": {
         "n": 5,
-        "meanMs": 55.2,
-        "p50Ms": 53.5,
-        "p95Ms": 59.8,
-        "p99Ms": 59.8,
-        "minMs": 52,
-        "maxMs": 59.8
+        "meanMs": 58.4,
+        "p50Ms": 56.4,
+        "p95Ms": 71.6,
+        "p99Ms": 71.6,
+        "minMs": 49.6,
+        "maxMs": 71.6
       },
       "endToEnd": {
         "n": 5,
-        "meanMs": 72235.7,
-        "p50Ms": 72161.6,
-        "p95Ms": 73388,
-        "p99Ms": 73388,
-        "minMs": 71460.9,
-        "maxMs": 73388
+        "meanMs": 76597.8,
+        "p50Ms": 76994.5,
+        "p95Ms": 77801,
+        "p99Ms": 77801,
+        "minMs": 75054.6,
+        "maxMs": 77801
       },
       "errors": 0,
       "errorDetails": [],
-      "peakVramGiB": 5.28
+      "peakVramGiB": 7.43
     },
     "miss2": {
       "items": [
@@ -133,25 +118,25 @@
       ],
       "accept": {
         "n": 3,
-        "meanMs": 73.3,
-        "p50Ms": 74.7,
-        "p95Ms": 75.7,
-        "p99Ms": 75.7,
-        "minMs": 69.4,
-        "maxMs": 75.7
+        "meanMs": 76.1,
+        "p50Ms": 75.6,
+        "p95Ms": 77.7,
+        "p99Ms": 77.7,
+        "minMs": 75.1,
+        "maxMs": 77.7
       },
       "endToEnd": {
         "n": 3,
-        "meanMs": 139591.2,
-        "p50Ms": 139468.2,
-        "p95Ms": 140935.8,
-        "p99Ms": 140935.8,
-        "minMs": 138369.6,
-        "maxMs": 140935.8
+        "meanMs": 146211.8,
+        "p50Ms": 145981.1,
+        "p95Ms": 148124.9,
+        "p99Ms": 148124.9,
+        "minMs": 144529.3,
+        "maxMs": 148124.9
       },
       "errors": 0,
       "errorDetails": [],
-      "peakVramGiB": 4.71
+      "peakVramGiB": 7.43
     },
     "miss3": {
       "items": [
@@ -161,38 +146,38 @@
       ],
       "accept": {
         "n": 3,
-        "meanMs": 91.3,
-        "p50Ms": 93.1,
-        "p95Ms": 93.3,
-        "p99Ms": 93.3,
-        "minMs": 87.5,
-        "maxMs": 93.3
+        "meanMs": 101.6,
+        "p50Ms": 104.7,
+        "p95Ms": 108.1,
+        "p99Ms": 108.1,
+        "minMs": 92,
+        "maxMs": 108.1
       },
       "endToEnd": {
         "n": 3,
-        "meanMs": 206437,
-        "p50Ms": 206163.8,
-        "p95Ms": 207111,
-        "p99Ms": 207111,
-        "minMs": 206036.3,
-        "maxMs": 207111
+        "meanMs": 216356.1,
+        "p50Ms": 215670.4,
+        "p95Ms": 218933.1,
+        "p99Ms": 218933.1,
+        "minMs": 214464.8,
+        "maxMs": 218933.1
       },
       "errors": 0,
       "errorDetails": [],
-      "peakVramGiB": 4.71
+      "peakVramGiB": 7.43
     },
     "hit": {
       "n": 99,
-      "meanMs": 58.5,
-      "p50Ms": 59.3,
-      "p95Ms": 81,
-      "p99Ms": 85.3,
-      "minMs": 40.4,
-      "maxMs": 85.3,
+      "meanMs": 65.4,
+      "p50Ms": 63.9,
+      "p95Ms": 90.4,
+      "p99Ms": 93.3,
+      "minMs": 43,
+      "maxMs": 93.3,
       "errors": 0,
       "errorDetails": [],
       "errorRatePct": 0,
-      "throughputRps": 17.1,
+      "throughputRps": 15.3,
       "concurrency": 1,
       "note": "Sequential requests; latency covers the full request incl. result image download."
     }
