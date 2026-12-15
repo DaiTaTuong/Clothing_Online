@@ -189,7 +189,7 @@ class CatVtonEngine:
         else:
             self.scheduler = base_scheduler
             self._is_ddim = True
-        self.vae = AutoencoderKL.from_pretrained(str(self.settings.vae_dir), torch_dtype=self.dtype, local_files_only=True)
+        self.vae = AutoencoderKL.from_pretrained(str(self.settings.vae_dir), torch_dtype=torch.float32, local_files_only=True)
         self.vae.enable_slicing()
         self.vae.enable_tiling()
         if self.device.type == 'cuda':
@@ -238,16 +238,17 @@ class CatVtonEngine:
         if self.device is not None and self.device.type == 'cuda':
             torch.cuda.empty_cache()
 
-    def _to_device(self, tensor):
+    def _to_device(self, tensor, dtype=None):
+        target_dtype = self.dtype if dtype is None else dtype
         if self.device is not None and self.device.type == 'cuda' and tensor.device.type == 'cpu':
             tensor = tensor.pin_memory()
-            return tensor.to(self.device, dtype=self.dtype, non_blocking=True)
-        return tensor.to(self.device, dtype=self.dtype)
+            return tensor.to(self.device, dtype=target_dtype, non_blocking=True)
+        return tensor.to(self.device, dtype=target_dtype)
 
     def _encode_vae(self, tensor):
-        tensor = self._to_device(tensor)
+        tensor = self._to_device(tensor, dtype=torch.float32)
         latent = self.vae.encode(tensor).latent_dist.sample()
-        return latent * self.vae.config.scaling_factor
+        return (latent * self.vae.config.scaling_factor).to(dtype=self.dtype)
 
     def render(self, prepared, garment, mask=None, slot='top'):
         try:
@@ -333,10 +334,10 @@ class CatVtonEngine:
             self._park(self.unet)
             self._clear_cuda()
 
-            # Stage 3: VAE decode on GPU
+            # Stage 3: VAE decode on GPU in fp32 to prevent color shift
             self.vae.to(self.device)
             person_latents = latents.split(latents.shape[concat_dim] // 2, dim=concat_dim)[0]
-            decoded = self.vae.decode(person_latents / self.vae.config.scaling_factor).sample
+            decoded = self.vae.decode(person_latents.to(dtype=torch.float32) / self.vae.config.scaling_factor).sample
             self._park(self.vae)
 
         pixels = ((decoded[0].float().cpu() / 2.0 + 0.5).clamp(0, 1).permute(1, 2, 0).numpy() * 255.0).round().astype(np.uint8)

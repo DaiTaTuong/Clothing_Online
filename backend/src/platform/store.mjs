@@ -162,6 +162,8 @@ const SQLITE_SCHEMA = `
 `;
 
 function buildHelpers({ get, all, run, txn, close, kind, db }) {
+  const stateCache = new Map();
+  const CATALOG_CACHE_TTL = 30_000;
   const CACHE_TTL_MS = 30_000;
   const cachedLoader = loader => {
     let value = null;
@@ -233,21 +235,28 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     }
     return map;
   });
-
   const state = async owner => {
+    const cached = stateCache.get(owner);
+    if (cached && now() - cached.at < CATALOG_CACHE_TTL) return cached.value;
     const row = await get('SELECT value FROM states WHERE owner=?', owner);
-    if (row) return JSON.parse(row.value);
+    if (row) {
+      const parsed = JSON.parse(row.value);
+      stateCache.set(owner, { value: parsed, at: now() });
+      return parsed;
+    }
     const value = cleanState();
     await put(owner, value);
     return value;
   };
-  const put = (owner, value) =>
-    run(
+  const put = async (owner, value) => {
+    await run(
       'INSERT INTO states (owner, value, updated) VALUES (?,?,?) ON CONFLICT(owner) DO UPDATE SET value=excluded.value, updated=excluded.updated',
       owner,
       JSON.stringify(value),
       now()
     );
+    stateCache.set(owner, { value, at: now() });
+  };
   const sweep = () =>
     txn(async () => {
       const ts = now();
@@ -256,6 +265,7 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run("DELETE FROM states WHERE owner LIKE 'g:%' AND owner NOT IN (SELECT owner FROM sessions)");
       await run('DELETE FROM media WHERE expires<=?', ts);
       await run('DELETE FROM jobs WHERE expires<=?', ts);
+      stateCache.clear();
     });
   const seedInventory = async (catalogProducts, { reset = false } = {}) => {
     await txn(async () => {
@@ -449,6 +459,7 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         throw fail(422, 'INVALID_INVENTORY', `Không thể giảm quá số lượng hiện có (còn ${previous}).`);
       }
       await run('UPDATE inventory SET quantity=?, updated=? WHERE product_id=? AND size=?', quantity, now(), productId, size);
+      invalidateCatalogCache();
       return { productId, size, previous, quantity };
     });
     stockCache.invalidate();
