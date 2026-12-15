@@ -5,7 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import sharp from 'sharp';
 import { createApp } from '../backend/src/server.mjs';
 
-test('Media/Jobs: authenticated ownership, payload limits and per-owner rate limits', async t => {
+test('Media/Jobs: quyền sở hữu theo phiên, giới hạn kích thước dữ liệu và giới hạn tần suất theo chủ sở hữu', async t => {
   const { server, store } = await createApp({ file: ':memory:', demo: false });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -38,7 +38,7 @@ test('Media/Jobs: authenticated ownership, payload limits and per-owner rate lim
     assert.equal((await request('/auth/register', { name: 'Media user ' + name, email: `media-${name}@example.test`, password: 'MediaTest2026!' })).status, 201);
   }
   let upload, job;
-  await t.test('owner uploads and completes a real 2D async job (201 -> 202 -> 200)', async () => {
+  await t.test('chủ sở hữu tải ảnh lên và hoàn tất tác vụ 2D bất đồng bộ thực tế (201 -> 202 -> 200)', async () => {
     upload = await a('/media', { image }); assert.equal(upload.status, 201);
     const queued = await a('/try-ons', { productId: 'rose-knit', profileVersion: upload.data.profileVersion });
     assert.equal(queued.status, 202); job = await completed(a, queued.data);
@@ -46,7 +46,7 @@ test('Media/Jobs: authenticated ownership, payload limits and per-owner rate lim
     assert.equal(media.status, 200); assert.equal(media.headers.get('cache-control'), 'private, no-store');
     assert.equal((await sharp(media.data).metadata()).format, 'png');
   });
-  await t.test('user B and Guest cannot read/delete A media or read/save/extend A job', async () => {
+  await t.test('người dùng B và Khách không thể đọc/xóa ảnh của A hoặc đọc/lưu/gia hạn tác vụ của A', async () => {
     const original = await store.get('SELECT * FROM jobs WHERE id=?', job.jobId);
     const originalMedia = await store.get('SELECT * FROM media WHERE id=?', upload.data.id);
     for (const other of [b, guest]) {
@@ -68,13 +68,13 @@ test('Media/Jobs: authenticated ownership, payload limits and per-owner rate lim
     assert.ok((await a('/try-ons')).data.items.some(row => row.jobId === job.jobId));
     assert.ok((await store.get('SELECT expires FROM jobs WHERE id=?', job.jobId)).expires > original.expires);
   });
-  await t.test('oversize JSON is 413 BODY_LIMIT and persists no media', async () => {
+  await t.test('JSON vượt kích thước trả về 413 BODY_LIMIT và không lưu ảnh', async () => {
     const request = client(), before = (await store.get('SELECT count(*) AS n FROM media')).n;
     const response = await request('/media', { image: 'x'.repeat(7_000_001) });
     assert.equal(response.status, 413); assert.equal(response.data.code, 'BODY_LIMIT');
     assert.equal((await store.get('SELECT count(*) AS n FROM media')).n, before);
   });
-  await t.test('forged MIME and corrupt images are 422 without persisted media', async () => {
+  await t.test('MIME giả mạo và ảnh lỗi trả về 422 và không lưu ảnh', async () => {
     const request = client(), before = (await store.get('SELECT count(*) AS n FROM media')).n;
     for (const invalid of [image.replace('image/png', 'image/jpeg'), 'data:image/png;base64,bm90LWFuLWltYWdl']) {
       const response = await request('/media', { image: invalid });
@@ -82,13 +82,13 @@ test('Media/Jobs: authenticated ownership, payload limits and per-owner rate lim
     }
     assert.equal((await store.get('SELECT count(*) AS n FROM media')).n, before);
   });
-  await t.test('upload #13 is 429; another session retains its independent quota', async () => {
+  await t.test('lần tải lên thứ 13 trả về 429; phiên khác vẫn giữ hạn mức độc lập', async () => {
     const request = client();
     for (let i = 0; i < 12; i++) assert.equal((await request('/media', { image })).status, 201);
     const response = await request('/media', { image }); assert.equal(response.status, 429); assert.equal(response.data.code, 'RATE_LIMIT');
     assert.equal((await client()('/media', { image })).status, 201);
   });
-  await t.test('job submission #36 is 429 even for cached jobs; GET polling remains available', async () => {
+  await t.test('lần gửi tác vụ thứ 36 trả về 429 ngay cả với tác vụ đã cache; GET kiểm tra tiến độ vẫn hoạt động', async () => {
     const request = client();
     assert.equal((await request('/session')).status, 200);
     const queued = await request('/avatars', { profileVersion: 0 }); assert.equal(queued.status, 202);
@@ -100,7 +100,7 @@ test('Media/Jobs: authenticated ownership, payload limits and per-owner rate lim
     assert.equal((await request('/jobs/' + avatar.jobId)).status, 200);
     assert.equal((await b('/try-ons', { productId: 'rose-knit', profileVersion: 0 })).status, 202);
   });
-  await t.test('expired jobs/media are hidden from their owner and original face can be deleted', async () => {
+  await t.test('tác vụ/ảnh hết hạn bị ẩn khỏi chủ sở hữu và có thể xóa ảnh gốc', async () => {
     await store.run('UPDATE jobs SET expires=0 WHERE id=?', job.jobId);
     await store.run('UPDATE media SET expires=0 WHERE id=?', job.imageUrl.split('/').at(-1));
     assert.equal((await a('/jobs/' + job.jobId)).status, 404);

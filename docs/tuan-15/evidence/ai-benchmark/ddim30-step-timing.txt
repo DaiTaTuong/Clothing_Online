@@ -1,0 +1,143 @@
+# CatVTON on RX 9060 XT, commit 4fe10e6, DDIM 30 steps, VAE fp32, 768x1024, 2026-12-15
+# Direct runtime (CatVtonRuntime, no gateway), person VITON-HD 00006_00.jpg; the first render includes kernel tuning
+# peak VRAM = torch.cuda.max_memory_allocated
+
+[     0.0s] start
+accelerator: AMD Radeon RX 9060 XT (rocm 7.17.26434) | missing: []
+prepare 6.02s framing=half_body
+[     6.5s] loading weights
+[     8.5s] loaded: device=cuda dtype=torch.float16 offload=False attention_chunk=1024 cudnn.benchmark=True
+[    21.4s] vae encode: 12.82s
+[    22.0s] vae encode: 0.55s
+[    44.6s] unet call   1:   22.59s
+[    46.8s] unet call   2:    2.20s
+[    49.0s] unet call   3:    2.18s
+[    51.2s] unet call   4:    2.21s
+[    53.4s] unet call   5:    2.19s
+[    55.6s] unet call   6:    2.18s
+[    57.8s] unet call   7:    2.19s
+[    60.0s] unet call   8:    2.22s
+[    62.2s] unet call   9:    2.18s
+[    64.4s] unet call  10:    2.22s
+[    66.6s] unet call  11:    2.21s
+[    68.7s] unet call  12:    2.13s
+[    70.9s] unet call  13:    2.20s
+[    73.1s] unet call  14:    2.21s
+[    75.3s] unet call  15:    2.18s
+[    77.5s] unet call  16:    2.21s
+[    79.7s] unet call  17:    2.21s
+[    81.9s] unet call  18:    2.18s
+[    84.1s] unet call  19:    2.21s
+[    86.3s] unet call  20:    2.20s
+[    88.5s] unet call  21:    2.20s
+[    90.8s] unet call  22:    2.22s
+[    93.0s] unet call  23:    2.21s
+[    95.2s] unet call  24:    2.19s
+[    97.4s] unet call  25:    2.22s
+[    99.6s] unet call  26:    2.21s
+[   101.8s] unet call  27:    2.17s
+[   104.0s] unet call  28:    2.22s
+[   106.2s] unet call  29:    2.21s
+[   108.4s] unet call  30:    2.18s
+[   113.8s] vae decode: 5.38s
+render rose-knit                     107.73s  peak VRAM 3.90 GB  offload=False dtype=torch.float16
+[   114.4s] vae encode: 0.48s
+[   116.6s] unet call  31:    2.22s
+[   118.8s] unet call  32:    2.21s
+[   121.0s] unet call  33:    2.19s
+[   123.2s] unet call  34:    2.19s
+[   125.4s] unet call  35:    2.20s
+[   127.5s] unet call  36:    2.18s
+[   129.8s] unet call  37:    2.21s
+[   132.0s] unet call  38:    2.21s
+[   134.2s] unet call  39:    2.19s
+[   136.4s] unet call  40:    2.21s
+[   138.6s] unet call  41:    2.22s
+[   140.8s] unet call  42:    2.19s
+[   143.0s] unet call  43:    2.21s
+[   145.2s] unet call  44:    2.23s
+[   147.4s] unet call  45:    2.19s
+[   149.6s] unet call  46:    2.21s
+[   151.9s] unet call  47:    2.22s
+[   154.1s] unet call  48:    2.20s
+[   156.3s] unet call  49:    2.21s
+[   158.5s] unet call  50:    2.22s
+[   160.7s] unet call  51:    2.20s
+[   162.9s] unet call  52:    2.17s
+[   165.0s] unet call  53:    2.16s
+[   167.2s] unet call  54:    2.18s
+[   169.4s] unet call  55:    2.20s
+[   171.6s] unet call  56:    2.20s
+[   173.8s] unet call  57:    2.19s
+[   176.0s] unet call  58:    2.21s
+[   178.2s] unet call  59:    2.21s
+[   180.4s] unet call  60:    2.19s
+[   181.2s] vae decode: 0.79s
+render rose-knit                      67.43s  peak VRAM 3.90 GB  offload=False dtype=torch.float16
+[   181.8s] vae encode: 0.44s
+[   182.1s] vae encode: 0.38s
+[   184.3s] unet call  61:    2.19s
+[   186.5s] unet call  62:    2.17s
+[   188.7s] unet call  63:    2.15s
+[   190.8s] unet call  64:    2.14s
+[   193.0s] unet call  65:    2.20s
+[   195.2s] unet call  66:    2.22s
+[   197.4s] unet call  67:    2.19s
+[   199.6s] unet call  68:    2.21s
+[   201.8s] unet call  69:    2.19s
+[   204.0s] unet call  70:    2.19s
+[   206.2s] unet call  71:    2.22s
+[   208.5s] unet call  72:    2.22s
+[   210.6s] unet call  73:    2.16s
+[   212.8s] unet call  74:    2.20s
+[   215.1s] unet call  75:    2.22s
+[   217.2s] unet call  76:    2.18s
+[   219.5s] unet call  77:    2.22s
+[   221.7s] unet call  78:    2.21s
+[   223.9s] unet call  79:    2.19s
+[   226.1s] unet call  80:    2.21s
+[   228.3s] unet call  81:    2.23s
+[   230.5s] unet call  82:    2.16s
+[   232.7s] unet call  83:    2.20s
+[   234.9s] unet call  84:    2.23s
+[   237.1s] unet call  85:    2.20s
+[   239.3s] unet call  86:    2.23s
+[   241.5s] unet call  87:    2.22s
+[   243.7s] unet call  88:    2.18s
+[   245.9s] unet call  89:    2.22s
+[   248.1s] unet call  90:    2.21s
+[   248.9s] vae decode: 0.78s
+[   249.4s] vae encode: 0.40s
+[   249.8s] vae encode: 0.39s
+[   252.0s] unet call  91:    2.18s
+[   254.2s] unet call  92:    2.21s
+[   256.4s] unet call  93:    2.19s
+[   258.6s] unet call  94:    2.21s
+[   260.8s] unet call  95:    2.20s
+[   263.0s] unet call  96:    2.19s
+[   265.2s] unet call  97:    2.23s
+[   267.5s] unet call  98:    2.21s
+[   269.6s] unet call  99:    2.18s
+[   271.8s] unet call 100:    2.20s
+[   274.1s] unet call 101:    2.22s
+[   276.3s] unet call 102:    2.21s
+[   278.5s] unet call 103:    2.23s
+[   280.7s] unet call 104:    2.21s
+[   282.9s] unet call 105:    2.20s
+[   285.1s] unet call 106:    2.19s
+[   287.3s] unet call 107:    2.19s
+[   289.5s] unet call 108:    2.15s
+[   291.6s] unet call 109:    2.15s
+[   293.8s] unet call 110:    2.14s
+[   296.0s] unet call 111:    2.22s
+[   298.2s] unet call 112:    2.22s
+[   300.4s] unet call 113:    2.21s
+[   302.6s] unet call 114:    2.21s
+[   304.8s] unet call 115:    2.22s
+[   307.1s] unet call 116:    2.21s
+[   309.3s] unet call 117:    2.21s
+[   311.5s] unet call 118:    2.20s
+[   313.7s] unet call 119:    2.19s
+[   315.9s] unet call 120:    2.21s
+[   316.7s] vae decode: 0.80s
+render sage-tee+blue-jeans           135.45s  peak VRAM 3.90 GB  offload=False dtype=torch.float16

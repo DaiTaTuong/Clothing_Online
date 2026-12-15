@@ -1,74 +1,79 @@
+Duration: 11s
+Command exited with code 0.
+
+Command output:
 ▶ Vòng đời model thử đồ: CatVTON là engine hiện hành, HR-VITON và VITON-HD là bản cũ chọn lại được
-  ✔ Thứ tự thế hệ và trạng thái của từng engine (17.0212ms)
-  ✔ Không cấu hình hoặc cấu hình sai VTON_ENGINE thì dùng CatVTON (8.2465ms)
-  ✔ Khả năng công bố cho giao diện đi theo engine đang chọn (7.389ms)
-✔ Vòng đời model thử đồ: CatVTON là engine hiện hành, HR-VITON và VITON-HD là bản cũ chọn lại được (57.5834ms)
+  ✔ Thứ tự thế hệ và trạng thái của từng engine (3.3896ms)
+  ✔ Không cấu hình hoặc cấu hình sai VTON_ENGINE thì dùng CatVTON (0.9093ms)
+  ✔ Khả năng công bố cho giao diện đi theo engine đang chọn (1.1092ms)
+✔ Vòng đời model thử đồ: CatVTON là engine hiện hành, HR-VITON và VITON-HD là bản cũ chọn lại được (11.1897ms)
 ▶ Gateway AI: timeout, mất kết nối và lỗi từ AI service trả mã lỗi rõ ràng, gateway vẫn phục vụ tiếp
-  ✔ Thời gian chờ model nằm trong khoảng 30 giây – 15 phút, mặc định 10 phút (10.1731ms)
-  ✔ AI service treo quá hạn: hủy yêu cầu và trả 503 AI_UNAVAILABLE (1854.6293ms)
-  ✔ Không kết nối được AI service hoặc chưa cấu hình: 503, trạng thái chuyển sang chưa sẵn sàng (121.8821ms)
-  ✔ Ảnh nhiều người/thiếu mặt (AI trả 400 hoặc 422) thành 422 AI_VALIDATION_ERROR giữ nguyên lý do (877.4015ms)
-  ✔ AI service lỗi 5xx hoặc trả dữ liệu không phải JSON: 503, không lộ chi tiết nội bộ (451.6934ms)
-  ✔ Không có fallback ảnh giả: engine lạ hoặc /health sai hợp đồng bị từ chối (196.0746ms)
-✔ Gateway AI: timeout, mất kết nối và lỗi từ AI service trả mã lỗi rõ ràng, gateway vẫn phục vụ tiếp (3872.7009ms)
+  ✔ Thời gian chờ model nằm trong khoảng 30 giây – 15 phút, mặc định 10 phút (2.1615ms)
+  ✔ AI service treo quá hạn: hủy yêu cầu và trả 503 AI_UNAVAILABLE (334.0926ms)
+  ✔ Không kết nối được AI service hoặc chưa cấu hình: 503, trạng thái chuyển sang chưa sẵn sàng (2.7135ms)
+  ✔ Ảnh nhiều người/thiếu mặt (AI trả 400 hoặc 422) thành 422 AI_VALIDATION_ERROR giữ nguyên lý do (25.4262ms)
+  ✔ AI service lỗi 5xx hoặc trả dữ liệu không phải JSON: 503, không lộ chi tiết nội bộ (24.5404ms)
+  ✔ Không có fallback ảnh giả: engine lạ hoặc /health sai hợp đồng bị từ chối (11.6396ms)
+✔ Gateway AI: timeout, mất kết nối và lỗi từ AI service trả mã lỗi rõ ràng, gateway vẫn phục vụ tiếp (421.3406ms)
 ▶ Tác vụ thử đồ AI CatVTON: chuẩn bị ảnh, cô lập phiên, hàng đợi GPU, cache và báo lỗi tường minh
-  ✔ Chuẩn hóa ảnh hợp lệ và chuyển tiếp tùy chọn nền ảnh (1180.2848ms)
-  ✔ Thiếu dịch vụ AI hoặc tài nguyên không được tạo ảnh giả hay báo thành công (1624.212ms)
-  ✔ Từ chối số lượng món không hợp lệ, danh mục/đường dẫn/ảnh giả mạo trước khi suy luận (1215.7125ms)
-  ✔ Trả 202 ngay lập tức, tái sử dụng yêu cầu trùng và tuần tự hóa tác vụ GPU giữa các chủ sở hữu (3247.0039ms)
-  ✔ Cache bao gồm phiên bản model và nội dung trang phục; lưu/khôi phục ảnh gốc đúng TTL (5086.617ms)
-  ✔ Đơn hàng chỉ gắn kết quả thử đồ AI của đúng chủ sở hữu và đúng sản phẩm đã thử (Thử đồ -> Giỏ -> Đặt hàng) (747.4961ms)
-  ✔ Lỗi dịch vụ, sai engine/phiên bản hoặc ảnh đầu ra lỗi sẽ đánh dấu thất bại không fallback (9100.7987ms)
-  ✔ Giới hạn hàng đợi và định mức từ chối tác vụ mới mà không tạo ảnh rác (2179.0356ms)
-  ✔ Khách đăng ký tài khoản sẽ chuyển toàn bộ ảnh gốc và kết quả thử đồ đã lưu sang tài khoản mới (596.9837ms)
-  ✔ Chấp nhận engine HR-VITON với cùng hợp đồng thử một áo (574.0772ms)
-  ✔ Phòng thử đồ gửi ảnh sản phẩm mới đăng cho dịch vụ AI (270.6603ms)
-✔ Tác vụ thử đồ AI CatVTON: chuẩn bị ảnh, cô lập phiên, hàng đợi GPU, cache và báo lỗi tường minh (26777.6762ms)
-✔ Đơn hàng SQLite cũ có thể xác nhận đã nhận hàng và giữ trạng thái khi mở lại (3536.8246ms)
-✔ Thanh toán kiểm tra giỏ hàng, tính giá phía server, lưu đơn theo chủ sở hữu và xóa giỏ (2532.8195ms)
-✔ Thêm cả bộ trang phục mang tính nguyên tử khi một món phía sau vượt tồn kho (208.2615ms)
-✔ Đơn hàng hỗ trợ header Location GET /api/orders/:id, cô lập chủ sở hữu và nâng cấp vòng đời v1 -> v2 (1570.3605ms)
-✔ Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, tồn kho và ngân sách (1388.038ms)
-✔ Khách và tài khoản giữ tách biệt dữ liệu riêng, giỏ hàng hợp lệ và cache thử đồ (10312.5117ms)
-▶ Media/Jobs: authenticated ownership, payload limits and per-owner rate limits
-  ✔ owner uploads and completes a real 2D async job (201 -> 202 -> 200) (1422.1096ms)
-  ✔ user B and Guest cannot read/delete A media or read/save/extend A job (803.1565ms)
-  ✔ oversize JSON is 413 BODY_LIMIT and persists no media (626.509ms)
-  ✔ forged MIME and corrupt images are 422 without persisted media (230.4855ms)
-  ✔ upload #13 is 429; another session retains its independent quota (1123.598ms)
-  ✔ job submission #36 is 429 even for cached jobs; GET polling remains available (4541.3524ms)
-  ✔ expired jobs/media are hidden from their owner and original face can be deleted (395.9215ms)
-✔ Media/Jobs: authenticated ownership, payload limits and per-owner rate limits (12175.7077ms)
+  ✔ Chuẩn hóa ảnh hợp lệ và chuyển tiếp tùy chọn nền ảnh (116.3855ms)
+  ✔ Thiếu dịch vụ AI hoặc tài nguyên không được tạo ảnh giả hay báo thành công (180.374ms)
+  ✔ Từ chối số lượng món không hợp lệ, danh mục/đường dẫn/ảnh giả mạo trước khi suy luận (278.7052ms)
+  ✔ Trả 202 ngay lập tức, tái sử dụng yêu cầu trùng và tuần tự hóa tác vụ GPU giữa các chủ sở hữu (341.5858ms)
+  ✔ Cache bao gồm phiên bản model và nội dung trang phục; lưu/khôi phục ảnh gốc đúng TTL (420.2434ms)
+  ✔ Đơn hàng chỉ gắn kết quả thử đồ AI của đúng chủ sở hữu và đúng sản phẩm đã thử (Thử đồ -> Giỏ -> Đặt hàng) (200.9725ms)
+  ✔ Lỗi dịch vụ, sai engine/phiên bản hoặc ảnh đầu ra lỗi sẽ đánh dấu thất bại không fallback (496.679ms)
+  ✔ Giới hạn hàng đợi và định mức từ chối tác vụ mới mà không tạo ảnh rác (315.6622ms)
+  ✔ Khách đăng ký tài khoản sẽ chuyển toàn bộ ảnh gốc và kết quả thử đồ đã lưu sang tài khoản mới (103.9627ms)
+  ✔ Chấp nhận engine HR-VITON với cùng hợp đồng thử một áo (172.8012ms)
+  ✔ Phòng thử đồ gửi ảnh sản phẩm mới đăng cho dịch vụ AI (93.281ms)
+✔ Tác vụ thử đồ AI CatVTON: chuẩn bị ảnh, cô lập phiên, hàng đợi GPU, cache và báo lỗi tường minh (2782.8035ms)
+✔ Đơn hàng SQLite cũ có thể xác nhận đã nhận hàng và giữ trạng thái khi mở lại (368.499ms)
+✔ Thanh toán kiểm tra giỏ hàng, tính giá phía server, lưu đơn theo chủ sở hữu và xóa giỏ (290.915ms)
+✔ Thêm cả bộ trang phục mang tính nguyên tử khi một món phía sau vượt tồn kho (63.1566ms)
+✔ Đơn hàng hỗ trợ header Location GET /api/orders/:id, cô lập chủ sở hữu và nâng cấp vòng đời v1 -> v2 (281.2086ms)
+✔ Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, tồn kho và ngân sách (68.3694ms)
+✔ Khách và tài khoản giữ tách biệt dữ liệu riêng, giỏ hàng hợp lệ và cache thử đồ (1377.3839ms)
+▶ Media/Jobs: quyền sở hữu theo phiên, giới hạn kích thước dữ liệu và giới hạn tần suất theo chủ sở hữu
+  ✔ chủ sở hữu tải ảnh lên và hoàn tất tác vụ 2D bất đồng bộ thực tế (201 -> 202 -> 200) (559.5391ms)
+  ✔ người dùng B và Khách không thể đọc/xóa ảnh của A hoặc đọc/lưu/gia hạn tác vụ của A (167.2775ms)
+  ✔ JSON vượt kích thước trả về 413 BODY_LIMIT và không lưu ảnh (37.9512ms)
+  ✔ MIME giả mạo và ảnh lỗi trả về 422 và không lưu ảnh (25.2146ms)
+  ✔ lần tải lên thứ 13 trả về 429; phiên khác vẫn giữ hạn mức độc lập (187.6854ms)
+  ✔ lần gửi tác vụ thứ 36 trả về 429 ngay cả với tác vụ đã cache; GET kiểm tra tiến độ vẫn hoạt động (1069.0482ms)
+  ✔ tác vụ/ảnh hết hạn bị ẩn khỏi chủ sở hữu và có thể xóa ảnh gốc (77.164ms)
+✔ Media/Jobs: quyền sở hữu theo phiên, giới hạn kích thước dữ liệu và giới hạn tần suất theo chủ sở hữu (2806.4092ms)
+✔ PostgreSQL store adapter: schema, toPgSql, CRUD, transactions and rollback (10184.5457ms)
 ▶ Bộ Kiểm thử Bảo mật
-  ✔ 1. Header bảo mật, Cookie HttpOnly/SameSite, hash mật khẩu scrypt & phiên SHA-256 (1123.6795ms)
-  ✔ 2. Xác thực đăng nhập, đổi mật khẩu & thu hồi phiên khi đăng xuất (7669.0038ms)
-  ✔ 3. Phân quyền RBAC cho API quản trị (Khách/Thành viên -> 403, Admin -> 200) (2295.1148ms)
-  ✔ 4. Chống truy cập chéo dữ liệu (IDOR) trên Đơn hàng, Ảnh, Jobs, Try-ons, Hội thoại & Hồ sơ (4253.3813ms)
-  ✔ 5. Chống CSRF bằng kiểm tra Origin (chặn yêu cầu khác nguồn -> 403) (283.0798ms)
-  ✔ 6. Kiểm tra đầu vào, Content-Type, giới hạn kích thước & chống SQL Injection (591.5665ms)
-  ✔ 7. Bảo vệ quyền riêng tư TTL 24 giờ & tự động dọn dữ liệu hết hạn (store.sweep) (41.5078ms)
-  ✔ 8. Giới hạn tần suất đăng nhập (Rate Limiting -> 429 RATE_LIMIT) (2704.4408ms)
-✔ Bộ Kiểm thử Bảo mật (20548.8938ms)
+  ✔ 1. Header bảo mật, Cookie HttpOnly/SameSite, hash mật khẩu scrypt & phiên SHA-256 (144.6096ms)
+  ✔ 2. Xác thực đăng nhập, đổi mật khẩu & thu hồi phiên khi đăng xuất (356.0542ms)
+  ✔ 3. Phân quyền RBAC cho API quản trị (Khách/Thành viên -> 403, Admin -> 200) (190.5455ms)
+  ✔ 4. Chống truy cập chéo dữ liệu (IDOR) trên Đơn hàng, Ảnh, Jobs, Try-ons, Hội thoại & Hồ sơ (495.9621ms)
+  ✔ 5. Chống CSRF bằng kiểm tra Origin (chặn yêu cầu khác nguồn -> 403) (52.2495ms)
+  ✔ 6. Kiểm tra đầu vào, Content-Type, giới hạn kích thước & chống SQL Injection (75.8829ms)
+  ✔ 7. Bảo vệ quyền riêng tư TTL 24 giờ & tự động dọn dữ liệu hết hạn (store.sweep) (1.2621ms)
+  ✔ 8. Giới hạn tần suất đăng nhập (Rate Limiting -> 429 RATE_LIMIT) (164.2579ms)
+✔ Bộ Kiểm thử Bảo mật (1558.8803ms)
 ▶ Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI Vision
-  ✔ Dịch vụ 01 (Lợi): Health, Header bảo mật, OpenAPI JSON, Xác thực & Gộp hồ sơ (5796.4302ms)
-  ✔ Hồ sơ vóc dáng chỉ được đề nghị cho tài khoản mới đến khi lưu hoặc chọn để sau (4897.2409ms)
-  ✔ Dịch vụ 02 (Tường): Phân trang danh mục, Tìm kiếm, Tồn kho giỏ hàng & Đơn thanh toán (958.7391ms)
+  ✔ Dịch vụ 01 (Lợi): Health, Header bảo mật, OpenAPI JSON, Xác thực & Gộp hồ sơ (531.5048ms)
+  ✔ Hồ sơ vóc dáng chỉ được đề nghị cho tài khoản mới đến khi lưu hoặc chọn để sau (260.1053ms)
+  ✔ Dịch vụ 02 (Tường): Phân trang danh mục, Tìm kiếm, Tồn kho giỏ hàng & Đơn thanh toán (220.2479ms)
 [stylist/llm] Gemini gemini-3.5-flash-lite HTTP 500
 [stylist/llm] Gemini gemini-flash-latest HTTP 500
 [stylist/llm] Gemini gemini-3.5-flash-lite returned empty or truncated response (MAX_TOKENS).
 [stylist/llm] Gemini gemini-flash-latest returned empty or truncated response (MAX_TOKENS).
-  ✔ Dịch vụ 03 (Tùng): AI Stylist giải quyết xung đột trang phục & Thứ tự lớp mặc (4673.0679ms)
-  ✔ Dịch vụ 04 & 05 (Thành & Trí): Trạng thái engine CatVTON mặc định và kiểm tra đầu vào khi không có dịch vụ AI (3865.7945ms)
-  ✔ Admin thêm và sửa sản phẩm có ảnh và tồn kho, khách tìm, thử và đặt mua (3171.1663ms)
-✔ Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI Vision (24891.4991ms)
-ℹ tests 53
+  ✔ Dịch vụ 03 (Tùng): AI Stylist giải quyết xung đột trang phục & Thứ tự lớp mặc (696.8005ms)
+  ✔ Dịch vụ 04 & 05 (Thành & Trí): Trạng thái engine CatVTON mặc định và kiểm tra đầu vào khi không có dịch vụ AI (112.4886ms)
+  ✔ Admin thêm và sửa sản phẩm có ảnh và tồn kho, khách tìm, thử và đặt mua (414.4867ms)
+✔ Kiểm thử 5 Dịch vụ SOA: Identity, Catalog/Cart, Stylist/Layering, Media/Jobs & AI Vision (2320.4435ms)
+ℹ tests 54
 ℹ suites 0
-ℹ pass 53
+ℹ pass 54
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 34986.1887
+ℹ duration_ms 10604.6572
 ℹ start of coverage report
 ℹ --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ℹ file                        | line % | branch % | funcs % | uncovered lines
@@ -77,8 +82,8 @@
 ℹ  src                        |        |          |         | 
 ℹ   modules                   |        |          |         | 
 ℹ    stylist                  |        |          |         | 
-ℹ     llm.mjs                 |  67.49 |    57.89 |   92.59 | 59-65 86-87 89-101 141-142 195-196 203-208 219-222 225-227 230-305 400-407 452-486
-ℹ     rules.mjs               |  97.62 |    89.81 |   94.44 | 74-75 272-273 275-276 278-279 281-282
+ℹ     llm.mjs                 |  67.56 |    57.89 |   92.59 | 60-66 87-88 90-102 142-143 196-197 204-209 220-223 226-228 231-306 401-408 453-487
+ℹ     rules.mjs               |  97.63 |    89.39 |   94.44 | 74-75 274-275 277-278 280-281 283-284
 ℹ    tryon                    |        |          |         | 
 ℹ     client.mjs              |  90.48 |    89.83 |   85.71 | 48-51 60-61 82-83
 ℹ     engines.mjs             | 100.00 |   100.00 |   75.00 | 
@@ -86,7 +91,7 @@
 ℹ     providers.mjs           | 100.00 |    80.00 |  100.00 | 
 ℹ   platform                  |        |          |         | 
 ℹ    cognito.mjs              |  20.38 |    44.44 |   21.43 | 34-50 52-55 57-115 117-123 126-147 150-162 165-177 180-211 214-226 229-242 245-255 259-264
-ℹ    store.mjs                |  86.28 |    74.12 |   83.82 | 33-55 186-188 302-309 403-416 482-483 549-550 561 563-564 566-567 569-570 586-587 606-607 670-709
+ℹ    store.mjs                |  97.63 |    75.49 |   97.06 | 188-190 492-493 559-560 571 573-574 576-577 579-580 596-597 616-617
 ℹ   routes                    |        |          |         | 
 ℹ    ai-vision.routes.mjs     |  86.18 |    82.61 |  100.00 | 13-19 23-24 40-41 47-48 51-52 95-96
 ℹ    catalog-cart.routes.mjs  |  98.65 |    92.21 |  100.00 | 177-181
@@ -101,6 +106,6 @@
 ℹ   index.mjs                 |  93.07 |    77.78 |   78.57 | 45-46 48-49 51-53
 ℹ   mannequin.mjs             | 100.00 |    45.83 |  100.00 | 
 ℹ --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-ℹ all files                   |  83.57 |    81.45 |   84.77 | 
+ℹ all files                   |  85.46 |    81.38 |   87.75 | 
 ℹ --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 ℹ end of coverage report

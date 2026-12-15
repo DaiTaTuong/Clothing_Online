@@ -42,7 +42,7 @@ class PreparedCatVtonPerson:
     framing: str
 
 
-def _split_arm_and_hand(arm_mask, torso_mask=None, keep_ratio=0.72):
+def _split_arm_and_hand(arm_mask, torso_mask=None, keep_ratio=0.85):
     """Separate proximal arm (sleeve area) from distal hand regardless of arm pose."""
     ys, xs = np.where(arm_mask > 0)
     if len(ys) < 20:

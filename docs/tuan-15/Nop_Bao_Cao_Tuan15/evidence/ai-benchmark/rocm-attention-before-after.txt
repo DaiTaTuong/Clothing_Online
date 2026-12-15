@@ -1,0 +1,35 @@
+# CatVTON on RX 9060 XT: chunked SDPA math (before) vs chunked matmul+softmax attention (after), 2026-12-12
+# Direct runtime (CatVtonRuntime, no gateway), person VITON-HD 00006_00.jpg, 20 DPM++ steps, 768x1024, fp16, offload=False
+# 'peak VRAM' here = torch.cuda.max_memory_allocated
+
+## Before (ATTENTION_CHUNK=1024 with F.scaled_dot_product_attention math kernel)
+[    53.3s] unet call   1:   26.79s
+[    61.3s] unet call   2:    7.91s
+[   200.7s] unet call  20:    7.98s
+render rose-knit                     200.35s  peak VRAM 5.63 GB  offload=False dtype=torch.float16
+render rose-knit                     156.65s  peak VRAM 5.63 GB  offload=False dtype=torch.float16
+render sage-tee+navy-blazer          304.38s  peak VRAM 5.63 GB  offload=False dtype=torch.float16
+
+## After (ATTENTION_CHUNK=1024 with matmul + softmax)
+[    56.6s] unet call   1:   19.62s
+[    58.8s] unet call   2:    2.13s
+[    97.1s] unet call  20:    2.13s
+render rose-knit                      94.51s  peak VRAM 3.74 GB  offload=False dtype=torch.float16
+render rose-knit                      43.40s  peak VRAM 3.74 GB  offload=False dtype=torch.float16
+render sage-tee+navy-blazer           87.67s  peak VRAM 3.74 GB  offload=False dtype=torch.float16
+
+## After, CATVTON_OFFLOAD=1 forced (path used by GPUs < 10 GB such as RTX 3050 6 GB)
+render rose-knit                      87.31s  peak VRAM 3.58 GB  offload=True dtype=torch.float16
+render rose-knit                      46.12s  peak VRAM 3.58 GB  offload=True dtype=torch.float16
+render sage-tee+navy-blazer           94.69s  peak VRAM 3.58 GB  offload=True dtype=torch.float16
+
+## Attention micro-benchmark: self-attention time per UNet step (SD-1.5 levels, CFG batch 2)
+sdpa(math) chunk 1024: 6.82-7.06 s/step  peak 3.61 GB
+sdpa(math) chunk 2048: 7.02-39.55 s/step peak 6.99 GB
+sdpa(math) chunk 4096: 17.76 s/step      peak 13.75 GB
+sdpa(math) chunk 8192: 34.37 s/step      peak 27.26 GB (exceeds 16 GB VRAM)
+manual     chunk  256: 2.43 s/step       peak 0.68 GB
+manual     chunk  512: 1.63 s/step       peak 1.24 GB
+manual     chunk 1024: 1.60 s/step       peak 2.37 GB
+manual     chunk 2048: 1.73 s/step       peak 4.61 GB
+max |manual - sdpa| (fp16, 2048 tokens): 0.00049
