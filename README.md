@@ -66,6 +66,52 @@ $env:CATVTON_MODEL_DIR = "F:\vton-models"                  # trọng số CatVTO
 ```
 `/health` báo `accelerator` (tên GPU + phiên bản ROCm/CUDA). Hai tùy chọn tự chọn theo phần cứng: `CATVTON_OFFLOAD=auto` giữ VAE/UNet trên GPU khi VRAM ≥ 10 GB (card 6 GB vẫn chuyển qua lại CPU); `CATVTON_ATTENTION_CHUNK=auto` chia attention thành khúc 1024 query (matmul + softmax) khi PyTorch không có kernel attention tiết kiệm bộ nhớ (trường hợp ROCm trên Windows), tránh lỗi đòi cấp phát ~36 GiB. Đo trên RX 9060 XT (20 bước DPM++, 768×1024): một món ~43 giây, bộ 2 món ~88 giây khi model đã nạp; lần đầu thêm ~50 giây do MIOpen dò thuật toán; VRAM đỉnh 3,7 GB.
 
+### Bước 5 (tùy chọn): Deploy lên Vercel, AI chạy trên máy có GPU qua tunnel
+Vercel chạy frontend (CDN) và gateway (`api/index.mjs`, một Vercel Function cho mọi `/api/*`). AI service vẫn chạy trên máy có GPU và được mở ra Internet bằng tunnel:
+
+```
+Trình duyệt ──▶ Vercel (dist/ + /api/*) ──HTTPS + X-AI-Token──▶ tunnel ──▶ 127.0.0.1:5001 (AI service, GPU)
+                     │
+                     └──▶ Supabase PostgreSQL (phiên, job, ảnh kết quả)
+```
+
+1. **Trên máy GPU:** tạo token bí mật, đặt vào `.env` (AI service tự đọc), rồi chạy AI service như Bước 4.
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"   # chép kết quả vào AI_SERVICE_TOKEN=...
+   .venv\Scripts\python.exe ai-service/app.py
+   ```
+   Khi có `AI_SERVICE_TOKEN`, mọi request tới AI service (kể cả `/health`) phải mang header `X-AI-Token` đúng, nếu không trả `401`.
+2. **Mở tunnel tới cổng 5001** (cài một trong hai công cụ):
+   ```powershell
+   ngrok http --url=<ten-mien-tinh>.ngrok-free.app 5001   # ngrok: tên miền tĩnh miễn phí, URL không đổi
+   cloudflared tunnel --url http://127.0.0.1:5001          # Cloudflare quick tunnel: không cần tài khoản, URL đổi mỗi lần chạy
+   ```
+3. **Trên Vercel** (Project → Settings → Environment Variables), rồi deploy repo (`vercel.json` đã cấu hình build `dist/`, function và rewrite):
+
+   | Biến | Giá trị |
+   |---|---|
+   | `DATABASE_URL` | Chuỗi kết nối Supabase, nên dùng **pooler** (cổng `6543`) |
+   | `AI_SERVICE_URL` | URL HTTPS của tunnel |
+   | `AI_SERVICE_TOKEN` | Cùng token với máy GPU |
+   | `AI_TRYON_TIMEOUT_MS` | `280000`: thời gian chờ tối đa của Bước 1, dưới giới hạn 300 s của function |
+   | `DEMO_ADMIN` | `0`: không tạo tài khoản admin demo có mật khẩu công khai trong repo |
+   | `VTON_ENGINE` | `catvton` |
+   | Tùy chọn | `COGNITO_*`, `GEMINI_API_KEY`/`OPENAI_API_KEY`, `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` + `SUPABASE_STORAGE_BUCKET` (admin tải ảnh sản phẩm; Vercel không ghi được ổ đĩa) |
+
+   Đổi biến môi trường trên Vercel chỉ có hiệu lực từ lần deploy kế tiếp; với Cloudflare quick tunnel phải cập nhật `AI_SERVICE_URL` và redeploy mỗi lần URL đổi.
+
+**Cách hoạt động.**
+- AI service báo `asyncJobs: true` ở `/health`. Khi đó gateway nộp việc vào `POST /api/ai/validate-and-matting/jobs` hoặc `POST /api/ai/try-on/jobs`, rồi hỏi `GET /api/ai/jobs/{id}`. Không request nào phải chờ GPU, nên tunnel không cắt (Cloudflare cắt request sau khoảng 100 giây, bộ 3 món mất ~143 giây).
+- Trên Vercel, gateway không chờ render: nộp job, lưu mã job vào database, và mỗi lần trình duyệt gọi `GET /api/jobs/:id` mới hỏi AI service rồi lưu ảnh. Instance nào trả lời cũng được, và render không bị giới hạn 300 giây của function.
+- Job chưa xong sau 15 phút (`AI_JOB_DEADLINE_MS`) được báo `failed` với mã `VTON_TIMEOUT`. AI service giữ kết quả 30 phút và nhận tối đa `AI_MAX_QUEUE` việc cùng lúc.
+
+**Giới hạn.**
+- Máy GPU tắt hoặc tunnel đứt thì thử đồ AI trả `503`; các chức năng khác vẫn chạy. Nếu đóng trang và sau 15 phút mới mở lại thì kết quả chưa kịp lưu bị mất.
+- GPU xử lý từng việc một. Bước 1 (kiểm tra ảnh) vẫn là một request từ trình duyệt và phải chờ lượt render đang chạy; nếu chờ quá `AI_TRYON_TIMEOUT_MS` thì báo lỗi, bấm lại là được.
+- Lần chạy đầu sau khi bật AI service chậm hơn nhiều. Trước khi demo nên chạy thử một bộ.
+- Ảnh được thu nhỏ trong trình duyệt (cạnh dài 1600 px, JPEG) để request dưới giới hạn 4,5 MB của Vercel Functions. Giới hạn tốc độ (`rate`) tính riêng cho từng instance.
+- Trọng số CatVTON dùng giấy phép CC BY-NC-SA: chỉ dùng phi thương mại.
+
 ---
 
 ## 2. Lệnh kiểm thử & Xuất tài liệu API
@@ -80,7 +126,7 @@ npm.cmd test
 # Kiểm tra build production frontend
 npm.cmd run build
 
-# Chạy unit tests cho AI Python Microservice (46 test cases; coverage: xem docs/tuan-15/evidence/tests/AI_Python_Tests_Tri.md)
+# Chạy unit tests cho AI Python Microservice (53 test cases; coverage: xem docs/tuan-15/evidence/tests/AI_Python_Tests_Tri.md)
 $env:VTON_ENGINE='viton-hd'; .venv\Scripts\python.exe -m unittest discover -s ai-service -p "test_*.py" -q
 
 # Unit tests cho pipeline HR-VITON trên Kaggle và train trên máy (scripts/hrviton, 18 test cases)

@@ -243,6 +243,117 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(decode_image(response.json()['image']).getpixel((0, 0)), (0, 0, 255))
 
 
+
+class TunnelDeploymentTests(unittest.IsolatedAsyncioTestCase):
+    """Behind a tunnel (Vercel gateway -> local GPU): shared token, short job requests, one render at a time."""
+
+    async def asyncSetUp(self):
+        self.client = httpx.AsyncClient(transport=httpx.ASGITransport(app=vision.app), base_url='http://test')
+        self.body = {'person_image': encode_image(Image.new('RGB', (240, 320), 'red')),
+                     'garments': [{'id': 'rose-knit', 'garment_image': encode_image(Image.new('RGBA', (100, 100), (1, 2, 3, 255)))}]}
+
+    async def asyncTearDown(self):
+        await self.client.aclose()
+
+    async def wait_for(self, job_id):
+        import asyncio
+        for _ in range(200):
+            response = await self.client.get(f'/api/ai/jobs/{job_id}')
+            if response.status_code != 200 or response.json()['status'] == 'completed':
+                return response
+            await asyncio.sleep(0.01)
+        self.fail('job did not finish')
+
+    async def test_token_is_required_on_every_route_when_configured(self):
+        with patch.dict(os.environ, {'AI_SERVICE_TOKEN': 's3cret'}):
+            for headers in ({}, {'X-AI-Token': 'wrong'}):
+                with self.subTest(headers=headers):
+                    self.assertEqual((await self.client.get('/health', headers=headers)).status_code, 401)
+                    response = await self.client.post('/api/ai/try-on/jobs', json=self.body, headers=headers)
+                    self.assertEqual(response.status_code, 401)
+            self.assertEqual((await self.client.get('/health', headers={'X-AI-Token': 's3cret'})).status_code, 200)
+        self.assertEqual((await self.client.get('/health')).status_code, 200)
+
+    async def test_health_advertises_async_jobs(self):
+        self.assertTrue((await self.client.get('/health')).json()['asyncJobs'])
+
+    async def test_job_returns_at_once_and_is_polled_for_the_render(self):
+        import threading
+        release = threading.Event()
+        output = Image.new('RGB', (768, 1024), '#123456')
+        def slow_render(*_):
+            release.wait(5)
+            return output, 'half_body'
+        with patch.object(vision.runtime, 'render', side_effect=slow_render):
+            submitted = await self.client.post('/api/ai/try-on/jobs', json=self.body)
+            self.assertEqual(submitted.status_code, 202)
+            job_id = submitted.json()['jobId']
+            pending = await self.client.get(f'/api/ai/jobs/{job_id}')
+            self.assertIn(pending.json()['status'], ('queued', 'running'))
+            self.assertNotIn('image', pending.json())
+            release.set()
+            done = await self.wait_for(job_id)
+        self.assertEqual(done.status_code, 200)
+        self.assertEqual(done.json()['status'], 'completed')
+        self.assertEqual(done.json()['modelVersion'], vision.runtime.settings.model_version())
+        self.assertEqual(decode_image(done.json()['image']).getpixel((10, 10)), (18, 52, 86))
+        # A lost response can be asked for again; finished jobs go away after the TTL.
+        self.assertEqual((await self.client.get(f'/api/ai/jobs/{job_id}')).json()['status'], 'completed')
+        with patch.object(vision, 'JOB_TTL_SECONDS', -1), patch.object(vision.runtime, 'render', return_value=(output, 'half_body')):
+            await self.client.post('/api/ai/try-on/jobs', json=self.body)
+        self.assertEqual((await self.client.get(f'/api/ai/jobs/{job_id}')).status_code, 404)
+
+    async def test_photo_check_is_available_as_a_job(self):
+        prepared = PreparedPerson(Image.new('RGB', (768, 1024), 'blue'), Image.new('L', (768, 1024)), Image.new('RGB', (768, 1024)), points(), 'half_body')
+        with patch.object(vision.runtime, 'prepare', return_value=prepared):
+            submitted = await self.client.post('/api/ai/validate-and-matting/jobs', json={'image': self.body['person_image']})
+            done = await self.wait_for(submitted.json()['jobId'])
+        self.assertEqual(submitted.status_code, 202)
+        self.assertTrue(done.json()['validationVerified'])
+        broken = await self.client.post('/api/ai/validate-and-matting/jobs', json={'image': 'broken'})
+        self.assertEqual((await self.wait_for(broken.json()['jobId'])).status_code, 422)
+
+    async def test_job_errors_keep_their_status_and_message(self):
+        with patch.object(vision.runtime, 'render', side_effect=ModelUnavailable('Thiếu checkpoint alias.')):
+            job_id = (await self.client.post('/api/ai/try-on/jobs', json=self.body)).json()['jobId']
+            done = await self.wait_for(job_id)
+        self.assertEqual(done.status_code, 503)
+        self.assertEqual(done.json()['detail'], 'Thiếu checkpoint alias.')
+        self.assertEqual((await self.client.post('/api/ai/try-on/jobs', json={**self.body, 'garments': []})).status_code, 422)
+        outer = [{**self.body['garments'][0], 'slot': 'outer'}]
+        bad = await self.client.post('/api/ai/try-on/jobs', json={**self.body, 'garments': outer})
+        self.assertEqual((await self.wait_for(bad.json()['jobId'])).status_code, 422)
+
+    async def test_queue_is_bounded_by_ai_max_queue(self):
+        import threading
+        release = threading.Event()
+        with patch.dict(os.environ, {'AI_MAX_QUEUE': '2'}), \
+                patch.object(vision.runtime, 'render', side_effect=lambda *_: (release.wait(5), (Image.new('RGB', (768, 1024)), 'half_body'))[1]):
+            accepted = [await self.client.post('/api/ai/try-on/jobs', json=self.body) for _ in range(2)]
+            full = await self.client.post('/api/ai/try-on/jobs', json=self.body)
+            release.set()
+            for response in accepted:
+                self.assertEqual((await self.wait_for(response.json()['jobId'])).status_code, 200)
+        self.assertEqual(full.status_code, 503)
+        self.assertIn('đang đầy', full.json()['detail'])
+
+    async def test_renders_never_overlap(self):
+        import threading, time
+        active, peak, lock = [0], [0], threading.Lock()
+        def render(*_):
+            with lock:
+                active[0] += 1
+                peak[0] = max(peak[0], active[0])
+            time.sleep(0.05)
+            with lock:
+                active[0] -= 1
+            return Image.new('RGB', (768, 1024)), 'half_body'
+        with patch.object(vision.runtime, 'render', side_effect=render):
+            ids = [(await self.client.post('/api/ai/try-on/jobs', json=self.body)).json()['jobId'] for _ in range(3)]
+            for job_id in ids:
+                self.assertEqual((await self.wait_for(job_id)).status_code, 200)
+        self.assertEqual(peak[0], 1)
+
 def raw_uri(data, mime='png'):
     import base64
     return f'data:image/{mime};base64,' + base64.b64encode(data).decode('ascii')

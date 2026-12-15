@@ -3,11 +3,16 @@
 Model lifecycle: CatVTON (gen 3, current, default) -> HR-VITON (gen 2, legacy) -> VITON-HD (gen 1, deprecated).
 The older engines stay selectable with VTON_ENGINE for rollback under the same API contract.
 """
+from concurrent.futures import ThreadPoolExecutor
+import hmac
 import logging
 import os
 from pathlib import Path
 import subprocess
 import sys
+import threading
+import time
+import uuid
 
 env_file = Path(__file__).resolve().parents[1] / '.env'
 if env_file.exists():
@@ -30,7 +35,8 @@ if __name__ == '__main__':
         raise SystemExit(subprocess.call([str(project_python), '-X', 'utf8', '-u', str(Path(__file__).resolve()),
                                          *sys.argv[1:]], cwd=project_root))
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 
 from catvton.config import CatVtonSettings
 from catvton.runtime import CatVtonRuntime
@@ -50,7 +56,30 @@ elif ACTIVE_ENGINE == 'viton-hd':
     runtime = VitonRuntime(Settings.from_env())
 else:
     runtime = CatVtonRuntime(CatVtonSettings.from_env())
-app = FastAPI(title='FORME Virtual Try-On AI', version='3.2.0', description='Local CatVTON / VITON-HD / HR-VITON inference service.')
+app = FastAPI(title='FORME Virtual Try-On AI', version='3.3.0', description='Local CatVTON / VITON-HD / HR-VITON inference service.')
+
+# Short-request jobs: the caller submits work, then polls GET /api/ai/jobs/{id}. Through a tunnel
+# a request that waits for the GPU would be cut (Cloudflare: about 100 s). The runtime lock already
+# runs one render at a time; one worker per step keeps renders in order and lets a photo
+# check go next instead of waiting behind every queued render.
+WORKERS = {name: ThreadPoolExecutor(max_workers=1, thread_name_prefix=name) for name in ('prepare', 'render')}
+JOBS = {}
+JOBS_LOCK = threading.Lock()
+JOB_TTL_SECONDS = 30 * 60
+
+
+def service_token():
+    return os.environ.get('AI_SERVICE_TOKEN', '').strip()
+
+
+@app.middleware('http')
+async def require_token(request: Request, call_next):
+    """With AI_SERVICE_TOKEN set (always, once the service is exposed through a tunnel),
+    every request must carry it in X-AI-Token."""
+    token = service_token()
+    if token and not hmac.compare_digest(request.headers.get('x-ai-token', '').encode(), token.encode()):
+        return JSONResponse({'detail': 'Thiếu hoặc sai X-AI-Token.'}, status_code=401)
+    return await call_next(request)
 
 
 def engine_label():
@@ -60,7 +89,7 @@ def engine_label():
 @app.get('/health')
 @app.get('/api/health')
 def health():
-    return runtime.status()
+    return {**runtime.status(), 'asyncJobs': True}
 
 
 @app.post('/api/ai/validate-and-matting')
@@ -138,6 +167,42 @@ def try_on(req: TryOnRequest):
     except Exception as exc:
         logger.exception('%s inference failed', engine_label())
         raise HTTPException(503, f'{engine_label()} chưa tạo được kết quả. Kiểm tra checkpoint, bộ nhớ GPU và log dịch vụ.') from exc
+
+
+def submit_job(worker, work, req):
+    cutoff = time.monotonic() - JOB_TTL_SECONDS
+    job_id = uuid.uuid4().hex
+    with JOBS_LOCK:
+        for old in [key for key, job in JOBS.items() if job['created'] < cutoff and job['future'].done()]:
+            del JOBS[old]
+        if sum(not job['future'].done() for job in JOBS.values()) >= max(1, int(os.environ.get('AI_MAX_QUEUE') or 16)):
+            raise HTTPException(503, 'Hàng đợi thử đồ đang đầy. Vui lòng thử lại sau.')
+        JOBS[job_id] = {'future': WORKERS[worker].submit(work, req), 'created': time.monotonic()}
+    return {'success': True, 'jobId': job_id, 'status': 'queued'}
+
+
+@app.post('/api/ai/validate-and-matting/jobs', status_code=202)
+def submit_prepare(req: PrepareRequest):
+    return submit_job('prepare', prepare, req)
+
+
+@app.post('/api/ai/try-on/jobs', status_code=202)
+def submit_try_on(req: TryOnRequest):
+    return submit_job('render', try_on, req)
+
+
+@app.get('/api/ai/jobs/{job_id}')
+def job_result(job_id: str):
+    with JOBS_LOCK:
+        job = JOBS.get(job_id)
+    if job is None:
+        raise HTTPException(404, 'Không tìm thấy job thử đồ (đã hết hạn hoặc AI service vừa khởi động lại).')
+    future = job['future']
+    if not future.done():
+        return {'success': True, 'jobId': job_id, 'status': 'running' if future.running() else 'queued'}
+    # Kept until JOB_TTL_SECONDS, so a caller that lost this response can ask again.
+    result = future.result()  # re-raises the HTTPException of the work with its status and detail
+    return {**result, 'jobId': job_id, 'status': 'completed'}
 
 
 if __name__ == '__main__':

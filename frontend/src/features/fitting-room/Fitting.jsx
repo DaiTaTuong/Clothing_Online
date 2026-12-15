@@ -243,6 +243,22 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     };
   }, [cameraActive]);
 
+  // The AI service works at 768×1024, so a 12 MP photo only costs upload time. Scaling the
+  // long side to 1600 px as JPEG also keeps requests under the 4.5 MB body limit of
+  // Vercel Functions (a 10 MB photo would be about 13 MB once base64-encoded).
+  async function fitForUpload(dataUrl, maxSide = 1600) {
+    const img = new Image();
+    img.src = dataUrl;
+    await img.decode();
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    if (scale === 1 && dataUrl.length < 2_500_000) return dataUrl;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.92);
+  }
+
   function handleFileUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -256,9 +272,16 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
       return;
     }
     const reader = new FileReader();
-    reader.onload = ev => {
+    reader.onload = async ev => {
+      let image;
+      try {
+        image = await fitForUpload(ev.target.result);
+      } catch {
+        setStep1Error('Không đọc được ảnh. Vui lòng chọn ảnh khác.');
+        return;
+      }
       invalidateResult(true);
-      setPersonImage(ev.target.result);
+      setPersonImage(image);
       setMattedImage(null);
       setResultImage(null);
       setResultJobId(null);
@@ -279,7 +302,7 @@ export function Fitting({ session, products, itemId, itemsParam, look, navigate,
     canvas.height = video.videoHeight || 1024;
     const ctx = canvas.getContext('2d');
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/png');
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
     invalidateResult(true);
     setPersonImage(dataUrl);
     setMattedImage(null);

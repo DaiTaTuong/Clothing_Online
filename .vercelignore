@@ -1,0 +1,18 @@
+# Only the web app and gateway deploy to Vercel; the AI service and its weights stay on the GPU machine.
+.env
+.env.*
+!.env.example
+.runtime/
+.venv/
+ai-service/
+models/
+dataset/
+notebooks/
+scripts/hrviton/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+TAI_KHOAN_QUAN_TRONG.txt
+docs/tuan-*/
