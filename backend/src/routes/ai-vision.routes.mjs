@@ -3,7 +3,7 @@ import { resolve, sep } from 'node:path';
 import sharp from 'sharp';
 import { byId } from '../../../data/catalog.mjs';
 import { digest, fail } from '../platform/store.mjs';
-import { imageBytes, inferTryOn, modelStatus, serviceRequest } from '../modules/tryon/client.mjs';
+import { imageBytes, inferTryOn, modelStatus, preparePhoto, submitTryOn } from '../modules/tryon/client.mjs';
 import { configuredEngine, ENGINES } from '../modules/tryon/engines.mjs';
 
 async function garmentBytes(root, source, fallbackLocal = null) {
@@ -39,7 +39,7 @@ export async function handleAiVisionRoutes(ctx) {
     if (image.metadata.width < 200 || image.metadata.height < 200 || image.metadata.width > image.metadata.height * 1.85) {
       throw fail(400, 'INVALID_IMAGE', 'Ảnh cần tối thiểu 200×200 px, thấy rõ mặt, vai, tay và hông.');
     }
-    const result = await serviceRequest('/api/ai/validate-and-matting', {
+    const result = await preparePhoto({
       image: data.image, keep_background: data.keepBackground !== false,
       preferred_framing: data.preferredFraming || null,
     });
@@ -113,9 +113,10 @@ export async function handleAiVisionRoutes(ctx) {
     const source = await sharp(person.bytes, { limitInputPixels: 25_000_000 }).rotate().png().toBuffer();
     const key = digest(JSON.stringify([status.engine + '-v1', status.modelVersion, status.preprocessingVersion,
       process.env.AI_SERVICE_URL, digest(source), garmentDigests, data.framing || 'auto']));
+    const personImage = 'data:image/png;base64,' + source.toString('base64');
     const queued = await jobs.queueAiTryOn(s.owner, key, products[0], source, status.modelVersion,
-      () => inferTryOn('data:image/png;base64,' + source.toString('base64'), payloads, status.modelVersion),
-      { forceRefresh: data.forceRefresh === true, framing: data.framing, engine: status.engine, productIds: products.map(item => item.id) });
+      () => inferTryOn(personImage, payloads, status.modelVersion, { poll: status.asyncJobs === true }),
+      { submit: status.asyncJobs === true ? () => submitTryOn(personImage, payloads) : null, forceRefresh: data.forceRefresh === true, framing: data.framing, engine: status.engine, productIds: products.map(item => item.id) });
     json(res, { success: true, ...queued }, queued.status === 'completed' ? 200 : 202);
     return true;
   }
