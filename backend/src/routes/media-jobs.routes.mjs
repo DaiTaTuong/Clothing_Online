@@ -35,7 +35,7 @@ export async function handleMediaJobsRoutes(ctx) {
   }
 
   if (p.startsWith('/api/jobs/') && m === 'GET') {
-    const row = await jobs.job(s.owner, p.split('/').at(-1));
+    const row = await jobs.refresh(s.owner, p.split('/').at(-1));
     if (!row) throw fail(404, 'NOT_FOUND', 'Không tìm thấy tác vụ.');
     json(res, jobs.view(row));
     return true;

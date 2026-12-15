@@ -4,14 +4,28 @@ import { byId } from '../../../../data/catalog.mjs';
 import { mannequin } from '../../../../shared/contracts/mannequin.mjs';
 import { sampleProfile } from '../../../../shared/contracts/index.mjs';
 import { day, digest, fail, now, uuid } from '../../platform/store.mjs';
+import { collectTryOn } from './client.mjs';
 import { configuredEngine } from './engines.mjs';
+import { keepAlive, serverless } from '../../platform/background.mjs';
+
+// On Vercel no process outlives a request for long (maxDuration), so a render is submitted to the
+// AI service and collected by refresh() whenever the browser polls the job. A job that was
+// never handed over dies with its instance; a handed-over one gets AI_JOB_DEADLINE_MS.
+const HANDOVER_MS = 120000;
+const deadline = () => Math.max(HANDOVER_MS, Number(process.env.AI_JOB_DEADLINE_MS) || 900000);
+const expired = (row, p) => serverless && ['queued', 'processing'].includes(row.status)
+  && now() - Number(row.created) > (p.aiJobId ? deadline() : HANDOVER_MS);
+const STALE_ERROR = 'Tác vụ thử đồ đã quá thời gian xử lý. Hãy thử lại.';
 
 export async function createJobs(store) {
   const { get, all, run } = store;
   let aiTail = Promise.resolve();
   let pendingCount = 0;
   const registrations = new Map();
-  await run("UPDATE jobs SET status='failed' WHERE status IN ('queued','processing')");
+  // A single server that restarts has lost every running job. Serverless instances start
+  // all the time while others are still working, so there only expired jobs are closed.
+  if (serverless) await run("UPDATE jobs SET status='failed' WHERE status IN ('queued','processing') AND created<?", now() - deadline());
+  else await run("UPDATE jobs SET status='failed' WHERE status IN ('queued','processing')");
   const readMedia = (owner, id) => get('SELECT * FROM media WHERE id=? AND owner=? AND expires>?', id, owner, now());
   const insert = async (owner, kind, data) => {
     const id = uuid(), expires = now() + day;
@@ -58,6 +72,11 @@ export async function createJobs(store) {
   }
   function view(row) {
     const p = JSON.parse(row.payload);
+    if (expired(row, p)) {
+      row = { ...row, status: 'failed' };
+      p.error = STALE_ERROR;
+      p.errorCode = 'VTON_TIMEOUT';
+    }
     return {
       jobId: row.id,
       type: row.type,
@@ -80,6 +99,30 @@ export async function createJobs(store) {
     };
   }
   const job = (owner, id) => get('SELECT * FROM jobs WHERE id=? AND owner=? AND expires>?', id, owner, now());
+  // Reads a job; on Vercel also collects a finished render from the AI service first.
+  async function refresh(owner, id) {
+    const row = await job(owner, id);
+    if (!serverless || row?.status !== 'processing') return row;
+    const p = JSON.parse(row.payload);
+    if (!p.aiJobId || expired(row, p)) return row;
+    let fields, result;
+    try {
+      result = await collectTryOn(p.aiJobId, p.modelVersion);
+      if (!result) return row;
+      fields = { stage: 'ready', engine: result.engine, modelVersion: result.modelVersion,
+        framing: result.framing || p.framing, warnings: result.warnings || [] };
+    } catch (error) {
+      if (error.code === 'AI_UNAVAILABLE') return row; // tunnel hiccup: the next poll asks again
+      fields = { stage: 'failed', error: error.message, errorCode: error.code || 'VTON_FAILED' };
+    }
+    await store.txn(async () => {
+      if ((await job(owner, id))?.status !== 'processing') return; // another poll was first
+      if (result) fields.imageId = (await insert(owner, 'try-on', result.buffer)).id;
+      await run("UPDATE jobs SET status=?,payload=? WHERE id=? AND owner=? AND status='processing'",
+        result ? 'completed' : 'failed', JSON.stringify({ ...p, ...fields }), id, owner);
+    });
+    return job(owner, id);
+  }
   async function create(owner, type, body) {
     const state = await store.state(owner);
     if (body.profileVersion !== state.profileVersion) throw fail(409, 'STALE_PROFILE', 'Hồ sơ đã thay đổi. Hãy tải lại phiên.');
@@ -120,7 +163,7 @@ export async function createJobs(store) {
       Object.assign(p, { stage }, fields);
       return run('UPDATE jobs SET status=?,payload=? WHERE id=? AND owner=?', status, JSON.stringify(p), id, owner);
     };
-    void (async () => {
+    keepAlive((async () => {
       try {
         await delay(150);
         if (!(await job(owner, id))) return;
@@ -136,7 +179,7 @@ export async function createJobs(store) {
       } catch (err) {
         await update('failed', 'failed', { error: 'Không tạo được ảnh minh họa. Hãy thử lại.' });
       }
-    })();
+    })());
     return view(await job(owner, id));
   }
   async function save(owner, id, user) {
@@ -159,8 +202,9 @@ export async function createJobs(store) {
         const rows = await all("SELECT * FROM jobs WHERE owner=? AND type='try-on' AND cache_key=? AND expires>? ORDER BY created DESC", owner, cacheKey, now());
         for (const row of rows) {
           const metadata = JSON.parse(row.payload);
-          if (['queued', 'processing'].includes(row.status) || (row.status === 'completed' && await readMedia(owner, metadata.imageId))) {
-            return { ...view(row), cached: row.status === 'completed', reused: true };
+          const current = view(row);
+          if (['queued', 'processing'].includes(current.status) || (current.status === 'completed' && await readMedia(owner, metadata.imageId))) {
+            return { ...current, cached: current.status === 'completed', reused: true };
           }
         }
       }
@@ -190,7 +234,9 @@ export async function createJobs(store) {
         throw error;
       }
       const initial = view(await job(owner, id));
-      aiTail = aiTail.then(async () => {
+      // The AI service queues submitted renders itself, so a handover need not wait its turn here.
+      const handover = serverless && options.submit;
+      const work = (handover ? Promise.resolve() : aiTail).then(async () => {
         const row = await job(owner, id);
         if (!row) return;
         const p = JSON.parse(row.payload);
@@ -199,6 +245,11 @@ export async function createJobs(store) {
           await run('UPDATE jobs SET status=?,payload=? WHERE id=? AND owner=?', status, JSON.stringify(p), id, owner);
         };
         try {
+          if (handover) {
+            const aiJobId = await options.submit();
+            await update('processing', { stage: 'inference', aiJobId });
+            return;
+          }
           await update('processing', { stage: 'inference' });
           const result = await render();
           if (!(await job(owner, id))) return;
@@ -211,6 +262,8 @@ export async function createJobs(store) {
           await update('failed', { stage: 'failed', error: error.message || 'Model thử đồ chưa tạo được kết quả.', errorCode: error.code || 'VTON_FAILED' });
         }
       }).catch(error => console.error('VITON job storage error:', error.message)).finally(() => { pendingCount--; });
+      aiTail = Promise.all([aiTail, work]);
+      keepAlive(work);
       return { ...initial, cached: false, reused: false };
     })();
     registrations.set(registrationKey, registration);
@@ -225,6 +278,7 @@ export async function createJobs(store) {
     save,
     view,
     job,
+    refresh,
     invalidateFace,
     queueAiTryOn,
     drain: () => aiTail,
