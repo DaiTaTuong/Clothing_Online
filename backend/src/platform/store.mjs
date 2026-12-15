@@ -459,7 +459,6 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
         throw fail(422, 'INVALID_INVENTORY', `Không thể giảm quá số lượng hiện có (còn ${previous}).`);
       }
       await run('UPDATE inventory SET quantity=?, updated=? WHERE product_id=? AND size=?', quantity, now(), productId, size);
-      invalidateCatalogCache();
       return { productId, size, previous, quantity };
     });
     stockCache.invalidate();

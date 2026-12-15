@@ -1,19 +1,24 @@
-# Gateway -> AI service resilience — 2026-12-12 18:39, v26.7.0
-# Lệnh: node --test --test-reporter=spec tests/ai-gateway-resilience.test.mjs
+# Gateway AI: resilience + model lifecycle — 2026-12-12 19:54, v26.7.0
+# Lệnh: node --test --test-reporter=spec tests/ai-gateway-resilience.test.mjs tests/ai-engines.test.mjs
 
+▶ Vòng đời model thử đồ: CatVTON là engine hiện hành, HR-VITON và VITON-HD là bản cũ chọn lại được
+  ✔ Thứ tự thế hệ và trạng thái của từng engine (1.1773ms)
+  ✔ Không cấu hình hoặc cấu hình sai VTON_ENGINE thì dùng CatVTON (0.2644ms)
+  ✔ Khả năng công bố cho giao diện đi theo engine đang chọn (0.2503ms)
+✔ Vòng đời model thử đồ: CatVTON là engine hiện hành, HR-VITON và VITON-HD là bản cũ chọn lại được (2.6309ms)
 ▶ Gateway AI: timeout, mất kết nối và lỗi từ AI service trả mã lỗi rõ ràng, gateway vẫn phục vụ tiếp
-  ✔ Thời gian chờ model nằm trong khoảng 30 giây – 15 phút, mặc định 10 phút (0.5812ms)
-  ✔ AI service treo quá hạn: hủy yêu cầu và trả 503 AI_UNAVAILABLE (320.9413ms)
-  ✔ Không kết nối được AI service hoặc chưa cấu hình: 503, trạng thái chuyển sang chưa sẵn sàng (0.9471ms)
-  ✔ Ảnh nhiều người/thiếu mặt (AI trả 400 hoặc 422) thành 422 AI_VALIDATION_ERROR giữ nguyên lý do (5.2832ms)
-  ✔ AI service lỗi 5xx hoặc trả dữ liệu không phải JSON: 503, không lộ chi tiết nội bộ (5.9289ms)
-  ✔ Không có fallback ảnh giả: engine lạ hoặc /health sai hợp đồng bị từ chối (3.4137ms)
-✔ Gateway AI: timeout, mất kết nối và lỗi từ AI service trả mã lỗi rõ ràng, gateway vẫn phục vụ tiếp (344.1388ms)
-ℹ tests 7
+  ✔ Thời gian chờ model nằm trong khoảng 30 giây – 15 phút, mặc định 10 phút (0.5868ms)
+  ✔ AI service treo quá hạn: hủy yêu cầu và trả 503 AI_UNAVAILABLE (318.1858ms)
+  ✔ Không kết nối được AI service hoặc chưa cấu hình: 503, trạng thái chuyển sang chưa sẵn sàng (1.1026ms)
+  ✔ Ảnh nhiều người/thiếu mặt (AI trả 400 hoặc 422) thành 422 AI_VALIDATION_ERROR giữ nguyên lý do (4.6665ms)
+  ✔ AI service lỗi 5xx hoặc trả dữ liệu không phải JSON: 503, không lộ chi tiết nội bộ (4.6953ms)
+  ✔ Không có fallback ảnh giả: engine lạ hoặc /health sai hợp đồng bị từ chối (2.9586ms)
+✔ Gateway AI: timeout, mất kết nối và lỗi từ AI service trả mã lỗi rõ ràng, gateway vẫn phục vụ tiếp (339.1795ms)
+ℹ tests 11
 ℹ suites 0
-ℹ pass 7
+ℹ pass 11
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 479.0115
+ℹ duration_ms 478.3859
