@@ -92,6 +92,8 @@ Thử chunk lớn hơn không nhanh hơn: chunk 4096 mất 17,8 s attention/bư�
 | **DPM++ 15 bước, guidance ở nửa đầu** | **26,2 s** | **nhanh hơn 2,6×** | tương đương |
 | DDIM 30 bước, 576×768 | 20,9 s | nhanh hơn 3,2× | **hỏng**: sai màu, tay áo vỡ |
 
+**Cấu hình dùng khi demo (16/12):** máy GPU đặt `CATVTON_SCHEDULER=dpm++`, `CATVTON_STEPS=15`; mặc định trong code vẫn là DDIM 30 bước. Đo qua web đã deploy, từ lúc gửi yêu cầu đến khi có ảnh, 1 món (áo Dot), 3 ảnh người: 57,7 s (lượt đầu), 38,3 s và 40,5 s. Trên ảnh 0214, áo Prune xấu hơn DDIM 30 bước (tay áo bị đứt ở khuỷu); áo Dot và quần Indigo, Camo, Jardin nhìn tương đương.
+
 Mới thử 3 cặp ảnh áo và nhận xét bằng mắt, chưa có điểm chất lượng, nên mặc định chưa đổi. Bỏ guidance ở nửa sau mới có trong bản thử, chưa có trong mã nguồn.
 
 **Đề xuất tiếp theo (chưa đo):**
