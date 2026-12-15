@@ -180,15 +180,15 @@ Mỗi engine có `modelVersion` riêng, nằm trong khóa cache:
 
 * **VITON-HD:** `VITON_MODEL_VERSION` (`pretrained-v1`), đóng băng.
 
-Số đo hiệu năng CatVTON đo qua gateway trên **AMD RX 9060 XT 16 GB (ROCm)**, fp16, DPM++ 20 bước, 768×1024 ([AI_Benchmark_Tri.md](evidence/ai-benchmark/AI_Benchmark_Tri.md)):
+Số đo hiệu năng CatVTON đo qua gateway trên **AMD RX 9060 XT 16 GB (ROCm)**, UNet fp16, VAE fp32, DDIM 30 bước, 768×1024 ([AI_Benchmark_Tri.md](evidence/ai-benchmark/AI_Benchmark_Tri.md)):
 
   | Phép đo | Trung bình (p95) |
   | :--- | :---: |
-  | Cache miss 1 món / 2 món / 3 món (đầu-cuối) | 48,7 s (49,5 s) / 98,2 s (98,6 s) / 143,0 s (145,2 s) |
-  | Cache hit SHA-256 | 63,8 ms (90,4 ms) |
-  | VRAM đỉnh (tiến trình AI service) | 5,0 GiB khi model đã nạp; 5,5 GiB lúc khởi động lạnh |
+  | Cache miss 1 món / 2 món / 3 món (đầu-cuối) | 72,2 s (73,4 s) / 139,6 s (140,9 s) / 206,4 s (207,1 s) |
+  | Cache hit SHA-256 | 58,5 ms (81,0 ms) |
+  | VRAM đỉnh (tiến trình AI service) | 5,3 GiB khi model đã nạp; 5,7 GiB lúc khởi động lạnh |
 
-  Đổi `modelVersion` (hoặc cấu hình `ddim` 30 bước / `vae-fp32` / `segformer-b2-clothes-v4` ở PR #49) làm khoá cache SHA-256 thay đổi, nên sau khi nâng cấp hoặc rollback engine, lượt đầu mỗi ảnh sẽ là cache miss. Chưa đo trên RTX 3050 6 GB (nơi model phải offload qua CPU) hoặc cấu hình `ddim` 30 bước mới.
+  Đổi `modelVersion` (hoặc cấu hình `ddim` 30 bước / `vae-fp32` / `segformer-b2-clothes-v4` ở PR #49) làm khoá cache SHA-256 thay đổi, nên sau khi nâng cấp hoặc rollback engine, lượt đầu mỗi ảnh sẽ là cache miss. Đối chứng cùng buổi đo, `dpm++` 20 bước mất 45,9 s/món. Chưa đo trên RTX 3050 6 GB (nơi model phải offload qua CPU).
 
 ### 3.4. Chuyển engine và rollback
 
