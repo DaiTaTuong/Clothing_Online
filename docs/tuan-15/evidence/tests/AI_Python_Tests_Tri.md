@@ -38,7 +38,7 @@ Chi tiết từng dòng: [python-ai-service-coverage.txt](python-ai-service-cove
 | 2 | Định dạng thật quyết định, không tin nhãn MIME (JPEG gửi dưới nhãn PNG vẫn đọc đúng là JPEG) | Pillow kiểm tra byte thật, chỉ nhận PNG/JPEG/WebP | `test_the_real_format_decides_not_the_declared_mime` |
 | 3 | Pixel bomb 30 MP (PNG chỉ vài KB), payload > 10 MB, ảnh < 200 px hoặc quá ngang | `422` "vượt giới hạn 25 triệu điểm ảnh", model không chạy | `test_oversized_uploads_and_pixel_bombs_are_rejected` |
 | 4 | Trường lạ (`callback_url`), thiếu/sai kiểu trường, `framing` không hợp lệ, > 4 món, `id` rỗng hoặc > 100 ký tự, JSON hỏng | `422` (Pydantic `extra='forbid'`) | `test_request_shape_is_strict` |
-| 5 | Hai người, không có người, che mặt, ảnh cận thiếu hông | `422` kèm lý do tiếng Việt, không trả ảnh | `test_several_people_or_no_visible_face_get_a_reason_and_no_image` |
+| 5 | Hai người, không có người, che mặt, ảnh cận thiếu hông (engine VITON-HD/HR-VITON, dùng nhận dạng tư thế). **CatVTON chặn ảnh không có người và không thấy đầu, nhưng chưa chặn ảnh nhiều người** | `422` kèm lý do tiếng Việt, không trả ảnh | `test_several_people_or_no_visible_face_get_a_reason_and_no_image` |
 | 6 | CatVTON: 4 món, loại `hat`; suy luận đúng slot (đầm, quần, blazer) | `422` trước khi chạy model; slot đúng | `test_catvton_contract_limits_items_and_slots` |
 | 7 | Model lỗi bất ngờ (hết VRAM, `MemoryError`) | `503` thông điệp chung, **không lộ** đường dẫn checkpoint/traceback; `/health` và request sau vẫn chạy | `test_unexpected_failures_return_503_without_internals_and_the_service_keeps_serving` |
 | 8 | AI service treo quá hạn | Gateway hủy request (`AbortSignal.timeout`), trả `503 AI_UNAVAILABLE`, request sau vẫn chạy | `ai-gateway-resilience.test.mjs` |
@@ -49,7 +49,7 @@ Chi tiết từng dòng: [python-ai-service-coverage.txt](python-ai-service-cove
 
 ## 4. Khác biệt so với bản phân công
 
-- **Ảnh nhiều người/thiếu mặt trả `422`, không phải `400`.** AI service dùng `422 Unprocessable Entity` cho ảnh đúng định dạng nhưng không dùng được. Gateway giữ `422 AI_VALIDATION_ERROR`. `400 INVALID_IMAGE` chỉ dùng ở Gateway cho ảnh sai định dạng/hỏng/< 200 px trước khi gọi AI.
+- **Ảnh nhiều người (engine cũ)/thiếu mặt trả `422`, không phải `400`.** AI service dùng `422 Unprocessable Entity` cho ảnh đúng định dạng nhưng không dùng được. Gateway giữ `422 AI_VALIDATION_ERROR`. `400 INVALID_IMAGE` chỉ dùng ở Gateway cho ảnh sai định dạng/hỏng/< 200 px trước khi gọi AI.
 - **Timeout Gateway không phải 25 s/35 s.** `AI_TRYON_TIMEOUT_MS` mặc định 600 000 ms (10 phút), giới hạn 30 s – 15 phút; `/health` dùng 5 s. Test khóa các giá trị này.
 - **Không có fallback tạo ảnh.** Khi AI lỗi, job đánh dấu `failed` và báo lỗi rõ ràng. Fallback chỉ nằm ở `/api/ai/status` (trả `ready:false` thay vì lỗi) để giao diện ẩn nút thử đồ.
 

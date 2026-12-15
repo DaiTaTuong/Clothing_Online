@@ -63,7 +63,7 @@
 | :--- | :--- | :-: | :--- |
 | **Doãn Duy Lợi** | `DoanLoicode` (42), `LoiDoancode` (15) | **57** | Phân hệ 01 (Gateway `server.mjs`, Identity/Cognito OTP/RBAC/Profile, Admin Product CRUD, `store.mjs` PG/SQLite 10 bảng lõi, `common-schemas.json`), Lead Security Review (`tests/security.test.mjs`) & Ops/Monitoring. |
 | **Nguyễn Xuân Tường** *(Nhóm trưởng)* | `Nguyen Xuan Tuong` (24), `DaiTaTuong` (6) | **30** | Phân hệ 02 (Catalog, Search, Cart, Checkout `POST/GET /api/orders`, `v1 → v2`), Shop/Account/Seller UI, Postman, `Lifecycle_Plan.md`, `API_Quickstart_DX.md`, tổng hợp báo cáo/slide & release `v1.0.0`. |
-| **An Đức Minh Trí** | `Her55chers` | **26** | Phân hệ 05 (`ai-service/app.py`, HR-VITON Kaggle, CatVTON, Gateway Proxy `ai-vision.routes.mjs`, SHA-256 cache), 42 Python tests + 7 resilience tests & AI Model Lifecycle. |
+| **An Đức Minh Trí** | `Her55chers` | **26** | Phân hệ 05 (`ai-service/app.py`, HR-VITON Kaggle, CatVTON, Gateway Proxy `ai-vision.routes.mjs`, SHA-256 cache), 46 Python tests + 11 gateway AI tests, AI benchmark & AI Model Lifecycle. |
 | **Hoàng Lâm Tùng** | `hoanglamtung261106` | **24** | Phân hệ 03 (AI Stylist `stylist.routes.mjs`, `rules.mjs`, `llm.mjs`, `validateAndOrderOutfit`, dataset 17 SP chuẩn hóa), Lead Automated Test Report & Coverage Analysis. |
 | **Nguyễn Phúc Thành** | `Nguyen Phuc Thanh` (13), `NguyenPhucThanh206` (2) | **15** | Phân hệ 04 (`media-jobs.routes.mjs`, `jobs.mjs`, Fitting Room UI `Fitting.jsx`, `media-jobs.test.mjs`, E2E smoke), Lead Backend Load Testing (`Performance_Evidence.md`) & Kịch bản Demo. |
 
