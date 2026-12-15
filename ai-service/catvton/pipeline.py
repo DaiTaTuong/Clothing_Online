@@ -7,6 +7,7 @@ the same torch.cuda API.
 from collections import OrderedDict
 import gc
 import hashlib
+import logging
 import numpy as np
 import torch
 from torch.nn import functional as F
@@ -14,6 +15,8 @@ from PIL import Image, ImageFilter
 
 from viton.errors import ModelUnavailable
 from viton.images import garment_inputs
+
+logger = logging.getLogger(__name__)
 
 
 class SkipAttnProcessor(torch.nn.Module):
@@ -28,6 +31,8 @@ class SkipAttnProcessor(torch.nn.Module):
 # PyTorch build has no memory-efficient kernel (AMD ROCm on Windows): SDPA's plain kernel would
 # otherwise materialise the full 24k x 24k attention matrix (about 36 GiB at 768x1024).
 ATTENTION_CHUNK = 0
+
+VAE_TILE = 512
 
 
 def chunked_attention(query, key, value, chunk, attn_mask=None):
@@ -191,7 +196,8 @@ class CatVtonEngine:
             self._is_ddim = True
         self.vae = AutoencoderKL.from_pretrained(str(self.settings.vae_dir), torch_dtype=torch.float32, local_files_only=True)
         self.vae.enable_slicing()
-        self.vae.enable_tiling()
+        if self.settings.vae_tiling == '1':
+            self._tile_vae()
         if self.device.type == 'cuda':
             self.vae.to(memory_format=torch.channels_last)
         self.vae.eval().requires_grad_(False)
@@ -245,9 +251,32 @@ class CatVtonEngine:
             return tensor.to(self.device, dtype=target_dtype, non_blocking=True)
         return tensor.to(self.device, dtype=target_dtype)
 
+    def _tile_vae(self):
+        # diffusers defaults to 256 px tiles for this VAE. Each tile is normalised on its own, so
+        # colours drift between tiles; 512 px keeps the drift smaller when tiling is unavoidable.
+        self.vae.enable_tiling()
+        self.vae.tile_sample_min_size = VAE_TILE
+        self.vae.tile_latent_min_size = VAE_TILE // 8
+
+    def _run_vae(self, call):
+        """Run the VAE on the whole image; in auto mode fall back to tiles when memory runs out.
+
+        cudnn.benchmark stays off here: while it tries convolution algorithms, the first
+        768x1024 pass peaks at about 9 GiB instead of 2.6 GiB (RX 9060 XT)."""
+        with torch.backends.cudnn.flags(enabled=True, benchmark=False):
+            try:
+                return call()
+            except torch.OutOfMemoryError:
+                if self.settings.vae_tiling != 'auto' or self.vae.use_tiling:
+                    raise
+            logger.warning('Not enough GPU memory for a full-image VAE pass; switching to %d px tiles.', VAE_TILE)
+            self._tile_vae()
+            self._clear_cuda()
+            return call()
+
     def _encode_vae(self, tensor):
         tensor = self._to_device(tensor, dtype=torch.float32)
-        latent = self.vae.encode(tensor).latent_dist.sample()
+        latent = self._run_vae(lambda: self.vae.encode(tensor).latent_dist.sample())
         return (latent * self.vae.config.scaling_factor).to(dtype=self.dtype)
 
     def render(self, prepared, garment, mask=None, slot='top'):
@@ -337,7 +366,8 @@ class CatVtonEngine:
             # Stage 3: VAE decode on GPU in fp32 to prevent color shift
             self.vae.to(self.device)
             person_latents = latents.split(latents.shape[concat_dim] // 2, dim=concat_dim)[0]
-            decoded = self.vae.decode(person_latents.to(dtype=torch.float32) / self.vae.config.scaling_factor).sample
+            person_latents = person_latents.to(dtype=torch.float32) / self.vae.config.scaling_factor
+            decoded = self._run_vae(lambda: self.vae.decode(person_latents).sample)
             self._park(self.vae)
 
         pixels = ((decoded[0].float().cpu() / 2.0 + 0.5).clamp(0, 1).permute(1, 2, 0).numpy() * 255.0).round().astype(np.uint8)
