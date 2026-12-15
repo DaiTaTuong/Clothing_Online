@@ -8,8 +8,9 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { createApp } from '../backend/src/server.mjs';
 import { answer, ranked } from '../backend/src/modules/stylist/rules.mjs';
+import { extractJsonReplyPreview, selectCatalogForPrompt } from '../backend/src/modules/stylist/llm.mjs';
 import { products, unregisterProduct } from '../data/catalog.mjs';
-import { sampleProfile } from '../shared/contracts/index.mjs';
+import { fitSize, sampleProfile } from '../shared/contracts/index.mjs';
 
 test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, tồn kho và ngân sách', () => {
   const cases = [
@@ -39,6 +40,10 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
     ['áo hai dây đi chơi',p=>p.cut==='tank'&&p.occasions.includes('casual')],
     ['quần ống đứng',p=>p.cut==='pants'],
     ['đầm ôm công sở',p=>p.cut==='dress'&&p.occasions.includes('office')],
+    ['áo giá trên 500k',p=>p.category==='tops'&&p.price>=500000],
+    ['quần trên 500.000',p=>p.category==='bottoms'&&p.price>=500000],
+    ['áo từ 400k đến 700k',p=>p.category==='tops'&&p.price>=400000&&p.price<=700000],
+    ['quần từ 500k trở lên',p=>p.category==='bottoms'&&p.price>=500000],
   ];
   for (const [q,accept] of cases) {
     const { results } = ranked({q},sampleProfile);
@@ -86,6 +91,65 @@ test('Truy vấn AI Stylist tuân thủ danh mục, màu sắc, dịp mặc, t�
   const pronReply=answer('từ giờ xưng em gọi anh nhé',sampleProfile,null);
   assert.equal(pronReply.cards.length,0);
   assert.match(pronReply.text,/em.*anh/i);
+  const cheapestTops=ranked({q:'áo giá rẻ nhất'},sampleProfile,true).results;
+  assert.ok(cheapestTops.length>=2 && cheapestTops[0].product.price<=cheapestTops[1].product.price);
+  const priciestTops=ranked({q:'áo đắt nhất'},sampleProfile,true).results;
+  assert.ok(priciestTops.length>=2 && priciestTops[0].product.price>=priciestTops[1].product.price);
+  const popularItems=ranked({q:'đầm bán chạy'},sampleProfile,true).results;
+  assert.ok(popularItems.length>0 && popularItems.every(r=>r.product.category==='dresses'));
+  for (const offTopic of ['hôm nay thời tiết thế nào','asdfghjkl','2 + 2 bằng mấy']) {
+    const reply = answer(offTopic, sampleProfile, null);
+    assert.equal(reply.cards.length, 0, offTopic);
+    assert.match(reply.text, /chưa hiểu|không biết|ngoài phạm vi/i, offTopic);
+  }
+  const firstTopsReply = answer('áo đi làm', sampleProfile, null);
+  const altTopsReply = answer('còn mẫu nào khác không?', sampleProfile, null, [
+    { role: 'user', text: 'áo đi làm' },
+    { role: 'assistant', text: firstTopsReply.text, cards: firstTopsReply.cards.map(c => ({ productId: c.productId })) },
+  ]);
+  assert.ok(altTopsReply.cards.length > 0);
+  assert.ok(!altTopsReply.cards.some(c => firstTopsReply.cards.some(prev => prev.productId === c.productId)));
+  const currentTee = products.find(p => p.id === 'sage-tee');
+  const pairCurrentReply = answer('mẫu này phối với đồ gì đẹp?', sampleProfile, currentTee);
+  assert.equal(pairCurrentReply.cards.length, 2);
+  assert.equal(pairCurrentReply.cards[0].productId, 'sage-tee');
+  assert.equal(pairCurrentReply.cards[1].product.category, 'bottoms');
+  assert.match(pairCurrentReply.text, /5%/);
+  assert.equal(extractJsonReplyPreview('{"reply":"Chào\\nbạn "'), 'Chào\nbạn ');
+  const bigCatalog = [
+    ...products.map(p => ({ ...p, availableSizes: ['M'] })),
+    ...Array.from({ length: 10 }, (_, i) => ({
+      id: `extra-item-${i}`,
+      name: `Áo mở rộng ${i}`,
+      gender: 'unisex',
+      category: 'tops',
+      cut: 'tee',
+      color: 'Đen',
+      price: 390000 + i * 10000,
+      occasions: ['casual'],
+      form: 'minimal',
+      availableSizes: ['M'],
+      description: 'Sản phẩm mở rộng.',
+    })),
+  ];
+  const filteredPromptCatalog = selectCatalogForPrompt({
+    availableCatalog: bigCatalog,
+    message: 'áo đi làm',
+    profile: sampleProfile,
+    current: { id: 'extra-item-9' },
+    maxItems: 18,
+  });
+  assert.equal(filteredPromptCatalog.length, 18);
+  assert.ok(filteredPromptCatalog.some(p => p.id === 'extra-item-9'));
+  assert.equal(fitSize(currentTee, { height: 178, weight: 74 }), '2XL');
+  const hwSizeReply = answer('mình cao 1m72 nặng 65kg mặc áo polo size gì?', null, null);
+  assert.ok(hwSizeReply.cards.length > 0);
+  assert.equal(hwSizeReply.cards[0].recommendedSize, 'XL');
+  assert.match(hwSizeReply.text, /size XL/i);
+  const bmiRanked = ranked({ q: 'áo đi chơi' }, { height: 168, weight: 76 }, true).results;
+  assert.ok(bmiRanked.some(r => r.reasons.includes('Phom thoải mái cân đối vóc dáng')));
+  const tallRanked = ranked({ q: 'quần đi làm' }, { height: 175, weight: 62 }, true).results;
+  assert.ok(tallRanked.some(r => r.reasons.includes('Tôn dáng người cao')));
   assert.equal(products.length, 17);
 });
 

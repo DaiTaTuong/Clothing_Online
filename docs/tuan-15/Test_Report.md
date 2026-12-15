@@ -11,16 +11,16 @@
 
 | Nhóm kiểm thử | Nguồn / Bộ test | Số lượng | Pass | Fail | Skipped | Thời gian | Log bằng chứng & Ghi chú |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Functional & Unit (Stylist Rules)** | `tests/demo.test.mjs` *(gồm 20 kịch bản Stylist + tách biệt Guest/User)* | 2 | 2 | 0 | 0 | ~1.55 s | Phủ 20 câu hỏi tiếng Việt, size, màu, followup, faceShape & tách biệt phiên |
-| **Integration (Checkout, v1→v2 & Hoàn kho)** | `tests/checkout.test.mjs` *(Đơn cũ, Checkout, Atomic Cart, v1→v2 & Cancel)* | 4 | 4 | 0 | 0 | ~1.22 s | Checkout atomic, tồn kho động, combo 5%, `v1→v2`, hủy đơn hoàn kho (`PATCH /api/orders/:id/cancel`) |
-| **SOA 5 Services & Profile/Admin CRUD** | `tests/soa.test.mjs` *(5 phân hệ + Onboarding `ProfileSetup` + Admin Product CRUD)* | 7 *(1 cha + 6 con)* | 7 | 0 | 0 | 2.26 s | Health, Security Headers, OpenAPI 42 paths, Cognito/Profile skip, Stylist, Admin CRUD |
+| **Functional & Unit (Stylist Rules)** | `tests/demo.test.mjs` *(gồm 32+ kịch bản Stylist, size theo chiều cao/cân nặng, BMI phom dáng, giá/chống gợi ý bừa & tách biệt phiên)* | 2 | 2 | 0 | 0 | ~1.80 s | Phủ tiếng Việt, size theo chiều cao/cân nặng (`fitSize` & chat), màu, giá trên/khoảng giá, không đưa bừa khi ngoài phạm vi |
+| **Integration (Checkout, v1→v2 & Hoàn kho)** | `tests/checkout.test.mjs` *(Đơn cũ, Checkout, Atomic Cart, v1→v2 & Cancel)* | 4 | 4 | 0 | 0 | ~1.50 s | Checkout atomic, tồn kho động, combo 5%, `v1→v2`, hủy đơn hoàn kho (`PATCH /api/orders/:id/cancel`) |
+| **SOA 5 Services & Profile/Admin CRUD** | `tests/soa.test.mjs` *(5 phân hệ + Onboarding `ProfileSetup` + Admin CRUD + SSE Stream/Reset Chat)* | 7 *(1 cha + 6 con)* | 7 | 0 | 0 | 3.26 s | Health, Security Headers, OpenAPI 45 paths, Cognito/Profile skip, Stylist SSE/Reset/Multi-chat, Admin CRUD |
 | **AI Vision & CatVTON/HR-VITON Jobs** | `tests/ai-vision.test.mjs` | 12 *(1 cha + 11 con)* | 12 | 0 | 0 | 3.08 s | Upstream giả lập, 202 async, cache TTL, queue/quota, guest→user, sản phẩm Admin mới |
 | **AI Model Lifecycle (`engines.mjs`)** | `tests/ai-engines.test.mjs` *(An Đức Minh Trí)* | 4 *(1 cha + 3 con)* | 4 | 0 | 0 | 0.01 s | Thứ tự thế hệ `VITON-HD → HR-VITON → CatVTON`, fallback engine lạ về CatVTON |
 | **Gateway AI Resilience** | `tests/ai-gateway-resilience.test.mjs` *(An Đức Minh Trí)* | 7 *(1 cha + 6 con)* | 7 | 0 | 0 | 0.51 s | Log: `ai-gateway-resilience-test.txt` — Timeout/offline → `503`, AI 4xx → `422`, không fallback ảnh giả |
 | **Media/Jobs Ownership & Quotas** | `tests/media-jobs.test.mjs` *(Nguyễn Phúc Thành)* | 8 *(1 cha + 7 con)* | 8 | 0 | 0 | 2.87 s | IDOR Media/Jobs/Try-ons `404`, `413 BODY_LIMIT`, `422`, `429 RATE_LIMIT` |
 | **Security Suite chuyên sâu (IDOR/Auth/CSRF)** | `tests/security.test.mjs` *(Doãn Duy Lợi)* | 9 *(1 cha + 8 con)* | 9 | 0 | 0 | 1.68 s | Log: `security-test-log.txt` — Auth, RBAC `403`, IDOR `404`, CSRF `403`, SQLi, TTL 24h, `429` |
-| **TỔNG TOÀN BỘ NODE.JS SUITE (`npm test`)** | `node-tests-coverage.txt` *(toàn bộ 8 file `tests/*.test.mjs` trên `HEAD`)* | **53** | **53** | **0** | **0** | **3.83 s** | **100% PASS — Line 83.16% · Branch 81.37% · Funcs 81.67%** *(tính cả `cognito.mjs`)* |
-| **AI Python Microservice** | `ai-service/test_*.py` *(An Đức Minh Trí)* | **42** *(mốc log 12/12; code có 46 `def test_`)* | **42** | **0** | **0** | **3.70 s** | Log: `python-ai-service-tests.txt` — MIME giả, pixel bomb, 503 an toàn |
+| **TỔNG TOÀN BỘ NODE.JS SUITE (`npm test`)** | `node-tests-coverage.txt` *(toàn bộ 8 file `tests/*.test.mjs` trên `HEAD`)* | **53** | **53** | **0** | **0** | **5.37 s** | **100% PASS — Line 83.57% · Branch 81.45% · Funcs 84.77%** *(tính cả `cognito.mjs` & SSE Stream)* |
+| **AI Python Microservice** | `ai-service/test_*.py` *(An Đức Minh Trí)* | **46** | **46** | **0** | **0** | **4.20 s** | Log: `python-ai-service-tests.txt` — coverage nhánh 65% (`app.py` 80%, `viton/images.py` 97%); MIME giả, pixel bomb, nhiều người/thiếu mặt, 503 an toàn. Chi tiết: [AI_Python_Tests_Tri.md](evidence/tests/AI_Python_Tests_Tri.md) |
 | **Performance / Load Test (Backend)** | `scripts/load-test.mjs` *(Nguyễn Phúc Thành)* | **9 lượt × 30s** | **183.402 req** | **0 lỗi** | **0** | **~5 phút** | Log: `evidence/perf/backend/` — 10/25/50 VUs; 0 network/5xx/429; Backoff giảm 82,19% polling |
 | **Frontend Production Build & E2E Smoke** | `npm.cmd run build` + browser smoke | 2 | 2 | 0 | 0 | ~2.88 s | Log: `build.txt` & `evidence/demo/browser-smoke.txt` — 0 lỗi build, 10 ảnh chụp E2E |
 
@@ -32,8 +32,8 @@
 
 | File / Module | Line % | Branch % | Funcs % | Uncovered Lines |
 | :--- | :---: | :---: | :---: | :--- |
-| `backend/src/modules/stylist/llm.mjs` | 70.08% | 52.00% | 93.75% | `49-55, 101-102, 109-114, 125-128, 131-133, 171-177, 200-211, 220-254` |
-| `backend/src/modules/stylist/rules.mjs` | 99.07% | 88.66% | 90.48% | `158-159` |
+| `backend/src/modules/stylist/llm.mjs` | 67.49% | 57.89% | 92.59% | `59-65, 86-101, 141-142, 195-208, 219-305, 400-407, 452-486` *(live stream SSE & OpenAI)* |
+| `backend/src/modules/stylist/rules.mjs` | 97.62% | 89.81% | 94.44% | `74-75, 272-282` |
 | `backend/src/modules/tryon/client.mjs` | 90.48% | 89.83% | 85.71% | `48-51, 60-61, 82-83` |
 | `backend/src/modules/tryon/engines.mjs` | 100.00% | 100.00% | 75.00% | — |
 | `backend/src/modules/tryon/jobs.mjs` | 96.19% | 79.56% | 93.10% | `93-96, 99-101, 137-138` |
@@ -44,12 +44,12 @@
 | `backend/src/routes/catalog-cart.routes.mjs` | 98.65% | 92.21% | 100.00% | `177-181` |
 | `backend/src/routes/identity.routes.mjs` | 76.57% | 85.71% | 57.89% | `134-187, 237-257, 326-364, 469-727` *(Cognito OTP & Supabase Storage)* |
 | `backend/src/routes/media-jobs.routes.mjs` | 100.00% | 100.00% | 100.00% | — |
-| `backend/src/routes/stylist.routes.mjs` | 96.73% | 86.67% | 77.78% | `44-46, 120-121` |
+| `backend/src/routes/stylist.routes.mjs` | 96.13% | 81.05% | 96.77% | `29-31, 34-36, 92-94, 278-281, 318-319` |
 | `backend/src/server.mjs` | 90.00% | 74.56% | 82.61% | `62-63, 78-79, 86-89, 107-113, 187-188, 278-288, 307-308, 321-330` |
 | `data/catalog.mjs` | 100.00% | 81.58% | 100.00% | — |
-| `shared/contracts/index.mjs` | 89.39% | 85.29% | 72.73% | `45-46, 48-49, 51-53` |
+| `shared/contracts/index.mjs` | 93.07% | 77.78% | 78.57% | `45-46, 48-49, 51-53` |
 | `shared/contracts/mannequin.mjs` | 100.00% | 45.83% | 100.00% | — |
-| **TỔNG NODE.JS (`all files`)** | **83.16%** | **81.37%** | **81.67%** | *(trước khi tích hợp `cognito.mjs` & Supabase upload là **92.85%** trên bộ core 29 tests)* |
+| **TỔNG NODE.JS (`all files`)** | **83.57%** | **81.45%** | **84.77%** | *(trước khi tích hợp `cognito.mjs` & Supabase upload là **92.85%** trên bộ core 29 tests)* |
 
 ### 2.2. AI Python Microservice (`docs/tuan-15/evidence/tests/python-ai-service-coverage.txt`)
 
@@ -64,9 +64,9 @@
 
 ## 3. PHÂN TÍCH PHẦN CHƯA ĐƯỢC KIỂM THỬ (UNCOVERED AREAS) & HƯỚNG BỔ SUNG
 
-1. **Nhánh OpenAI fallback trong `llm.mjs` (`48-53, 63, 67-68`):**
-   - *Nguyên nhân:* Test hiện mock `GEMINI_API_KEY` để kiểm tra nhánh Gemini + fallback về `rules.mjs`, chưa mock riêng biến `OPENAI_API_KEY`.
-   - *Hướng bổ sung:* Thêm 1 test case đặt `OPENAI_API_KEY` (mock `api.openai.com`) để phủ nhánh OpenAI fallback.
+1. **Nhánh OpenAI & Gemini SSE stream thật trong `llm.mjs`:**
+   - *Nguyên nhân:* Test hiện mock `GEMINI_API_KEY` để kiểm tra nhánh Gemini + fallback về `rules.mjs` và test riêng parser SSE (`extractJsonReplyPreview`), chưa mock riêng luồng OpenAI và network chunk stream từ Gemini `:streamGenerateContent`.
+   - *Hướng bổ sung:* Thêm 1 test case đặt `OPENAI_API_KEY` (mock `api.openai.com`) và 1 mock `ReadableStream` cho `:streamGenerateContent?alt=sse`.
 2. **Adapter PostgreSQL (`store.mjs`), Amazon Cognito SDK (`cognito.mjs`) & Supabase Storage (`identity.routes.mjs`):**
    - *Nguyên nhân:* Bộ automated test chạy với SQLite `:memory:` và local fallback để độc lập mạng/AWS/Supabase và hoàn tất trong ~3.8 giây trên mọi máy CI. Vì vậy các nhánh gọi trực tiếp AWS Cognito (`confirm-email`, `resend-code`, `forgot-password`, `reset-password` — `cognito.mjs` 20.38%) và upload ảnh lên Supabase Storage trong `identity.routes.mjs` (76.57%) chưa chạy qua unit test offline.
    - *Hướng bổ sung:* Đã kiểm chứng kết nối PostgreSQL/Supabase qua `npm.cmd run db:seed` và kiểm thử tay trên Swagger UI / Cognito OTP thật; có thể bổ sung CI job với Docker Postgres và mock `@aws-sdk/client-cognito-identity-provider`.

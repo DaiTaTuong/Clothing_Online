@@ -58,9 +58,44 @@ export function bodyShape(p) {
   if (p.bust - p.hip > 8) return 'dáng tam giác ngược';
   return Math.min(p.bust, p.hip) - p.waist >= 21 ? 'dáng đồng hồ cát' : 'dáng thẳng';
 }
+const SIZE_ORDER = Object.keys(sizeGuide);
+const HEIGHT_MAX = { XS: 155, S: 160, M: 165, L: 170, XL: 176, '2XL': 182, '3XL': 188 };
+const WEIGHT_MAX = { XS: 45, S: 50, M: 56, L: 63, XL: 72, '2XL': 82, '3XL': 94 };
+
+function sizeIndexFromHeightWeight(profile, form = '') {
+  const h = Number(profile?.height);
+  const w = Number(profile?.weight);
+  const hasH = Number.isFinite(h) && h > 0;
+  const hasW = Number.isFinite(w) && w > 0;
+  if (!hasH && !hasW) return -1;
+  const easeW = form === 'relaxed' ? 2 : 0;
+  const idxH = hasH ? SIZE_ORDER.findIndex(s => h <= HEIGHT_MAX[s]) : -1;
+  const idxW = hasW ? SIZE_ORDER.findIndex(s => w <= WEIGHT_MAX[s] + easeW) : -1;
+  const resolvedH = hasH && idxH < 0 ? SIZE_ORDER.length - 1 : idxH;
+  const resolvedW = hasW && idxW < 0 ? SIZE_ORDER.length - 1 : idxW;
+  return Math.max(resolvedH, resolvedW);
+}
+
 export function fitSize(product, profile) {
-  const keys = { tops: ['bust'], bottoms: ['waist', 'hip'], dresses: ['bust', 'waist', 'hip'] }[product.category];
-  if (!profile || !keys.every(k => Number.isFinite(profile[k]))) return null;
-  const size = Object.keys(product.sizeChart).find(s => keys.every(k => profile[k] <= product.sizeChart[s][k]));
-  return size && product.stock[size] > 0 ? size : null;
+  if (!product || !profile) return null;
+  const keys = { tops: ['bust'], bottoms: ['waist', 'hip'], dresses: ['bust', 'waist', 'hip'] }[product.category] || [];
+  const hasMeasurements = keys.length > 0 && keys.every(k => Number.isFinite(Number(profile[k])) && Number(profile[k]) > 0);
+  const measIdx = hasMeasurements
+    ? SIZE_ORDER.findIndex(s => product.sizeChart?.[s] && keys.every(k => Number(profile[k]) <= product.sizeChart[s][k]))
+    : -1;
+  const hwIdx = sizeIndexFromHeightWeight(profile, product.form);
+
+  let targetIdx = -1;
+  if (measIdx >= 0 && hwIdx >= 0) {
+    // Respect exact 3-ring measurements, while lifting clearly taller/heavier profiles so tall users are not fitted too small.
+    targetIdx = Math.max(measIdx, hwIdx - 1);
+  } else if (measIdx >= 0) {
+    targetIdx = measIdx;
+  } else if (hwIdx >= 0) {
+    targetIdx = hwIdx;
+  }
+
+  if (targetIdx < 0) return null;
+  const size = SIZE_ORDER[Math.min(targetIdx, SIZE_ORDER.length - 1)];
+  return size && product.stock?.[size] > 0 ? size : null;
 }

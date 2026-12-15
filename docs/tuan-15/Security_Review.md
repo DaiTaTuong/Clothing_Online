@@ -90,10 +90,10 @@ node --test --experimental-test-coverage tests/security.test.mjs
 
 | ID | Hạng mục rủi ro còn tồn tại | Mức độ | Khả năng xảy ra | Biện pháp hiện tại | Khuyến nghị khắc phục cho Production |
 | :-: | :--- | :-: | :-: | :--- | :--- |
-| **R1** | **HTTPS/TLS Termination & HSTS** (hiện chạy local HTTP) | Cao | Trung bình | Có cờ `COOKIE_SECURE=1` sẵn sàng khi chạy sau HTTPS | Đặt Reverse Proxy (Nginx / Cloudflare / AWS ALB) bật TLS 1.3, HSTS (`Strict-Transport-Security`) và `COOKIE_SECURE=1`. |
-| **R2** | **Rate-limit lưu trong bộ nhớ tiến trình (`Map`)** | Trung bình | Trung bình | Dọn định kỳ mỗi 60s, hoạt động tốt ở mô hình 1 instance | Khi scale nhiều instance backend, chuyển bộ đếm rate-limit sang **Redis** (sliding window). |
+| **R1** | **HTTPS/TLS Termination & HSTS** (hiện chạy local HTTP) | Cao | Trung bình | Có cờ `COOKIE_SECURE=1` sẵn sàng khi chạy sau HTTPS | Đặt Reverse Proxy (Nginx / Cloudflare / AWS ALB) bật TLS 1.3, HSTS (`Strict-Transport-Security`) và `COOKIE_SECURE=1` *(chuyển giao **An Đức Minh Trí** — `v1.1+`)*. |
+| **R2** | **Rate-limit lưu trong bộ nhớ tiến trình (`Map`)** | Trung bình | Trung bình | Dọn định kỳ mỗi 60s, hoạt động tốt ở mô hình 1 instance | Khi scale nhiều instance backend, chuyển bộ đếm rate-limit sang **Redis** (sliding window) *(chuyển giao **An Đức Minh Trí** — `v1.1+`)*. |
 | **R3** | **Tài khoản quản trị demo mặc định (`DEMO_ADMIN`)** | Cao *(nếu quên tắt)* | Thấp | Bị vô hiệu hóa hoàn toàn khi đặt `DEMO_ADMIN=0` trong `.env` | Bắt buộc đặt `DEMO_ADMIN=0` trên production và phân quyền admin hoàn toàn qua **Cognito Group `admin`**. |
-| **R4** | **Content-Security-Policy (CSP) & MFA** | Trung bình | Trung bình | Đã có `HttpOnly`, `X-Frame-Options: DENY`, `nosniff`; đã tích hợp Cognito | Bổ sung header `Content-Security-Policy` chặt nguồn script; bật **MFA (TOTP)** trên Cognito User Pool cho tài khoản admin. |
+| **R4** | **Content-Security-Policy (CSP) & MFA** | Trung bình | Trung bình | Đã có `HttpOnly`, `X-Frame-Options: DENY`, `nosniff`; đã tích hợp Cognito | Bổ sung header `Content-Security-Policy` chặt nguồn script; bật **MFA (TOTP)** trên Cognito User Pool cho tài khoản admin *(phụ trách: **Doãn Duy Lợi** — `v1.1+`)*. |
 | **R5** | **Xoay vòng bí mật (Secret Rotation)** | Trung bình | Thấp | Bí mật tách hoàn toàn trong `.env` (`.gitignore`), không hardcode | Định kỳ rotate `COGNITO_CLIENT_SECRET`, `GEMINI_API_KEY`, mật khẩu PostgreSQL và chuyển sang AWS Secrets Manager. |
 | **R6** | **Public API Consumer Auth (B2B / Mobile)** | Thấp | Trung bình | Đang dùng Cookie Session cho Web SPA | Bổ sung xác thực Bearer JWT trực tiếp (verify Access Token qua `aws-jwt-verify`) hoặc API Key theo gói cho đối tác tích hợp ngoài trình duyệt. |
 
