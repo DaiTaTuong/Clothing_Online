@@ -26,7 +26,7 @@
 | :-: | :--- | :-: | :--- | :--- |
 | 1 | **Benchmark thực nghiệm CatVTON trên GPU RTX 3050 6GB** (`evidence/ai-benchmark/`) | Trung bình | Tác vụ suy luận diffusion trên GPU 6GB tốn nhiều thời gian đo lặp để lấy p50/p95/VRAM (hiện mới có chỉ số HR-VITON `SSIM 0.8629` và số đo tham khảo RX 9060 XT trong `README.md`). | **An Đức Minh Trí** |
 | 2 | **Gắn Git Release Tag `v1.0.0` trên nhánh `main`** | Thấp | Chờ merge đồng bộ nốt các cập nhật báo cáo & slide Tuần 15 vào `main` để tag phản ánh đúng bản cuối cùng. | **Nguyễn Xuân Tường** |
-| 3 | **Chốt thông tin AI benchmark trên Slide 05 trước giờ bảo vệ** | Thấp | Đã đồng bộ OpenAPI (**42 paths / 48 ops**) và test coverage (**53/53 PASS**) trên `main`; chỉ cần chốt điền số đo RTX 3050 (nếu kịp) vào Slide 05 trước buổi bảo vệ. | **Tường + Trí** |
+| 3 | **Chốt thông tin AI benchmark trên Slide 05 trước giờ bảo vệ** | Thấp | Đã đồng bộ OpenAPI (**42 paths / 48 ops**) và test coverage (**53/53 PASS**) trên `main`; Slide 05 đã điền số đo CatVTON trên RX 9060 XT; chỉ bổ sung số RTX 3050 nếu kịp đo. | **Tường + Trí** |
 
 *Vấn đề cần giảng viên góp ý / hỗ trợ:* Nhóm xin ý kiến đánh giá về chiến lược mở rộng Public API (chuyển từ Cookie Session sang Bearer JWT/API Key và Webhook HMAC-SHA256 thay polling cho tác vụ AI nặng).
 
