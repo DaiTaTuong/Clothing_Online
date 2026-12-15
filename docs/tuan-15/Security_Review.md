@@ -82,7 +82,7 @@ node --test --experimental-test-coverage tests/security.test.mjs
 | 8 | Rate limiting chống brute-force trên `/api/auth/login` | Vượt 30 lần/15 phút trả về `429 RATE_LIMIT` kèm `requestId` | **PASS** |
 
 - **Tổng kết:** `9/9 PASS (0 fail)` trong `~2.15s` (log gốc lưu tại `docs/tuan-15/evidence/tests/security-test-log.txt`).
-- **Độ phủ (Coverage) khi chạy toàn bộ test suite (`npm test` + `--experimental-test-coverage`):** Toàn bộ 8 file test Node.js đạt **53/53 PASS (0 fail)**, tổng độ phủ **83.16% line / 81.37% branch / 81.67% function** (chi tiết trong `docs/tuan-15/Test_Report.md`).
+- **Độ phủ (Coverage) khi chạy toàn bộ test suite (`npm test` + `--experimental-test-coverage`):** Toàn bộ 8 file test Node.js đạt **53/53 PASS (0 fail)**, tổng độ phủ **83.62% line / 81.48% branch / 84.77% function** (chi tiết trong `docs/tuan-15/Test_Report.md`).
 
 ---
 

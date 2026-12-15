@@ -1,6 +1,6 @@
 # Performance Evidence — Tuần 15
 
-**Backend & tổng hợp:** Nguyễn Phúc Thành. **AI benchmark:** An Đức Minh Trí (chưa có dữ liệu tuần 15 để ghép). Đo ngày **11/12/2026**, 21:44–21:49 Asia/Saigon (ma trận Backend); fixed polling đo riêng 21:39–21:40. Raw timestamps trong JSON dùng UTC.
+**Backend & tổng hợp:** Nguyễn Phúc Thành. **AI benchmark:** An Đức Minh Trí (đã ghép tại §7). Backend đo ngày **11/12/2026**, 21:44–21:49 Asia/Saigon (fixed polling đo 21:39–21:40); AI benchmark đo ngày **12/12/2026** trên GPU AMD RX 9060 XT 16 GB. Raw timestamps trong JSON dùng UTC.
 
 ## 1. Kết quả chính và phạm vi kết luận
 
@@ -8,7 +8,7 @@ Ma trận Backend gồm **9 lượt × 30 giây**, tổng **183.402 request**, k
 
 Thử nghiệm polling 10 VUs riêng cho thấy backoff giảm **82,19%** lượt GET so với fixed 25ms (842 → 150), đổi lại p95 thời gian client nhận biết job hoàn tất tăng **183,860ms**. Đây là so sánh chính sách trong công cụ load; **frontend hiện vẫn poll 1 giây**, chưa thay đổi code production.
 
-Các kết quả này là baseline **HTTP loopback + SQLite in-memory + Sharp render 2D**, không phải benchmark Supabase/PostgreSQL, CatVTON/GPU hoặc chứng nhận SLA. Không có số liệu đo AI tuần 15 tại thời điểm viết.
+Các kết quả Backend trên là baseline **HTTP loopback + SQLite in-memory + Sharp render 2D**, không phải benchmark Supabase/PostgreSQL hoặc chứng nhận SLA. Số liệu đo AI GPU thực tế qua Gateway được ghép riêng ở **§7**.
 
 ## 2. Điều kiện thực nghiệm
 
@@ -115,18 +115,30 @@ Frontend hiện poll cố định 1s trong `frontend/src/features/fitting-room/j
 
 Tại mốc đo ngày 11/12/2026 (`HEAD 3af514bf`, trước khi gộp thêm Cognito & Security suite), bộ Node suite đạt **29/29 pass**, 0 fail/skip; coverage **92,85% line / 80,23% branch / 89,70% function** (`media-jobs.routes.mjs` đạt 100% cả ba; `jobs.mjs` line 96,17%, branch 78,99%, function 93,10%). Trên `HEAD` hiện hành sau khi gộp đầy đủ 8 file test Node.js, toàn bộ suite đạt **53/53 pass** (chi tiết cập nhật tại [Test_Report.md](Test_Report.md) và [node-tests-coverage.txt](evidence/tests/node-tests-coverage.txt)). Đây không phải coverage Python, browser UI hoặc PostgreSQL; Tùng tổng hợp gap toàn dự án riêng.
 
-## 7. Ghép AI Vision benchmark của Trí
+## 7. AI Vision Benchmark qua Gateway (An Đức Minh Trí)
 
-**Trạng thái: chưa có `docs/tuan-15/evidence/ai-benchmark/` trong repo lúc bàn giao.** Không dùng ảnh/log tuần 14 hoặc mô tả “30–45s”, “<150ms” làm số đo mới. Các giá trị trong phân công là mục tiêu/ví dụ cho Trí xác nhận.
+Đã ghép số đo thực nghiệm ngày **12/12/2026** từ [`evidence/ai-benchmark/AI_Benchmark_Tri.md`](evidence/ai-benchmark/AI_Benchmark_Tri.md), chạy thật trên GPU qua đúng luồng HTTP Gateway (`Node v26.7.0` + SQLite `:memory:` → FastAPI `:5001`, ảnh test VITON-HD `768×1024`, commit nền `0054310`).
 
-| Phép đo cần ghép | Backend đã đo thay được? | Dữ liệu cần Trí gửi |
-| --- | --- | --- |
-| Bước 1 validate/matting | Không | Sample ms, p50/p95/p99, ảnh/framing, lỗi, model/preprocessing version |
-| Cache miss 1 món, 2–3 món | Không | HTTP acceptance và end-to-end completion tách riêng, sample count, p50/p95, peak VRAM |
-| Cache hit SHA-256 | Không | Cùng owner/model/input, hit thật, latency/throughput/error rate, warmup |
-| GPU/môi trường | Không | GPU/VRAM/driver/CUDA/PyTorch, fp16/offload, resolution, seed/steps, concurrency, model version |
+* **Môi trường phần cứng & cấu hình đo:** GPU **AMD Radeon RX 9060 XT 16 GB** (ROCm / PyTorch `2.15.0+rocm10.2.0`), CPU Ryzen 5 7500F / 31,7 GiB RAM / Windows 11; CatVTON `mix-48k-1024`, `fp16`, **DPM++ 20 bước**, `guidance 2.5`, `seed 42`, `segformer-b2-clothes-v3`, `CATVTON_OFFLOAD=auto`, `CATVTON_ATTENTION_CHUNK=auto` (chia khúc 1024, `matmul + softmax`).
 
-Lưu raw logs và manifest dưới `evidence/ai-benchmark/`, rồi ghép bảng có link nguồn vào mục này. Nếu chưa có, trình bày thiếu benchmark GPU như giới hạn còn lại; không công bố tổng benchmark AI đã hoàn thành.
+| Phép đo | n | Trung bình | p50 | p95 | Lỗi | VRAM đỉnh (Process) |
+| :--- | :---: | ---: | ---: | ---: | :---: | :---: |
+| **Bước 1** `POST /api/ai/validate-and-matting` | 8 | 3,04 s | 2,99 s | 3,31 s | 0 | 3,98 GiB |
+| **Bước 2 — Cache miss, 1 món** (nhận job `202`) | 5 | 53 ms | 53 ms | 58 ms | 0 | — |
+| **Bước 2 — Cache miss, 1 món** (đầu-cuối) | 5 | **48,7 s** | 49,0 s | 49,5 s | 0 | 5,01 GiB |
+| **Bước 2 — Cache miss, 2 món** (áo + quần, đầu-cuối) | 3 | **98,2 s** | 98,1 s | 98,6 s | 0 | 4,60 GiB |
+| **Bước 2 — Cache miss, 3 món** (2 áo + quần, đầu-cuối) | 3 | **143,0 s** | 142,0 s | 145,2 s | 0 | 4,60 GiB |
+| **Bước 2 — Cache hit SHA-256** (`200`, `cached=true`, tải ảnh) | 99 | **63,8 ms** | 62,1 ms | 90,4 ms | 0 (0%) | — |
+| Khởi động lạnh (request đầu: nạp trọng số + MIOpen) | 1 | bước 1: 7,1 s; try-on: 88,2 s | — | — | 0 | 5,53 GiB |
+
+* **Nhận xét & cải tiến đã chứng minh (122 requests chính + 2.304 lượt poll, 0 lỗi):**
+  * **Cache hit SHA-256 nhanh hơn cache miss 1 món ~760 lần** (`48,7 s → 63,8 ms`, giảm `99,87%`; `15,7 req/s` khi hit so với `0,02 req/s` khi miss). Gateway trả `202 Accepted` trong `53–94 ms`, không bị chặn bởi GPU.
+  * **Tối ưu attention trên ROCm Windows:** Chuyển attention từ SDPA `math` (36 GiB OOM nếu không chia khúc; `156,7 s` nếu chia khúc SDPA) sang chia khúc `1024` bằng **`matmul + softmax`** giúp giảm thời gian 1 món xuống **`43,4 s`** (nhanh hơn `3,6×`, VRAM tensor thực tế `3,74 GB`).
+  * **Chất lượng HR-VITON tự train (2.032 cặp VITON-HD, `384×512`):** `SSIM 0.8629`, `FID 13.75 / 16.18`, `CLIP 26.18 / 27.79` (giữ làm engine rollback CPU).
+* **Giới hạn & lưu ý phiên bản:**
+  * Phép đo dùng **RX 9060 XT 16 GB** (`0054310`), **chưa có log đo trên RTX 3050 6 GB** (nơi GPU buộc sequential offload CPU nên mỗi món sẽ chậm hơn).
+  * Ở PR #49 (`14–15/12`), cấu hình CatVTON mặc định trên `main` đã được nâng chất lượng sang **`ddim` 30 bước**, **`VAE fp32`** (chống lệch màu) và `segformer-b2-clothes-v4` — khi đo lại trên cấu hình mới này độ trễ suy luận sẽ cao hơn bản `dpm++` 20 bước ở trên.
+* **Raw data AI:** [AI_Benchmark_Tri.md](evidence/ai-benchmark/AI_Benchmark_Tri.md) · [summary.json](evidence/ai-benchmark/summary.json) · [requests.csv](evidence/ai-benchmark/requests.csv) · [vram.csv](evidence/ai-benchmark/vram.csv) · [rocm-attention-before-after.txt](evidence/ai-benchmark/rocm-attention-before-after.txt).
 
 ## 8. Tái hiện và kiểm tra raw data
 
