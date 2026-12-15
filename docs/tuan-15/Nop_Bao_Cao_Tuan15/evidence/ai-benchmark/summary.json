@@ -1,0 +1,200 @@
+{
+  "metadata": {
+    "startedAt": "2026-12-12T13:34:20.866Z",
+    "node": "v26.7.0",
+    "os": "Windows_NT 10.0.26200 x64",
+    "cpu": "AMD Ryzen 5 7500F 6-Core Processor",
+    "logicalCpus": 12,
+    "ramGiB": 31.7,
+    "database": "SQLite :memory: (gateway in this process)",
+    "topology": "benchmark client + gateway in one Node process -> AI service over HTTP loopback",
+    "options": {
+      "images": "F:/hrviton-amd/data/vitonhd/test/image",
+      "ai": "http://127.0.0.1:5001",
+      "python": "F:/hrviton-amd/venv/Scripts/python.exe",
+      "step1": 8,
+      "miss": [
+        5,
+        3,
+        3
+      ],
+      "hits": 9
+    },
+    "percentileMethod": "nearest rank",
+    "timing": {
+      "acceptMs": "POST /api/ai/try-on until the 202/200 response body is read",
+      "endToEndMs": "POST /api/ai/try-on until the result image (GET /api/media/:id) is fully read; polling every 250 ms",
+      "step1Ms": "POST /api/ai/validate-and-matting until the prepared 768x1024 image is read"
+    },
+    "gitRevision": "005431086497a9581baa07a434e973052f8214a7",
+    "gpuDrivers": {
+      "Name": "AMD Radeon RX 9060 XT",
+      "DriverVersion": "32.0.32029.2010"
+    },
+    "aiRuntime": {
+      "torch": "2.15.0+rocm10.2.0",
+      "hip": "7.17.26434",
+      "cuda": null,
+      "scheduler": "dpm++",
+      "steps": 20,
+      "guidanceScale": 2.5,
+      "seed": 42,
+      "precision": "fp16",
+      "resolution": "768x1024",
+      "offload": "auto",
+      "attentionChunk": "auto"
+    },
+    "aiServicePid": 22420,
+    "aiStatus": {
+      "engine": "catvton",
+      "modelVersion": "5c0b0a0b572e97cf4e840a00",
+      "preprocessingVersion": "segformer-b2-clothes-v3",
+      "device": "auto",
+      "accelerator": "AMD Radeon RX 9060 XT (rocm 7.17.26434)",
+      "offload": "auto",
+      "modelLoadedAtStart": false
+    },
+    "finishedAt": "2026-12-12T13:52:47.319Z",
+    "vramSamples": 730,
+    "peakVramGiBOverall": 5.53,
+    "images": "VITON-HD test split (F:/hrviton-amd/data/vitonhd/test/image), half-body photos; not committed",
+    "garments": {
+      "1": [
+        "rose-knit"
+      ],
+      "2": [
+        "sage-tee",
+        "blue-jeans"
+      ],
+      "3": [
+        "sage-tee",
+        "blue-jeans",
+        "navy-blazer"
+      ]
+    }
+  },
+  "phases": {
+    "coldStart": {
+      "photo": "14679_00.jpg",
+      "step1Ms": 7074.2,
+      "status": 202,
+      "imageStatus": 200,
+      "acceptMs": 68.9,
+      "endToEndMs": 88156.4,
+      "polls": 191,
+      "cached": false,
+      "peakVramGiB": 5.53
+    },
+    "step1": {
+      "n": 8,
+      "meanMs": 3036.6,
+      "p50Ms": 2985.5,
+      "p95Ms": 3308.3,
+      "p99Ms": 3308.3,
+      "minMs": 2874.2,
+      "maxMs": 3308.3,
+      "errors": 0,
+      "errorDetails": [],
+      "framings": {
+        "half_body": 8
+      },
+      "peakVramGiB": 3.98
+    },
+    "miss1": {
+      "items": [
+        "rose-knit"
+      ],
+      "accept": {
+        "n": 5,
+        "meanMs": 53.4,
+        "p50Ms": 53.2,
+        "p95Ms": 58.3,
+        "p99Ms": 58.3,
+        "minMs": 49.4,
+        "maxMs": 58.3
+      },
+      "endToEnd": {
+        "n": 5,
+        "meanMs": 48711.4,
+        "p50Ms": 48992.5,
+        "p95Ms": 49459.3,
+        "p99Ms": 49459.3,
+        "minMs": 47874.4,
+        "maxMs": 49459.3
+      },
+      "errors": 0,
+      "errorDetails": [],
+      "peakVramGiB": 5.01
+    },
+    "miss2": {
+      "items": [
+        "sage-tee",
+        "blue-jeans"
+      ],
+      "accept": {
+        "n": 3,
+        "meanMs": 74.6,
+        "p50Ms": 73.8,
+        "p95Ms": 77.9,
+        "p99Ms": 77.9,
+        "minMs": 72.1,
+        "maxMs": 77.9
+      },
+      "endToEnd": {
+        "n": 3,
+        "meanMs": 98180.8,
+        "p50Ms": 98078.3,
+        "p95Ms": 98553.7,
+        "p99Ms": 98553.7,
+        "minMs": 97910.5,
+        "maxMs": 98553.7
+      },
+      "errors": 0,
+      "errorDetails": [],
+      "peakVramGiB": 4.6
+    },
+    "miss3": {
+      "items": [
+        "sage-tee",
+        "blue-jeans",
+        "navy-blazer"
+      ],
+      "accept": {
+        "n": 3,
+        "meanMs": 94.4,
+        "p50Ms": 94.2,
+        "p95Ms": 96.4,
+        "p99Ms": 96.4,
+        "minMs": 92.6,
+        "maxMs": 96.4
+      },
+      "endToEnd": {
+        "n": 3,
+        "meanMs": 142998.8,
+        "p50Ms": 142002.4,
+        "p95Ms": 145168.5,
+        "p99Ms": 145168.5,
+        "minMs": 141825.6,
+        "maxMs": 145168.5
+      },
+      "errors": 0,
+      "errorDetails": [],
+      "peakVramGiB": 4.6
+    },
+    "hit": {
+      "n": 99,
+      "meanMs": 63.8,
+      "p50Ms": 62.1,
+      "p95Ms": 90.4,
+      "p99Ms": 109.1,
+      "minMs": 41,
+      "maxMs": 109.1,
+      "errors": 0,
+      "errorDetails": [],
+      "errorRatePct": 0,
+      "throughputRps": 15.7,
+      "concurrency": 1,
+      "note": "Sequential requests; latency covers the full request incl. result image download."
+    }
+  }
+}

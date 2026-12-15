@@ -65,11 +65,16 @@ try {
   await checkpoint('shop-search');
   await page.getByRole('button', {name: 'Mở AI Stylist'}).click();
   await page.getByLabel('Tin nhắn Stylist').fill(live ? 'áo sơ mi đi làm cho da ngăm dưới 500k' : 'Phối set đi làm dưới 1,2 triệu');
-  const chatResponse = page.waitForResponse(r => r.url().endsWith('/api/chat') && r.request().method() === 'POST');
+  const chatResponse = page.waitForResponse(r => (r.url().endsWith('/api/chat') || r.url().endsWith('/api/chat/stream')) && r.request().method() === 'POST');
   await page.getByRole('button', {name: 'Gửi tin nhắn'}).click();
-  report.chat = await (await chatResponse).json();
+  const chatHttp = await chatResponse;
+  const chatText = await chatHttp.text();
+  report.chat = chatHttp.headers()['content-type']?.includes('text/event-stream')
+    ? JSON.parse(chatText.split(/\r?\n\r?\n/).reverse().find(f => /^event:\s*done$/m.test(f)).split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join(''))
+    : JSON.parse(chatText);
   const cards = report.chat.messages.at(-1).cards;
   assert.ok(cards.length >= (live ? 1 : 2));
+  await (live ? page.getByRole('link', {name: 'Thử ngay', exact: true}).first() : page.getByRole('link', {name: /Phối cả set này/}).last()).waitFor();
   await checkpoint('stylist');
   if (live) await page.getByRole('link', {name: 'Thử ngay', exact: true}).first().click();
   else await page.getByRole('link', {name: /Phối cả set này/}).last().click();

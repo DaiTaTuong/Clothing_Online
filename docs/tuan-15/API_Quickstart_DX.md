@@ -10,7 +10,7 @@
 ## 1. GIÁ TRỊ SẢN PHẨM API (API AS A PRODUCT)
 
 ### 1.1. Giá trị mang lại cho API Consumers
-Thay vì chỉ phục vụ một giao diện web đơn lẻ, bộ API SOA của **FORME° Studio (42 paths / 48 operations)** được thiết kế để có thể tích hợp lại như một sản phẩm dịch vụ cho nhiều nhóm consumer:
+Thay vì chỉ phục vụ một giao diện web đơn lẻ, bộ API SOA của **FORME° Studio (45 paths / 53 operations)** được thiết kế để có thể tích hợp lại như một sản phẩm dịch vụ cho nhiều nhóm consumer:
 * **Đội ngũ Frontend / Mobile App (Web, iOS, Android):** Sử dụng trọn bộ 5 phân hệ (Identity, Catalog/Checkout, AI Stylist, Media/Jobs, AI Vision) mà không cần xử lý nghiệp vụ kiểm kho, tính giảm giá combo, hay quản lý GPU.
 * **Các cửa hàng thời trang bên thứ ba (B2B / Partner Shops):** Có thể nhúng riêng phân hệ **AI Stylist (`/api/chat`, `/api/stylist/validate-outfit`)** hoặc **Virtual Try-On (`/api/ai/validate-and-matting`, `/api/ai/try-on`)** vào trang chi tiết sản phẩm của họ để tăng tỷ lệ chốt đơn và giảm tỷ lệ hoàn hàng do chọn sai kiểu/size.
 * **Hệ thống quản trị vận hành (Back-office / ERP):** Đồng bộ tồn kho theo thời gian thực qua `PATCH /api/admin/inventory` và giám sát số liệu hệ thống qua `GET /api/admin/overview`, `GET /api/health`.

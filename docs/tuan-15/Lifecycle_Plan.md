@@ -144,7 +144,7 @@ X-API-Version: 2.0
 
 | Thế hệ | Engine (`VTON_ENGINE`) | Trạng thái | Khả năng | Ghi chú |
 | :---: | :--- | :--- | :--- | :--- |
-| 3 | `catvton` | **Current — mặc định** | 1–3 món: `top`, `outer`, `bottom`, `dress` | Diffusion, `fp16` + sequential offload cho GPU 6 GB; tách vùng bằng `segformer_b2_clothes` |
+| 3 | `catvton` | **Current — mặc định** | 1–3 món: `top`, `outer`, `bottom`, `dress` | Diffusion, UNet `fp16` + VAE `fp32` (chống lệch màu) + sequential offload GPU 6 GB; `ddim` 30 bước; tách vùng `segformer_b2_clothes` |
 | 2 | `hr-viton` | **Legacy — giữ để rollback** | 1 áo thân trên | Nhóm tự train (VITON-HD dataset); chạy được trên CPU nên là phương án dự phòng khi không có GPU NVIDIA |
 | 1 | `viton-hd` | **Deprecated** | 1 áo thân trên | Checkpoint pretrained gốc; chỉ giữ để so sánh, không phát triển thêm |
 
@@ -169,7 +169,7 @@ AI service (`ai-service/app.py`) cũng mặc định `catvton`; giá trị `VTON
 
 Mỗi engine có `modelVersion` riêng, nằm trong khóa cache:
 
-* **CatVTON:** `CATVTON_MODEL_VERSION` (mặc định `catvton-mix-48k-1024`) + `preprocessingVersion` `segformer-b2-clothes-v3`.
+* **CatVTON:** `CATVTON_MODEL_VERSION` (mặc định `catvton-mix-48k-1024`) + cấu hình `ddim` 30 bước, `vae-fp32` và `preprocessingVersion` `segformer-b2-clothes-v4` *(nâng từ `dpm++` 20 bước / `v3` ở PR #49 để chống lệch màu và cải thiện vùng tay `keep_ratio=0.85`)*.
 * **HR-VITON:** đọc từ `models/HR-VITON/checkpoints/model.json`, kèm thẻ tùy chọn hậu xử lý (ví dụ `|keep-photo-v4`). Lịch sử checkpoint tự train (2.032 cặp test VITON-HD, 384×512):
 
   | Checkpoint | SSIM ↑ | FID paired / unpaired ↓ | CLIP paired / unpaired ↑ |
@@ -188,7 +188,7 @@ Số đo hiệu năng CatVTON đo qua gateway trên **AMD RX 9060 XT 16 GB (ROCm
   | Cache hit SHA-256 | 63,8 ms (90,4 ms) |
   | VRAM đỉnh (tiến trình AI service) | 5,0 GiB khi model đã nạp; 5,5 GiB lúc khởi động lạnh |
 
-  Đổi `modelVersion` làm khoá cache SHA-256 thay đổi, nên sau khi nâng cấp hoặc rollback engine, lượt đầu mỗi ảnh sẽ là cache miss. Chưa đo trên RTX 3050 6 GB, nơi model phải offload qua CPU.
+  Đổi `modelVersion` (hoặc cấu hình `ddim` 30 bước / `vae-fp32` / `segformer-b2-clothes-v4` ở PR #49) làm khoá cache SHA-256 thay đổi, nên sau khi nâng cấp hoặc rollback engine, lượt đầu mỗi ảnh sẽ là cache miss. Chưa đo trên RTX 3050 6 GB (nơi model phải offload qua CPU) hoặc cấu hình `ddim` 30 bước mới.
 
 ### 3.4. Chuyển engine và rollback
 
@@ -220,7 +220,7 @@ Theo cùng quy trình ở §2.3: ghi `stage` mới vào `engines.mjs`, cập nh�
 > *Đã rà soát & hoàn thiện bởi **Doãn Duy Lợi** (Phân hệ 01: Gateway, Identity/Cognito, Store & Privacy Engine)*
 
 ### 4.1. Quy trình Release (`v1.0.0` và các bản sau)
-1. **Quality Gate trước khi merge:** Bắt buộc chạy xanh toàn bộ automated tests (`npm.cmd test`, bao gồm `tests/security.test.mjs`), kiểm tra coverage (`node --test --experimental-test-coverage`), xuất lại OpenAPI (`npm.cmd run openapi:export` — 42 paths / 48 operations) và build frontend (`npm.cmd run build`).
+1. **Quality Gate trước khi merge:** Bắt buộc chạy xanh toàn bộ automated tests (`npm.cmd test`, bao gồm `tests/security.test.mjs`), kiểm tra coverage (`node --test --experimental-test-coverage`), xuất lại OpenAPI (`npm.cmd run openapi:export` — 45 paths / 53 operations) và build frontend (`npm.cmd run build`).
 2. **Code Review & Merge:** Tạo Pull Request theo phân hệ, kiểm tra không commit `.env`/secret, review xung đột contract/schema trước khi merge vào `main`.
 3. **Tagging & Changelog:** Cập nhật `CHANGELOG.md` và gắn Git tag chuẩn SemVer (VD: `git tag -a v1.0.0 -m "Release v1.0.0 — FORME Studio Final"`).
 

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-PREPROCESSING_VERSION = 'segformer-b2-clothes-v3'
+PREPROCESSING_VERSION = 'segformer-b2-clothes-v4'
 
 
 def local_path(name, default):
@@ -21,8 +21,8 @@ class CatVtonSettings:
     parser_dir: Path
     device: str = 'auto'
     precision: str = 'fp16'
-    scheduler: str = 'dpm++'
-    steps: int = 20
+    scheduler: str = 'ddim'
+    steps: int = 30
     guidance_scale: float = 2.5
     eta: float = 0.0
     seed: int = 42
@@ -36,9 +36,9 @@ class CatVtonSettings:
     @classmethod
     def from_env(cls):
         models_root = local_path('CATVTON_MODEL_DIR', '.runtime/vton-models')
-        scheduler = os.environ.get('CATVTON_SCHEDULER', 'dpm++').strip().lower()
+        scheduler = os.environ.get('CATVTON_SCHEDULER', 'ddim').strip().lower()
         if scheduler not in ('dpm++', 'ddim'):
-            scheduler = 'dpm++'
+            scheduler = 'ddim'
         default_steps = '30' if scheduler == 'ddim' else '20'
         return cls(
             base_dir=local_path('CATVTON_BASE_DIR', str(models_root / 'base')),
@@ -87,7 +87,7 @@ class CatVtonSettings:
         return missing
 
     def model_version(self):
-        parts = [self.revision, self.preprocessing_version, self.precision, self.scheduler, str(self.steps), str(self.guidance_scale), str(self.eta)]
+        parts = [self.revision, self.preprocessing_version, self.precision, 'vae-fp32', self.scheduler, str(self.steps), str(self.guidance_scale), str(self.eta)]
         for name, path in self.assets().items():
             stat = path.stat() if path.is_file() else None
             parts.append(f'{name}:{path}:{stat.st_size if stat else 0}:{stat.st_mtime_ns if stat else 0}')
