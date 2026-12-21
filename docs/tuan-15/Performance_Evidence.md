@@ -1,6 +1,6 @@
 # Performance Evidence — Tuần 15
 
-**Backend & tổng hợp:** Nguyễn Phúc Thành. **AI benchmark:** An Đức Minh Trí (đã ghép tại §7). Backend đo ngày **11/12/2026**, 21:44–21:49 Asia/Saigon (fixed polling đo 21:39–21:40); AI benchmark đo ngày **12/12/2026** trên GPU AMD RX 9060 XT 16 GB. Raw timestamps trong JSON dùng UTC.
+**Backend & tổng hợp:** Nguyễn Phúc Thành. **AI benchmark:** An Đức Minh Trí (đã ghép tại §7). Backend đo ngày **11/12/2026**, 21:44–21:49 Asia/Saigon (fixed polling đo 21:39–21:40); AI benchmark đo ngày **15/12/2026** trên GPU AMD RX 9060 XT 16 GB. Raw timestamps trong JSON dùng UTC.
 
 ## 1. Kết quả chính và phạm vi kết luận
 
@@ -62,6 +62,49 @@ Tất cả latency dưới đây tính bằng **ms**. Max là giá trị lớn n
 
 Trong cả 9 lượt: **network=0, 5xx=0, 429=0, flowFailures=0**. Status của read/stateful là 200; media gồm upload 201, create 202 và polling/đọc ảnh 200. `0%` là kết quả trong cửa sổ ngắn này, không suy ra độ tin cậy dài hạn.
 
+> **Lưu ý kiểm toán raw data (`backend/summary.json`):** Khi rà soát lại ngày `21/12/2026`, file `evidence/perf/backend/summary.json` trên repo hiện chứa lần chạy lại từ một máy khác (`i5-12450H`, 12 logical CPUs, `Node v24.20.0`, commit `9d3a0884`, `read 10 VUs: 18.960 req, p95 24,522 ms`), trong khi bảng trên và `polling-fixed/summary.json` thuộc lần chạy gốc `11/12/2026` trên `i7-13620H` (`Node v26.13.1`). Để đảm bảo số liệu **khớp 100% với raw JSON trên máy này**, bảng đo lặp 3 lần mới nhất được trình bày ngay ở **§4.1** bên dưới.
+
+### 4.1. Ma trận đo lặp 3 lần (`--runs 3`), Memory RSS, Event-Loop Lag & Health Probe (21/12/2026)
+
+Đo trực tiếp trên **Intel Core i7-13620H / 15,636 GiB RAM / Windows 11 / `Node v26.13.1`** (commit `3a91bbf3`, `15:23–15:30` Asia/Saigon). Cấu hình: **4 scenarios (`read`, `stateful`, `media`, `health`) × 3 mức VUs (`10 / 25 / 50`) × 3 trials (`10s`/trial + `1s` warmup)** = **36 lượt chạy**, tổng **877.553 requests**, **0 lỗi** (`network=0`, `5xx=0`, `429=0`, `unexpected=0`, `flowFailures=0`).
+
+> **Trạng thái Monitoring endpoints lúc đo:** `monitoringEndpointsAvailable = { health: true, healthReady: false, metrics: false }` — tại nhánh hiện tại mới có `GET /api/health`. Khi nhánh Monitoring của Lợi merge vào `main`, script `load-test.mjs` sẽ tự động phát hiện và đo luôn `/api/health/ready` và `/api/metrics?format=json` ở lần chạy lại.
+
+| Workload | VUs | Tổng req (3 lượt) | p50 median (ms) | p95 median (ms) | p95 min–max (ms) | p99 median (ms) | Throughput median (req/s) | RSS peak median (MiB) | Loop lag p95 median (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Read | 10 | 60.829 | 4,312 | 9,164 | 8,435–9,533 | 11,637 | 2.011,297 | 227,824 | 13,509 |
+| Read | 25 | 62.769 | 11,193 | 19,641 | 18,635–19,745 | 23,532 | 2.113,732 | 261,793 | 18,088 |
+| Read | 50 | 66.088 | 21,922 | 34,588 | 34,171–34,770 | 41,193 | 2.198,461 | 294,723 | 25,838 |
+| Stateful | 10 | 3.511 | 3,608 | 7,893 | 7,396–8,062 | 9,837 | 117,000 | 204,473 | 18,907 |
+| Stateful | 25 | 8.775 | 7,818 | 16,671 | 14,409–16,866 | 27,034 | 292,500 | 229,980 | 20,234 |
+| Stateful | 50 | 17.550 | 17,213 | 30,633 | 30,233–37,062 | 39,171 | 585,000 | 316,738 | 22,790 |
+| Media | 10 | 360 | 1,775 | 152,749 | 130,588–157,435 | 170,306 | 12,000 | 305,797 | 16,196 |
+| Media | 25 | 900 | 1,988 | 300,368 | 296,196–318,081 | 379,009 | 30,000 | 458,445 | 16,540 |
+| Media | 50 | 1.803 | 2,649 | 631,272 | 629,116–657,644 | 783,661 | 60,100 | 684,965 | 16,876 |
+| Health | 10 | 224.049 | 0,973 | 3,222 | 3,187–3,278 | 4,691 | 7.291,100 | 406,359 | 11,616 |
+| Health | 25 | 224.548 | 2,676 | 6,836 | 6,700–7,074 | 8,600 | 7.481,156 | 494,652 | 13,558 |
+| Health | 50 | 206.371 | 6,072 | 13,314 | 13,068–13,616 | 16,691 | 6.855,829 | 565,406 | 16,065 |
+
+![Median p95 và min-max theo 3 lần lặp](evidence/perf/repeated/charts.svg)
+
+**Nhận xét bổ sung từ dữ liệu lặp, RSS và Event-Loop Lag:**
+- **Độ ổn định cao giữa 3 lượt:** Khoảng `p95 min–max` hẹp (ví dụ Read 50 VUs chỉ dao động `34,171–34,770 ms`, Health 50 VUs `13,068–13,616 ms`), chứng tỏ kết quả không phải đột biến ngẫu nhiên.
+- **Bằng chứng bộ nhớ cho bottleneck upload ảnh:** `RSS peak` tăng mạnh ở kịch bản Media từ **305,797 MiB (10 VUs) → 684,965 MiB (50 VUs)**, cao hơn gấp ~2,3 lần so với Read 50 VUs (**294,723 MiB**), củng cố kết luận decode/resize ảnh base64 + Sharp là điểm tốn tài nguyên nhất.
+- **Event-loop lag (đo bằng `monitorEventLoopDelay({ resolution: 10 })`, giá trị nền ≥10 ms):** Read 50 VUs đẩy `loop lag p95` lên **25,838 ms** (so với **13,509 ms** ở 10 VUs) do truy vấn SQLite đồng bộ + JSON serialization dưới tải closed-loop liên tục.
+- **Overhead probe sức khỏe cực thấp:** `GET /api/health` đạt **~6.856–7.481 req/s** (`p95` chỉ `3,222–13,314 ms`), không gây nghẽn event loop (`11,6–16,1 ms`). *(Lưu ý: `RSS peak` ở `health` cao do các lượt `media` trước đó chạy chung tiến trình Node chưa giải phóng hết bộ đệm heap/native Sharp.)*
+
+### 4.2. Đo riêng Overhead tầng Monitoring (`/api/health`, `/api/health/ready`, `/api/metrics?format=json` — 21/12/2026)
+
+Sau khi tích hợp tầng Monitoring (`backend/src/platform/metrics.mjs` & `server.mjs`), chạy riêng kịch bản `--scenarios health` lặp 3 lần (`10 / 25 / 50 VUs × 5s × 3 trials`, truyền `X-Metrics-Token` để đo đường đi **`200 OK`** thật thay vì `403`): tổng **70.674 requests**, **100% HTTP `200`**, **0 lỗi** (`evidence/perf/monitoring/`).
+
+| VUs | Tổng req (3 lượt) | Tổng p95 median (ms) | p95 min–max (ms) | `/api/health` p95 (ms) | `/api/health/ready` p95 (ms) | `/api/metrics?format=json` p95 (ms) | Throughput median (req/s) | RSS peak median (MiB) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 10 | 21.519 | 11,986 | 10,672–14,247 | 11,313 | 12,361 | 11,993 | 1.446,643 | 205,934 |
+| 25 | 23.755 | 24,144 | 23,575–26,037 | 22,673 | 26,440 | 24,138 | 1.588,412 | 230,832 |
+| 50 | 25.400 | 42,722 | 36,732–44,667 | 41,423 | 46,071 | 40,777 | 1.698,302 | 242,887 |
+
+- **Kết luận:** Ngay cả dưới tải closed-loop liên tục 50 VUs, cả `/api/health/ready` (có `SELECT 1` ping DB) lẫn `/api/metrics?format=json` (tính `p50/p95/p99` + histogram buckets) đều giữ `p95` trong khoảng **`11–46 ms`**, thông lượng **`1.447–1.698 req/s`** và `RSS peak` ổn định ở **`206–243 MiB`** → tầng Monitoring có overhead rất thấp so với tần suất scrape thực tế (15s/lần của Prometheus).
+
 ![p95 và throughput theo workload/VUs](evidence/perf/backend/charts.svg)
 
 Media có nhiều request GET nhỏ, do đó percentile tổng hợp có thể che khuất upload chậm. Breakdown cần trình bày:
@@ -117,27 +160,28 @@ Tại mốc đo ngày 11/12/2026 (`HEAD 3af514bf`, trước khi gộp thêm Cogn
 
 ## 7. AI Vision Benchmark qua Gateway (An Đức Minh Trí)
 
-Đã ghép số đo thực nghiệm ngày **12/12/2026** từ [`evidence/ai-benchmark/AI_Benchmark_Tri.md`](evidence/ai-benchmark/AI_Benchmark_Tri.md), chạy thật trên GPU qua đúng luồng HTTP Gateway (`Node v26.7.0` + SQLite `:memory:` → FastAPI `:5001`, ảnh test VITON-HD `768×1024`, commit nền `0054310`).
+Đã ghép số đo thực nghiệm ngày **15/12/2026** từ [`evidence/ai-benchmark/AI_Benchmark_Tri.md`](evidence/ai-benchmark/AI_Benchmark_Tri.md), chạy thật trên GPU qua đúng luồng HTTP Gateway (`Node v26.7.0` + SQLite `:memory:` → FastAPI `:5001`, ảnh test VITON-HD `768×1024`, commit nền `4fe10e6`).
 
-* **Môi trường phần cứng & cấu hình đo:** GPU **AMD Radeon RX 9060 XT 16 GB** (ROCm / PyTorch `2.15.0+rocm10.2.0`), CPU Ryzen 5 7500F / 31,7 GiB RAM / Windows 11; CatVTON `mix-48k-1024`, `fp16`, **DPM++ 20 bước**, `guidance 2.5`, `seed 42`, `segformer-b2-clothes-v3`, `CATVTON_OFFLOAD=auto`, `CATVTON_ATTENTION_CHUNK=auto` (chia khúc 1024, `matmul + softmax`).
+* **Môi trường phần cứng & cấu hình đo:** GPU **AMD Radeon RX 9060 XT 16 GB** (ROCm / PyTorch `2.15.0+rocm10.2.0`), CPU Ryzen 5 7500F / 31,7 GiB RAM / Windows 11; CatVTON `mix-48k-1024`, UNet `fp16` + VAE `fp32`, **DDIM 30 bước**, `guidance 2.5`, `seed 42`, `segformer-b2-clothes-v4`, `CATVTON_OFFLOAD=auto`, `CATVTON_ATTENTION_CHUNK=auto` (chia khúc 1024, `matmul + softmax`).
 
 | Phép đo | n | Trung bình | p50 | p95 | Lỗi | VRAM đỉnh (Process) |
 | :--- | :---: | ---: | ---: | ---: | :---: | :---: |
-| **Bước 1** `POST /api/ai/validate-and-matting` | 8 | 3,04 s | 2,99 s | 3,31 s | 0 | 3,98 GiB |
-| **Bước 2 — Cache miss, 1 món** (nhận job `202`) | 5 | 53 ms | 53 ms | 58 ms | 0 | — |
-| **Bước 2 — Cache miss, 1 món** (đầu-cuối) | 5 | **48,7 s** | 49,0 s | 49,5 s | 0 | 5,01 GiB |
-| **Bước 2 — Cache miss, 2 món** (áo + quần, đầu-cuối) | 3 | **98,2 s** | 98,1 s | 98,6 s | 0 | 4,60 GiB |
-| **Bước 2 — Cache miss, 3 món** (2 áo + quần, đầu-cuối) | 3 | **143,0 s** | 142,0 s | 145,2 s | 0 | 4,60 GiB |
-| **Bước 2 — Cache hit SHA-256** (`200`, `cached=true`, tải ảnh) | 99 | **63,8 ms** | 62,1 ms | 90,4 ms | 0 (0%) | — |
-| Khởi động lạnh (request đầu: nạp trọng số + MIOpen) | 1 | bước 1: 7,1 s; try-on: 88,2 s | — | — | 0 | 5,53 GiB |
+| **Bước 1** `POST /api/ai/validate-and-matting` | 8 | 2,96 s | 2,94 s | 3,11 s | 0 | 4,23 GiB |
+| **Bước 2 — Cache miss, 1 món** (nhận job `202`) | 5 | 55 ms | 54 ms | 60 ms | 0 | — |
+| **Bước 2 — Cache miss, 1 món** (đầu-cuối) | 5 | **72,2 s** | 72,2 s | 73,4 s | 0 | 5,28 GiB |
+| **Bước 2 — Cache miss, 2 món** (áo + quần, đầu-cuối) | 3 | **139,6 s** | 139,5 s | 140,9 s | 0 | 4,71 GiB |
+| **Bước 2 — Cache miss, 3 món** (2 áo + quần, đầu-cuối) | 3 | **206,4 s** | 206,2 s | 207,1 s | 0 | 4,71 GiB |
+| **Bước 2 — Cache hit SHA-256** (`200`, `cached=true`, tải ảnh) | 99 | **58,5 ms** | 59,3 ms | 81,0 ms | 0 (0%) | — |
+| Khởi động lạnh (request đầu: nạp trọng số + MIOpen) | 1 | bước 1: 7,7 s; try-on: 119,3 s | — | — | 0 | 5,67 GiB |
 
-* **Nhận xét & cải tiến đã chứng minh (122 requests chính + 2.304 lượt poll, 0 lỗi):**
-  * **Cache hit SHA-256 nhanh hơn cache miss 1 món ~760 lần** (`48,7 s → 63,8 ms`, giảm `99,87%`; `15,7 req/s` khi hit so với `0,02 req/s` khi miss). Gateway trả `202 Accepted` trong `53–94 ms`, không bị chặn bởi GPU.
-  * **Tối ưu attention trên ROCm Windows:** Chuyển attention từ SDPA `math` (36 GiB OOM nếu không chia khúc; `156,7 s` nếu chia khúc SDPA) sang chia khúc `1024` bằng **`matmul + softmax`** giúp giảm thời gian 1 món xuống **`43,4 s`** (nhanh hơn `3,6×`, VRAM tensor thực tế `3,74 GB`).
+* **Nhận xét & cải tiến đã chứng minh (123 requests chính + 3.188 lượt poll, 0 lỗi):**
+  * **Cache hit SHA-256 nhanh hơn cache miss 1 món ~1.230 lần** (`72,2 s → 58,5 ms`, giảm `99,92%`; `17,1 req/s` khi hit so với `0,014 req/s` khi miss). Gateway trả `202 Accepted` trong `52–93 ms`, không bị chặn bởi GPU.
+  * **Tối ưu attention trên ROCm Windows:** Chuyển attention từ SDPA `math` (36 GiB OOM nếu không chia khúc; `156,7 s` nếu chia khúc SDPA) sang chia khúc `1024` bằng **`matmul + softmax`** giúp giảm thời gian 1 món xuống **`43,4 s`** (nhanh hơn `3,6×`, VRAM tensor thực tế `3,74 GB`; đo trực tiếp trên runtime ngày 12/12 với `dpm++` 20 bước).
   * **Chất lượng HR-VITON tự train (2.032 cặp VITON-HD, `384×512`):** `SSIM 0.8629`, `FID 13.75 / 16.18`, `CLIP 26.18 / 27.79` (giữ làm engine rollback CPU).
 * **Giới hạn & lưu ý phiên bản:**
-  * Phép đo dùng **RX 9060 XT 16 GB** (`0054310`), **chưa có log đo trên RTX 3050 6 GB** (nơi GPU buộc sequential offload CPU nên mỗi món sẽ chậm hơn).
-  * Ở PR #49 (`14–15/12`), cấu hình CatVTON mặc định trên `main` đã được nâng chất lượng sang **`ddim` 30 bước**, **`VAE fp32`** (chống lệch màu) và `segformer-b2-clothes-v4` — khi đo lại trên cấu hình mới này độ trễ suy luận sẽ cao hơn bản `dpm++` 20 bước ở trên.
+  * Phép đo dùng **RX 9060 XT 16 GB** (`4fe10e6`), **chưa có log đo trên RTX 3050 6 GB** (nơi GPU buộc sequential offload CPU nên mỗi món sẽ chậm hơn).
+  * Bảng trên đo cấu hình mặc định hiện tại, sau khi PR #49 đổi `dpm++` 20 bước sang **`ddim` 30 bước** và **`VAE fp32`**. Đối chứng cùng buổi đo, `dpm++` 20 bước mất `45,9 s`/món, tức cấu hình mới chậm hơn khoảng 57%. Chưa có điểm chất lượng để so hai cấu hình.
+  * Render quá 300 s sẽ lỗi `AI_UNAVAILABLE`, vì `fetch` của Node ngắt sau 300 s dù `AI_TRYON_TIMEOUT_MS` đặt cao hơn.
 * **Raw data AI:** [AI_Benchmark_Tri.md](evidence/ai-benchmark/AI_Benchmark_Tri.md) · [summary.json](evidence/ai-benchmark/summary.json) · [requests.csv](evidence/ai-benchmark/requests.csv) · [vram.csv](evidence/ai-benchmark/vram.csv) · [rocm-attention-before-after.txt](evidence/ai-benchmark/rocm-attention-before-after.txt).
 
 ## 8. Tái hiện và kiểm tra raw data
@@ -147,19 +191,23 @@ Tại mốc đo ngày 11/12/2026 (`HEAD 3af514bf`, trước khi gộp thêm Cogn
 npm.cmd run test:media
 node scripts/load-test.mjs --help
 node scripts/load-test.mjs --vus 10,25,50 --duration 30 --warmup 2 --out .runtime/qa/week15-backend
+node scripts/load-test.mjs --vus 10,25,50 --duration 10 --warmup 1 --runs 3 --scenarios read,stateful,media,health --out .runtime/qa/week15-repeated
 node scripts/load-test.mjs --vus 10 --duration 30 --warmup 2 --scenarios media --polling fixed --out .runtime/qa/week15-polling-fixed
 ```
 
-- [Backend summary JSON](evidence/perf/backend/summary.json), [CSV](evidence/perf/backend/summary.csv), [raw CSV gzip](evidence/perf/backend/requests.csv.gz), [chart](evidence/perf/backend/charts.svg).
+- [Repeated 3-trial summary JSON](evidence/perf/repeated/summary.json), [aggregates CSV](evidence/perf/repeated/aggregates.csv), [per-trial CSV](evidence/perf/repeated/summary.csv), [raw CSV gzip](evidence/perf/repeated/requests.csv.gz), [chart](evidence/perf/repeated/charts.svg).
+- [Monitoring overhead 3-trial summary JSON](evidence/perf/monitoring/summary.json), [aggregates CSV](evidence/perf/monitoring/aggregates.csv), [raw CSV gzip](evidence/perf/monitoring/requests.csv.gz), [chart](evidence/perf/monitoring/charts.svg).
+- [Backend summary JSON](evidence/perf/backend/summary.json), [CSV](evidence/perf/backend/summary.csv), [raw CSV gzip](evidence/perf/backend/requests.csv.gz), [chart](evidence/perf/backend/charts.svg) *(lưu ý xem ghi chú đối chiếu máy đo tại §4)*.
 - [Fixed-poll summary JSON](evidence/perf/polling-fixed/summary.json), [raw CSV gzip](evidence/perf/polling-fixed/requests.csv.gz).
-- `requests.csv.gz` có từng request: run, VU index, offset, endpoint label (không UUID/cookie), status, latency, expected status, error code. Đọc bằng công cụ gzip hoặc Python `gzip.open(..., 'rt')`.
+- `requests.csv.gz` có từng request: run (kèm hậu tố `-t1/-t2/-t3` khi `--runs > 1`), VU index, offset, endpoint label (không UUID/cookie), status, latency, expected status, error code. Đọc bằng công cụ gzip hoặc Python `gzip.open(..., 'rt')`.
 - UUID trong demo/tests chỉ sống trong DB kiểm thử; không dùng để truy cập lại sau khi script kết thúc.
 
 ## 9. Hạn chế và phép đo tiếp theo
 
-1. Một lần chạy cho mỗi cấu hình, máy Windows không được cô lập khỏi ứng dụng nền (browser smoke có chạy trong một phần giai đoạn read), chưa có repeated trials/confidence intervals, soak test nhiều giờ hoặc load từ máy độc lập. Nên lặp ≥3 lần, đổi thứ tự và chốt median/dispersion.
-2. Client và server cùng process, SQLite synchronous, không có mạng Internet/TLS/PostgreSQL. Chưa xác định năng lực production hoặc DB contention thật.
-3. Closed-loop có thể che latency lúc quá tải (coordinated omission); chưa đo arrival rate cố định, queue wait, CPU/memory peak hoặc event-loop lag. Throughput read 1.564,425–1.780,539 req/s chỉ là quan sát local.
-4. Media dùng ảnh nhiễu xác định và 2D renderer có delay nội bộ 150+320ms; chưa đại diện phân bố ảnh/người dùng hoặc inference GPU thật. Không đánh giá chất lượng hình ảnh từ thử nghiệm này.
-5. Quota ở memory theo process; chưa kiểm tra nhiều replicas. GET polling hiện không có rate-limit riêng; cần giới hạn tại Gateway khi mở public API.
-6. Không thay code production để tối ưu trong nhiệm vụ này. Cải tiến được đo là lựa chọn lịch polling trong harness; upload optimization, DB từ xa, queue/webhook và benchmark GPU cần đo riêng trước khi release.
+1. Đã bổ sung đo lặp **3 lượt (`--runs 3`)** kèm `median [min–max]`, `RSS/Heap peak` và `event-loop lag` (§4.1); tuy nhiên máy Windows vẫn không được cô lập hoàn toàn khỏi ứng dụng nền, chưa có soak test nhiều giờ hoặc load từ máy độc lập. Ngoài ra các scenario chạy nối tiếp trong cùng tiến trình Node nên `RSS peak` của scenario sau chịu ảnh hưởng native buffer từ `media` trước đó.
+2. Client và server cùng process, SQLite synchronous, không có mạng Internet/TLS/PostgreSQL. Trên máy đo hiện tại **chưa cài Docker**, nên chưa chạy đối chứng PostgreSQL container (`docker compose up -d`). Chưa xác định năng lực production hoặc DB contention thật.
+3. Closed-loop có thể che latency lúc quá tải (coordinated omission); chưa đo arrival rate cố định, queue wait hoặc CPU%. Throughput read `2.011–2.198 req/s` và health `6.856–7.481 req/s` chỉ là quan sát local.
+4. Kịch bản `health` trong §4.1 chạy trước khi thêm Monitoring nên chỉ đo `GET /api/health`; §4.2 đã bổ sung đo đầy đủ cả `/api/health`, `/api/health/ready` và `/api/metrics?format=json` (`200 OK` qua `X-Metrics-Token`, 70.674 req, 0 lỗi). Trong môi trường production có PostgreSQL/AI từ xa, cần đo lại `/api/health/ready` khi AI service đang bật.
+5. Media dùng ảnh nhiễu xác định và 2D renderer có delay nội bộ 150+320ms; chưa đại diện phân bố ảnh/người dùng hoặc inference GPU thật. Không đánh giá chất lượng hình ảnh từ thử nghiệm này.
+6. Quota ở memory theo process; chưa kiểm tra nhiều replicas. GET polling hiện không có rate-limit riêng; cần giới hạn tại Gateway khi mở public API.
+7. Không thay code production để tối ưu trong nhiệm vụ này. Cải tiến được đo là lựa chọn lịch polling trong harness; upload optimization, DB từ xa, queue/webhook và benchmark GPU cần đo riêng trước khi release.

@@ -1,0 +1,3812 @@
+{
+  "metadata": {
+    "startedAt": "2026-12-21T08:23:22.205Z",
+    "node": "v26.13.1",
+    "os": "Windows_NT 10.0.26300 x64",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "logicalCpus": 16,
+    "ramGiB": 15.636,
+    "database": "SQLite :memory: (new app per run)",
+    "topology": "client + server, single Node process, HTTP loopback",
+    "ai": "none; actual sharp 2D renderer, not CatVTON",
+    "image": {
+      "width": 512,
+      "height": 768,
+      "pngBytes": 1182593,
+      "jsonBytes": 1576826
+    },
+    "options": {
+      "vus": [
+        10,
+        25,
+        50
+      ],
+      "duration": 10,
+      "warmup": 1,
+      "runs": 3,
+      "scenarios": [
+        "read",
+        "stateful",
+        "media",
+        "health"
+      ],
+      "polling": "backoff",
+      "out": "D:\\Clothing_Online\\docs\\tuan-15\\evidence\\perf\\repeated"
+    },
+    "percentileMethod": "nearest rank; complete response body; includes non-2xx and network failures",
+    "window": "Stop starting requests at deadline; include in-flight completion in samples and throughput denominator; pacing sleep excluded from drain.",
+    "warmup": "same workload, distinct sessions; samples discarded; measured sessions bootstrapped before measurement",
+    "gitRevision": "3a91bbf3f50964a04b3df7df09de8b0cc9782a47",
+    "sharp": "0.34.5",
+    "finishedAt": "2026-12-21T08:30:01.048Z"
+  },
+  "runs": [
+    {
+      "id": "read-10-backoff-t1",
+      "scenario": "read",
+      "vus": 10,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.003,
+      "requests": 20119,
+      "p50Ms": 4.312,
+      "p95Ms": 9.533,
+      "p99Ms": 11.901,
+      "maxMs": 16.469,
+      "throughputRps": 2011.297,
+      "statuses": {
+        "200": 20119
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 84.637,
+        "rssEndMiB": 208.672,
+        "rssPeakMiB": 218.094,
+        "heapUsedEndMiB": 32.826,
+        "heapPeakMiB": 82.023
+      },
+      "eventLoopLagMs": {
+        "p50": 10.723,
+        "p95": 13.509,
+        "max": 16.564
+      },
+      "endpoints": {
+        "products": {
+          "requests": 10060,
+          "p50Ms": 4.608,
+          "p95Ms": 9.905,
+          "p99Ms": 12.152,
+          "maxMs": 16.469,
+          "throughputRps": 1005.698,
+          "statuses": {
+            "200": 10060
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 10059,
+          "p50Ms": 3.924,
+          "p95Ms": 8.982,
+          "p99Ms": 11.58,
+          "maxMs": 15.664,
+          "throughputRps": 1005.598,
+          "statuses": {
+            "200": 10059
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 20119,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "read-10-backoff-t2",
+      "scenario": "read",
+      "vus": 10,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.006,
+      "requests": 19010,
+      "p50Ms": 4.755,
+      "p95Ms": 9.164,
+      "p99Ms": 11.637,
+      "maxMs": 16.769,
+      "throughputRps": 1899.86,
+      "statuses": {
+        "200": 19010
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 209.434,
+        "rssEndMiB": 227.824,
+        "rssPeakMiB": 227.824,
+        "heapUsedEndMiB": 95.976,
+        "heapPeakMiB": 95.976
+      },
+      "eventLoopLagMs": {
+        "p50": 10.83,
+        "p95": 13.582,
+        "max": 17.629
+      },
+      "endpoints": {
+        "products": {
+          "requests": 9510,
+          "p50Ms": 5.188,
+          "p95Ms": 9.744,
+          "p99Ms": 12.203,
+          "maxMs": 16.769,
+          "throughputRps": 950.43,
+          "statuses": {
+            "200": 9510
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 9500,
+          "p50Ms": 4.238,
+          "p95Ms": 8.429,
+          "p99Ms": 10.553,
+          "maxMs": 14.666,
+          "throughputRps": 949.43,
+          "statuses": {
+            "200": 9500
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 19010,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "read-10-backoff-t3",
+      "scenario": "read",
+      "vus": 10,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.001,
+      "requests": 21700,
+      "p50Ms": 4.141,
+      "p95Ms": 8.435,
+      "p99Ms": 10.496,
+      "maxMs": 14.844,
+      "throughputRps": 2169.783,
+      "statuses": {
+        "200": 21700
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 229.547,
+        "rssEndMiB": 236.137,
+        "rssPeakMiB": 236.137,
+        "heapUsedEndMiB": 76.976,
+        "heapPeakMiB": 84.261
+      },
+      "eventLoopLagMs": {
+        "p50": 10.65,
+        "p95": 13.206,
+        "max": 16.99
+      },
+      "endpoints": {
+        "products": {
+          "requests": 10850,
+          "p50Ms": 4.501,
+          "p95Ms": 9.076,
+          "p99Ms": 10.996,
+          "maxMs": 14.844,
+          "throughputRps": 1084.892,
+          "statuses": {
+            "200": 10850
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 10850,
+          "p50Ms": 3.688,
+          "p95Ms": 7.572,
+          "p99Ms": 9.43,
+          "maxMs": 12.519,
+          "throughputRps": 1084.892,
+          "statuses": {
+            "200": 10850
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 21700,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "read-25-backoff-t1",
+      "scenario": "read",
+      "vus": 25,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.007,
+      "requests": 21344,
+      "p50Ms": 10.887,
+      "p95Ms": 19.641,
+      "p99Ms": 24.132,
+      "maxMs": 32.212,
+      "throughputRps": 2132.907,
+      "statuses": {
+        "200": 21344
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 236.871,
+        "rssEndMiB": 250.969,
+        "rssPeakMiB": 251.457,
+        "heapUsedEndMiB": 80.206,
+        "heapPeakMiB": 91.434
+      },
+      "eventLoopLagMs": {
+        "p50": 12.19,
+        "p95": 18.088,
+        "max": 24.936
+      },
+      "endpoints": {
+        "products": {
+          "requests": 10675,
+          "p50Ms": 12.366,
+          "p95Ms": 20.66,
+          "p99Ms": 25.486,
+          "maxMs": 32.212,
+          "throughputRps": 1066.753,
+          "statuses": {
+            "200": 10675
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 10669,
+          "p50Ms": 9.363,
+          "p95Ms": 18.092,
+          "p99Ms": 21.607,
+          "maxMs": 25.072,
+          "throughputRps": 1066.154,
+          "statuses": {
+            "200": 10669
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 21344,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "read-25-backoff-t2",
+      "scenario": "read",
+      "vus": 25,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.006,
+      "requests": 21150,
+      "p50Ms": 11.193,
+      "p95Ms": 18.635,
+      "p99Ms": 22.714,
+      "maxMs": 29.237,
+      "throughputRps": 2113.732,
+      "statuses": {
+        "200": 21150
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 251.711,
+        "rssEndMiB": 247.449,
+        "rssPeakMiB": 261.793,
+        "heapUsedEndMiB": 54.975,
+        "heapPeakMiB": 113.434
+      },
+      "eventLoopLagMs": {
+        "p50": 12.198,
+        "p95": 17.662,
+        "max": 24.347
+      },
+      "endpoints": {
+        "products": {
+          "requests": 10575,
+          "p50Ms": 12.804,
+          "p95Ms": 20.359,
+          "p99Ms": 24.105,
+          "maxMs": 29.237,
+          "throughputRps": 1056.866,
+          "statuses": {
+            "200": 10575
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 10575,
+          "p50Ms": 9.558,
+          "p95Ms": 16.05,
+          "p99Ms": 19.288,
+          "maxMs": 28.811,
+          "throughputRps": 1056.866,
+          "statuses": {
+            "200": 10575
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 21150,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "read-25-backoff-t3",
+      "scenario": "read",
+      "vus": 25,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.008,
+      "requests": 20275,
+      "p50Ms": 11.587,
+      "p95Ms": 19.745,
+      "p99Ms": 23.532,
+      "maxMs": 31.526,
+      "throughputRps": 2025.879,
+      "statuses": {
+        "200": 20275
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 248.137,
+        "rssEndMiB": 265.844,
+        "rssPeakMiB": 266.32,
+        "heapUsedEndMiB": 106.581,
+        "heapPeakMiB": 109.387
+      },
+      "eventLoopLagMs": {
+        "p50": 12.263,
+        "p95": 18.317,
+        "max": 26.132
+      },
+      "endpoints": {
+        "products": {
+          "requests": 10150,
+          "p50Ms": 12.984,
+          "p95Ms": 21.369,
+          "p99Ms": 24.378,
+          "maxMs": 31.526,
+          "throughputRps": 1014.189,
+          "statuses": {
+            "200": 10150
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 10125,
+          "p50Ms": 9.88,
+          "p95Ms": 17.325,
+          "p99Ms": 21.042,
+          "maxMs": 31.195,
+          "throughputRps": 1011.691,
+          "statuses": {
+            "200": 10125
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 20275,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "read-50-backoff-t1",
+      "scenario": "read",
+      "vus": 50,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.023,
+      "requests": 22150,
+      "p50Ms": 21.814,
+      "p95Ms": 34.588,
+      "p99Ms": 41.193,
+      "maxMs": 51.616,
+      "throughputRps": 2209.917,
+      "statuses": {
+        "200": 22150
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 267.367,
+        "rssEndMiB": 276.859,
+        "rssPeakMiB": 280.84,
+        "heapUsedEndMiB": 76.483,
+        "heapPeakMiB": 129.476
+      },
+      "eventLoopLagMs": {
+        "p50": 15.401,
+        "p95": 25.526,
+        "max": 33.653
+      },
+      "endpoints": {
+        "products": {
+          "requests": 11100,
+          "p50Ms": 24.501,
+          "p95Ms": 36.121,
+          "p99Ms": 42.69,
+          "maxMs": 51.616,
+          "throughputRps": 1107.453,
+          "statuses": {
+            "200": 11100
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 11050,
+          "p50Ms": 18.39,
+          "p95Ms": 31.287,
+          "p99Ms": 38.185,
+          "maxMs": 43.154,
+          "throughputRps": 1102.464,
+          "statuses": {
+            "200": 11050
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 22150,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "read-50-backoff-t2",
+      "scenario": "read",
+      "vus": 50,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.007,
+      "requests": 22000,
+      "p50Ms": 22.045,
+      "p95Ms": 34.171,
+      "p99Ms": 40.788,
+      "maxMs": 52.664,
+      "throughputRps": 2198.461,
+      "statuses": {
+        "200": 22000
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 279.133,
+        "rssEndMiB": 280.137,
+        "rssPeakMiB": 294.723,
+        "heapUsedEndMiB": 95.772,
+        "heapPeakMiB": 121.145
+      },
+      "eventLoopLagMs": {
+        "p50": 14.606,
+        "p95": 25.838,
+        "max": 37.29
+      },
+      "endpoints": {
+        "products": {
+          "requests": 11000,
+          "p50Ms": 25.144,
+          "p95Ms": 36.814,
+          "p99Ms": 42.154,
+          "maxMs": 52.664,
+          "throughputRps": 1099.231,
+          "statuses": {
+            "200": 11000
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 11000,
+          "p50Ms": 18.569,
+          "p95Ms": 27.68,
+          "p99Ms": 35.925,
+          "maxMs": 41.469,
+          "throughputRps": 1099.231,
+          "statuses": {
+            "200": 11000
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 22000,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "read-50-backoff-t3",
+      "scenario": "read",
+      "vus": 50,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.018,
+      "requests": 21938,
+      "p50Ms": 21.922,
+      "p95Ms": 34.77,
+      "p99Ms": 44.468,
+      "maxMs": 57.005,
+      "throughputRps": 2189.858,
+      "statuses": {
+        "200": 21938
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 281.629,
+        "rssEndMiB": 289.336,
+        "rssPeakMiB": 306.203,
+        "heapUsedEndMiB": 82.99,
+        "heapPeakMiB": 148.46
+      },
+      "eventLoopLagMs": {
+        "p50": 15.63,
+        "p95": 27.116,
+        "max": 41.484
+      },
+      "endpoints": {
+        "products": {
+          "requests": 10988,
+          "p50Ms": 24.694,
+          "p95Ms": 38.141,
+          "p99Ms": 47.138,
+          "maxMs": 57.005,
+          "throughputRps": 1096.826,
+          "statuses": {
+            "200": 10988
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "search": {
+          "requests": 10950,
+          "p50Ms": 18.563,
+          "p95Ms": 29.863,
+          "p99Ms": 36.145,
+          "maxMs": 42.64,
+          "throughputRps": 1093.033,
+          "statuses": {
+            "200": 10950
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 21938,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-10-backoff-t1",
+      "scenario": "stateful",
+      "vus": 10,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.002,
+      "requests": 1171,
+      "p50Ms": 3.608,
+      "p95Ms": 7.893,
+      "p99Ms": 10.245,
+      "maxMs": 12.886,
+      "throughputRps": 117.077,
+      "statuses": {
+        "200": 1171
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 290.594,
+        "rssEndMiB": 201.945,
+        "rssPeakMiB": 291.387,
+        "heapUsedEndMiB": 61.96,
+        "heapPeakMiB": 94.804
+      },
+      "eventLoopLagMs": {
+        "p50": 15.548,
+        "p95": 18.776,
+        "max": 23.642
+      },
+      "endpoints": {
+        "cart-add": {
+          "requests": 391,
+          "p50Ms": 5.977,
+          "p95Ms": 8.973,
+          "p99Ms": 11.601,
+          "maxMs": 12.324,
+          "throughputRps": 39.092,
+          "statuses": {
+            "200": 391
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 390,
+          "p50Ms": 3.109,
+          "p95Ms": 6.762,
+          "p99Ms": 9.483,
+          "maxMs": 12.886,
+          "throughputRps": 38.992,
+          "statuses": {
+            "200": 390
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 390,
+          "p50Ms": 2.999,
+          "p95Ms": 6.008,
+          "p99Ms": 8.442,
+          "maxMs": 8.701,
+          "throughputRps": 38.992,
+          "statuses": {
+            "200": 390
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 391,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-10-backoff-t2",
+      "scenario": "stateful",
+      "vus": 10,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 1170,
+      "p50Ms": 3.637,
+      "p95Ms": 7.396,
+      "p99Ms": 9.705,
+      "maxMs": 12.773,
+      "throughputRps": 117,
+      "statuses": {
+        "200": 1170
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 202.313,
+        "rssEndMiB": 204.461,
+        "rssPeakMiB": 204.461,
+        "heapUsedEndMiB": 55.47,
+        "heapPeakMiB": 62.707
+      },
+      "eventLoopLagMs": {
+        "p50": 15.565,
+        "p95": 19.055,
+        "max": 22.856
+      },
+      "endpoints": {
+        "cart-add": {
+          "requests": 390,
+          "p50Ms": 5.521,
+          "p95Ms": 8.74,
+          "p99Ms": 11.205,
+          "maxMs": 12.403,
+          "throughputRps": 39,
+          "statuses": {
+            "200": 390
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 390,
+          "p50Ms": 2.866,
+          "p95Ms": 6.686,
+          "p99Ms": 8.937,
+          "maxMs": 12.773,
+          "throughputRps": 39,
+          "statuses": {
+            "200": 390
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 390,
+          "p50Ms": 2.82,
+          "p95Ms": 6.469,
+          "p99Ms": 7.775,
+          "maxMs": 8.461,
+          "throughputRps": 39,
+          "statuses": {
+            "200": 390
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 390,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-10-backoff-t3",
+      "scenario": "stateful",
+      "vus": 10,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 1170,
+      "p50Ms": 3.344,
+      "p95Ms": 8.062,
+      "p99Ms": 9.837,
+      "maxMs": 11.476,
+      "throughputRps": 117,
+      "statuses": {
+        "200": 1170
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 204.473,
+        "rssEndMiB": 194.043,
+        "rssPeakMiB": 204.473,
+        "heapUsedEndMiB": 57.94,
+        "heapPeakMiB": 62.609
+      },
+      "eventLoopLagMs": {
+        "p50": 15.548,
+        "p95": 18.907,
+        "max": 25.51
+      },
+      "endpoints": {
+        "cart-add": {
+          "requests": 390,
+          "p50Ms": 5.286,
+          "p95Ms": 8.542,
+          "p99Ms": 10.184,
+          "maxMs": 11.476,
+          "throughputRps": 39,
+          "statuses": {
+            "200": 390
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 390,
+          "p50Ms": 2.711,
+          "p95Ms": 6.342,
+          "p99Ms": 11.184,
+          "maxMs": 11.346,
+          "throughputRps": 39,
+          "statuses": {
+            "200": 390
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 390,
+          "p50Ms": 2.863,
+          "p95Ms": 6.403,
+          "p99Ms": 8.826,
+          "maxMs": 8.865,
+          "throughputRps": 39,
+          "statuses": {
+            "200": 390
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 390,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-25-backoff-t1",
+      "scenario": "stateful",
+      "vus": 25,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 2925,
+      "p50Ms": 7.633,
+      "p95Ms": 14.409,
+      "p99Ms": 20.902,
+      "maxMs": 30.649,
+      "throughputRps": 292.5,
+      "statuses": {
+        "200": 2925
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 194.051,
+        "rssEndMiB": 229.98,
+        "rssPeakMiB": 229.98,
+        "heapUsedEndMiB": 77.3,
+        "heapPeakMiB": 94.845
+      },
+      "eventLoopLagMs": {
+        "p50": 15.491,
+        "p95": 19.661,
+        "max": 26.788
+      },
+      "endpoints": {
+        "cart-add": {
+          "requests": 975,
+          "p50Ms": 10.813,
+          "p95Ms": 17.701,
+          "p99Ms": 25.07,
+          "maxMs": 28.927,
+          "throughputRps": 97.5,
+          "statuses": {
+            "200": 975
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 975,
+          "p50Ms": 6.316,
+          "p95Ms": 12.346,
+          "p99Ms": 16.105,
+          "maxMs": 30.649,
+          "throughputRps": 97.5,
+          "statuses": {
+            "200": 975
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 975,
+          "p50Ms": 6.225,
+          "p95Ms": 11.238,
+          "p99Ms": 13.962,
+          "maxMs": 18.928,
+          "throughputRps": 97.5,
+          "statuses": {
+            "200": 975
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 975,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-25-backoff-t2",
+      "scenario": "stateful",
+      "vus": 25,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 2925,
+      "p50Ms": 7.818,
+      "p95Ms": 16.866,
+      "p99Ms": 27.034,
+      "maxMs": 31.7,
+      "throughputRps": 292.5,
+      "statuses": {
+        "200": 2925
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 230,
+        "rssEndMiB": 222.684,
+        "rssPeakMiB": 231.012,
+        "heapUsedEndMiB": 47.635,
+        "heapPeakMiB": 102.344
+      },
+      "eventLoopLagMs": {
+        "p50": 15.475,
+        "p95": 21.889,
+        "max": 34.111
+      },
+      "endpoints": {
+        "cart-add": {
+          "requests": 975,
+          "p50Ms": 10.584,
+          "p95Ms": 25.643,
+          "p99Ms": 28.533,
+          "maxMs": 31.7,
+          "throughputRps": 97.5,
+          "statuses": {
+            "200": 975
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 975,
+          "p50Ms": 6.24,
+          "p95Ms": 14.812,
+          "p99Ms": 24.911,
+          "maxMs": 29.119,
+          "throughputRps": 97.5,
+          "statuses": {
+            "200": 975
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 975,
+          "p50Ms": 6.285,
+          "p95Ms": 13.685,
+          "p99Ms": 19.823,
+          "maxMs": 30.146,
+          "throughputRps": 97.5,
+          "statuses": {
+            "200": 975
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 975,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-25-backoff-t3",
+      "scenario": "stateful",
+      "vus": 25,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 2925,
+      "p50Ms": 8.511,
+      "p95Ms": 16.671,
+      "p99Ms": 27.223,
+      "maxMs": 34.349,
+      "throughputRps": 292.5,
+      "statuses": {
+        "200": 2925
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 222.684,
+        "rssEndMiB": 205.094,
+        "rssPeakMiB": 223.043,
+        "heapUsedEndMiB": 56.598,
+        "heapPeakMiB": 84.029
+      },
+      "eventLoopLagMs": {
+        "p50": 15.475,
+        "p95": 20.234,
+        "max": 32.817
+      },
+      "endpoints": {
+        "cart-add": {
+          "requests": 975,
+          "p50Ms": 11.962,
+          "p95Ms": 24.184,
+          "p99Ms": 30.49,
+          "maxMs": 34.349,
+          "throughputRps": 97.5,
+          "statuses": {
+            "200": 975
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 975,
+          "p50Ms": 6.309,
+          "p95Ms": 13.159,
+          "p99Ms": 16.385,
+          "maxMs": 22.943,
+          "throughputRps": 97.5,
+          "statuses": {
+            "200": 975
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 975,
+          "p50Ms": 6.453,
+          "p95Ms": 13.21,
+          "p99Ms": 15.022,
+          "maxMs": 24.222,
+          "throughputRps": 97.5,
+          "statuses": {
+            "200": 975
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 975,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-50-backoff-t1",
+      "scenario": "stateful",
+      "vus": 50,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 5850,
+      "p50Ms": 17.213,
+      "p95Ms": 37.062,
+      "p99Ms": 51.389,
+      "maxMs": 69.618,
+      "throughputRps": 585,
+      "statuses": {
+        "200": 5850
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 205.129,
+        "rssEndMiB": 299.988,
+        "rssPeakMiB": 299.988,
+        "heapUsedEndMiB": 102.497,
+        "heapPeakMiB": 169.835
+      },
+      "eventLoopLagMs": {
+        "p50": 15.475,
+        "p95": 22.79,
+        "max": 44.401
+      },
+      "endpoints": {
+        "cart-add": {
+          "requests": 1950,
+          "p50Ms": 19.814,
+          "p95Ms": 44.102,
+          "p99Ms": 60.573,
+          "maxMs": 69.618,
+          "throughputRps": 195,
+          "statuses": {
+            "200": 1950
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 1950,
+          "p50Ms": 16.703,
+          "p95Ms": 35.295,
+          "p99Ms": 46.419,
+          "maxMs": 54.363,
+          "throughputRps": 195,
+          "statuses": {
+            "200": 1950
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 1950,
+          "p50Ms": 13.871,
+          "p95Ms": 31.249,
+          "p99Ms": 36.691,
+          "maxMs": 49.815,
+          "throughputRps": 195,
+          "statuses": {
+            "200": 1950
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 1950,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-50-backoff-t2",
+      "scenario": "stateful",
+      "vus": 50,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 5850,
+      "p50Ms": 17.346,
+      "p95Ms": 30.633,
+      "p99Ms": 37.622,
+      "maxMs": 45.989,
+      "throughputRps": 585,
+      "statuses": {
+        "200": 5850
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 299.996,
+        "rssEndMiB": 279.066,
+        "rssPeakMiB": 316.738,
+        "heapUsedEndMiB": 129.319,
+        "heapPeakMiB": 187.153
+      },
+      "eventLoopLagMs": {
+        "p50": 15.483,
+        "p95": 20.955,
+        "max": 31.556
+      },
+      "endpoints": {
+        "cart-add": {
+          "requests": 1950,
+          "p50Ms": 20.992,
+          "p95Ms": 35.45,
+          "p99Ms": 41.618,
+          "maxMs": 45.989,
+          "throughputRps": 195,
+          "statuses": {
+            "200": 1950
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 1950,
+          "p50Ms": 15.042,
+          "p95Ms": 30.289,
+          "p99Ms": 36.494,
+          "maxMs": 38.397,
+          "throughputRps": 195,
+          "statuses": {
+            "200": 1950
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 1950,
+          "p50Ms": 14.173,
+          "p95Ms": 26.407,
+          "p99Ms": 31.2,
+          "maxMs": 36.769,
+          "throughputRps": 195,
+          "statuses": {
+            "200": 1950
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 1950,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "stateful-50-backoff-t3",
+      "scenario": "stateful",
+      "vus": 50,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 5850,
+      "p50Ms": 16.634,
+      "p95Ms": 30.233,
+      "p99Ms": 39.171,
+      "maxMs": 58.042,
+      "throughputRps": 585,
+      "statuses": {
+        "200": 5850
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 279.117,
+        "rssEndMiB": 301.496,
+        "rssPeakMiB": 319.91,
+        "heapUsedEndMiB": 157.569,
+        "heapPeakMiB": 187.148
+      },
+      "eventLoopLagMs": {
+        "p50": 15.532,
+        "p95": 23.233,
+        "max": 35.553
+      },
+      "endpoints": {
+        "cart-add": {
+          "requests": 1950,
+          "p50Ms": 21.626,
+          "p95Ms": 31.871,
+          "p99Ms": 51.169,
+          "maxMs": 58.042,
+          "throughputRps": 195,
+          "statuses": {
+            "200": 1950
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "validate-outfit": {
+          "requests": 1950,
+          "p50Ms": 15.148,
+          "p95Ms": 28.305,
+          "p99Ms": 35.001,
+          "maxMs": 55.928,
+          "throughputRps": 195,
+          "statuses": {
+            "200": 1950
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "cart-delete": {
+          "requests": 1950,
+          "p50Ms": 13.658,
+          "p95Ms": 29.204,
+          "p99Ms": 34.358,
+          "maxMs": 53.472,
+          "throughputRps": 195,
+          "statuses": {
+            "200": 1950
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 1950,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "media-10-backoff-t1",
+      "scenario": "media",
+      "vus": 10,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 120,
+      "p50Ms": 2.022,
+      "p95Ms": 152.749,
+      "p99Ms": 178.189,
+      "maxMs": 194.42,
+      "throughputRps": 12,
+      "statuses": {
+        "200": 80,
+        "201": 20,
+        "202": 20
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 301.516,
+        "rssEndMiB": 326.113,
+        "rssPeakMiB": 409.094,
+        "heapUsedEndMiB": 38.448,
+        "heapPeakMiB": 160.818
+      },
+      "eventLoopLagMs": {
+        "p50": 15.548,
+        "p95": 16.228,
+        "max": 68.813
+      },
+      "endpoints": {
+        "upload": {
+          "requests": 20,
+          "p50Ms": 139.22,
+          "p95Ms": 178.189,
+          "p99Ms": 194.42,
+          "maxMs": 194.42,
+          "throughputRps": 2,
+          "statuses": {
+            "201": 20
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 20,
+          "p50Ms": 1.289,
+          "p95Ms": 11.916,
+          "p99Ms": 14.436,
+          "maxMs": 14.436,
+          "throughputRps": 2,
+          "statuses": {
+            "202": 20
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 60,
+          "p50Ms": 1.634,
+          "p95Ms": 3.411,
+          "p99Ms": 3.686,
+          "maxMs": 3.686,
+          "throughputRps": 6,
+          "statuses": {
+            "200": 60
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 20,
+          "p50Ms": 5.58,
+          "p95Ms": 7.545,
+          "p99Ms": 12.695,
+          "maxMs": 12.695,
+          "throughputRps": 2,
+          "statuses": {
+            "200": 20
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 20,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 20,
+      "jobObservedLatency": {
+        "p50Ms": 728.683,
+        "p95Ms": 745.155
+      }
+    },
+    {
+      "id": "media-10-backoff-t2",
+      "scenario": "media",
+      "vus": 10,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 120,
+      "p50Ms": 1.673,
+      "p95Ms": 157.435,
+      "p99Ms": 170.306,
+      "maxMs": 187.683,
+      "throughputRps": 12,
+      "statuses": {
+        "200": 80,
+        "201": 20,
+        "202": 20
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 305.797,
+        "rssEndMiB": 162.719,
+        "rssPeakMiB": 305.797,
+        "heapUsedEndMiB": 39.378,
+        "heapPeakMiB": 73.193
+      },
+      "eventLoopLagMs": {
+        "p50": 15.532,
+        "p95": 16.196,
+        "max": 66.617
+      },
+      "endpoints": {
+        "upload": {
+          "requests": 20,
+          "p50Ms": 138.528,
+          "p95Ms": 170.306,
+          "p99Ms": 187.683,
+          "maxMs": 187.683,
+          "throughputRps": 2,
+          "statuses": {
+            "201": 20
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 20,
+          "p50Ms": 1.514,
+          "p95Ms": 8.479,
+          "p99Ms": 9.777,
+          "maxMs": 9.777,
+          "throughputRps": 2,
+          "statuses": {
+            "202": 20
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 60,
+          "p50Ms": 1.234,
+          "p95Ms": 2.321,
+          "p99Ms": 3.144,
+          "maxMs": 3.144,
+          "throughputRps": 6,
+          "statuses": {
+            "200": 60
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 20,
+          "p50Ms": 3.319,
+          "p95Ms": 4.472,
+          "p99Ms": 12.307,
+          "maxMs": 12.307,
+          "throughputRps": 2,
+          "statuses": {
+            "200": 20
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 20,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 20,
+      "jobObservedLatency": {
+        "p50Ms": 724.819,
+        "p95Ms": 751.174
+      }
+    },
+    {
+      "id": "media-10-backoff-t3",
+      "scenario": "media",
+      "vus": 10,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 120,
+      "p50Ms": 1.775,
+      "p95Ms": 130.588,
+      "p99Ms": 150.353,
+      "maxMs": 155.994,
+      "throughputRps": 12,
+      "statuses": {
+        "200": 80,
+        "201": 20,
+        "202": 20
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 147.969,
+        "rssEndMiB": 167.867,
+        "rssPeakMiB": 297.992,
+        "heapUsedEndMiB": 38.775,
+        "heapPeakMiB": 73.339
+      },
+      "eventLoopLagMs": {
+        "p50": 15.581,
+        "p95": 16.179,
+        "max": 50.168
+      },
+      "endpoints": {
+        "upload": {
+          "requests": 20,
+          "p50Ms": 114.571,
+          "p95Ms": 150.353,
+          "p99Ms": 155.994,
+          "maxMs": 155.994,
+          "throughputRps": 2,
+          "statuses": {
+            "201": 20
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 20,
+          "p50Ms": 2.63,
+          "p95Ms": 6.68,
+          "p99Ms": 6.88,
+          "maxMs": 6.88,
+          "throughputRps": 2,
+          "statuses": {
+            "202": 20
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 60,
+          "p50Ms": 1.517,
+          "p95Ms": 4.324,
+          "p99Ms": 4.72,
+          "maxMs": 4.72,
+          "throughputRps": 6,
+          "statuses": {
+            "200": 60
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 20,
+          "p50Ms": 1.755,
+          "p95Ms": 3.923,
+          "p99Ms": 4.252,
+          "maxMs": 4.252,
+          "throughputRps": 2,
+          "statuses": {
+            "200": 20
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 20,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 20,
+      "jobObservedLatency": {
+        "p50Ms": 715.762,
+        "p95Ms": 727.197
+      }
+    },
+    {
+      "id": "media-25-backoff-t1",
+      "scenario": "media",
+      "vus": 25,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 300,
+      "p50Ms": 1.615,
+      "p95Ms": 300.368,
+      "p99Ms": 388.237,
+      "maxMs": 395.526,
+      "throughputRps": 30,
+      "statuses": {
+        "200": 200,
+        "201": 50,
+        "202": 50
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 149.879,
+        "rssEndMiB": 455.332,
+        "rssPeakMiB": 458.445,
+        "heapUsedEndMiB": 124.028,
+        "heapPeakMiB": 124.028
+      },
+      "eventLoopLagMs": {
+        "p50": 15.565,
+        "p95": 16.54,
+        "max": 148.111
+      },
+      "endpoints": {
+        "upload": {
+          "requests": 50,
+          "p50Ms": 274.978,
+          "p95Ms": 389.204,
+          "p99Ms": 395.526,
+          "maxMs": 395.526,
+          "throughputRps": 5,
+          "statuses": {
+            "201": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 50,
+          "p50Ms": 1.03,
+          "p95Ms": 17.915,
+          "p99Ms": 56.068,
+          "maxMs": 56.068,
+          "throughputRps": 5,
+          "statuses": {
+            "202": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 150,
+          "p50Ms": 1.264,
+          "p95Ms": 4.911,
+          "p99Ms": 7.075,
+          "maxMs": 10.413,
+          "throughputRps": 15,
+          "statuses": {
+            "200": 150
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 50,
+          "p50Ms": 1.785,
+          "p95Ms": 3.636,
+          "p99Ms": 13.969,
+          "maxMs": 13.969,
+          "throughputRps": 5,
+          "statuses": {
+            "200": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 50,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 50,
+      "jobObservedLatency": {
+        "p50Ms": 719.408,
+        "p95Ms": 740.096
+      }
+    },
+    {
+      "id": "media-25-backoff-t2",
+      "scenario": "media",
+      "vus": 25,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 300,
+      "p50Ms": 2.416,
+      "p95Ms": 296.196,
+      "p99Ms": 345.203,
+      "maxMs": 365.301,
+      "throughputRps": 30,
+      "statuses": {
+        "200": 200,
+        "201": 50,
+        "202": 50
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 363.188,
+        "rssEndMiB": 259,
+        "rssPeakMiB": 363.188,
+        "heapUsedEndMiB": 55.413,
+        "heapPeakMiB": 124.337
+      },
+      "eventLoopLagMs": {
+        "p50": 15.557,
+        "p95": 16.294,
+        "max": 111.084
+      },
+      "endpoints": {
+        "upload": {
+          "requests": 50,
+          "p50Ms": 283.65,
+          "p95Ms": 351.369,
+          "p99Ms": 365.301,
+          "maxMs": 365.301,
+          "throughputRps": 5,
+          "statuses": {
+            "201": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 50,
+          "p50Ms": 2.119,
+          "p95Ms": 39.395,
+          "p99Ms": 42.044,
+          "maxMs": 42.044,
+          "throughputRps": 5,
+          "statuses": {
+            "202": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 150,
+          "p50Ms": 1.773,
+          "p95Ms": 7.027,
+          "p99Ms": 7.561,
+          "maxMs": 7.707,
+          "throughputRps": 15,
+          "statuses": {
+            "200": 150
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 50,
+          "p50Ms": 2.111,
+          "p95Ms": 5.212,
+          "p99Ms": 5.289,
+          "maxMs": 5.289,
+          "throughputRps": 5,
+          "statuses": {
+            "200": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 50,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 50,
+      "jobObservedLatency": {
+        "p50Ms": 722.898,
+        "p95Ms": 771.5
+      }
+    },
+    {
+      "id": "media-25-backoff-t3",
+      "scenario": "media",
+      "vus": 25,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 300,
+      "p50Ms": 1.988,
+      "p95Ms": 318.081,
+      "p99Ms": 379.009,
+      "maxMs": 398.373,
+      "throughputRps": 30,
+      "statuses": {
+        "200": 200,
+        "201": 50,
+        "202": 50
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 199.496,
+        "rssEndMiB": 485.418,
+        "rssPeakMiB": 494.555,
+        "heapUsedEndMiB": 125.638,
+        "heapPeakMiB": 125.638
+      },
+      "eventLoopLagMs": {
+        "p50": 15.54,
+        "p95": 16.597,
+        "max": 136.839
+      },
+      "endpoints": {
+        "upload": {
+          "requests": 50,
+          "p50Ms": 279.86,
+          "p95Ms": 380.516,
+          "p99Ms": 398.373,
+          "maxMs": 398.373,
+          "throughputRps": 5,
+          "statuses": {
+            "201": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 50,
+          "p50Ms": 2.228,
+          "p95Ms": 17.64,
+          "p99Ms": 33.295,
+          "maxMs": 33.295,
+          "throughputRps": 5,
+          "statuses": {
+            "202": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 150,
+          "p50Ms": 1.53,
+          "p95Ms": 4.331,
+          "p99Ms": 5.62,
+          "maxMs": 5.639,
+          "throughputRps": 15,
+          "statuses": {
+            "200": 150
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 50,
+          "p50Ms": 1.973,
+          "p95Ms": 5.34,
+          "p99Ms": 12.957,
+          "maxMs": 12.957,
+          "throughputRps": 5,
+          "statuses": {
+            "200": 50
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 50,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 50,
+      "jobObservedLatency": {
+        "p50Ms": 723.844,
+        "p95Ms": 734.84
+      }
+    },
+    {
+      "id": "media-50-backoff-t1",
+      "scenario": "media",
+      "vus": 50,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 601,
+      "p50Ms": 2.662,
+      "p95Ms": 629.116,
+      "p99Ms": 783.661,
+      "maxMs": 821.259,
+      "throughputRps": 60.1,
+      "statuses": {
+        "200": 401,
+        "201": 100,
+        "202": 100
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 386.516,
+        "rssEndMiB": 342.031,
+        "rssPeakMiB": 684.965,
+        "heapUsedEndMiB": 49.704,
+        "heapPeakMiB": 191.324
+      },
+      "eventLoopLagMs": {
+        "p50": 15.466,
+        "p95": 16.876,
+        "max": 281.805
+      },
+      "endpoints": {
+        "upload": {
+          "requests": 100,
+          "p50Ms": 570.082,
+          "p95Ms": 783.899,
+          "p99Ms": 801.925,
+          "maxMs": 821.259,
+          "throughputRps": 10,
+          "statuses": {
+            "201": 100
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 100,
+          "p50Ms": 2.167,
+          "p95Ms": 17.766,
+          "p99Ms": 42.258,
+          "maxMs": 43.087,
+          "throughputRps": 10,
+          "statuses": {
+            "202": 100
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 301,
+          "p50Ms": 1.968,
+          "p95Ms": 7.96,
+          "p99Ms": 12.444,
+          "maxMs": 19.607,
+          "throughputRps": 30.1,
+          "statuses": {
+            "200": 301
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 100,
+          "p50Ms": 2.013,
+          "p95Ms": 8.545,
+          "p99Ms": 13.608,
+          "maxMs": 16.38,
+          "throughputRps": 10,
+          "statuses": {
+            "200": 100
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 100,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 100,
+      "jobObservedLatency": {
+        "p50Ms": 722.828,
+        "p95Ms": 758.506
+      }
+    },
+    {
+      "id": "media-50-backoff-t2",
+      "scenario": "media",
+      "vus": 50,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 600,
+      "p50Ms": 2.649,
+      "p95Ms": 631.272,
+      "p99Ms": 740.243,
+      "maxMs": 763.912,
+      "throughputRps": 60,
+      "statuses": {
+        "200": 400,
+        "201": 100,
+        "202": 100
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 205.152,
+        "rssEndMiB": 348.805,
+        "rssPeakMiB": 666.93,
+        "heapUsedEndMiB": 39.233,
+        "heapPeakMiB": 192.106
+      },
+      "eventLoopLagMs": {
+        "p50": 15.507,
+        "p95": 16.703,
+        "max": 270.008
+      },
+      "endpoints": {
+        "upload": {
+          "requests": 100,
+          "p50Ms": 506.828,
+          "p95Ms": 740.351,
+          "p99Ms": 762.976,
+          "maxMs": 763.912,
+          "throughputRps": 10,
+          "statuses": {
+            "201": 100
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 100,
+          "p50Ms": 2.6,
+          "p95Ms": 117.186,
+          "p99Ms": 118.846,
+          "maxMs": 119.645,
+          "throughputRps": 10,
+          "statuses": {
+            "202": 100
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 300,
+          "p50Ms": 2.014,
+          "p95Ms": 9.301,
+          "p99Ms": 9.811,
+          "maxMs": 10.177,
+          "throughputRps": 30,
+          "statuses": {
+            "200": 300
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 100,
+          "p50Ms": 2.017,
+          "p95Ms": 8.776,
+          "p99Ms": 14.821,
+          "maxMs": 19.497,
+          "throughputRps": 10,
+          "statuses": {
+            "200": 100
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 100,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 100,
+      "jobObservedLatency": {
+        "p50Ms": 723.312,
+        "p95Ms": 843.071
+      }
+    },
+    {
+      "id": "media-50-backoff-t3",
+      "scenario": "media",
+      "vus": 50,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 602,
+      "p50Ms": 2.472,
+      "p95Ms": 657.644,
+      "p99Ms": 788.546,
+      "maxMs": 836.339,
+      "throughputRps": 60.2,
+      "statuses": {
+        "200": 402,
+        "201": 100,
+        "202": 100
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 189.895,
+        "rssEndMiB": 346.465,
+        "rssPeakMiB": 718.258,
+        "heapUsedEndMiB": 42.967,
+        "heapPeakMiB": 195.746
+      },
+      "eventLoopLagMs": {
+        "p50": 15.507,
+        "p95": 17.089,
+        "max": 312.738
+      },
+      "endpoints": {
+        "upload": {
+          "requests": 100,
+          "p50Ms": 545.216,
+          "p95Ms": 791.982,
+          "p99Ms": 818.511,
+          "maxMs": 836.339,
+          "throughputRps": 10,
+          "statuses": {
+            "201": 100
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "create-job": {
+          "requests": 100,
+          "p50Ms": 2.256,
+          "p95Ms": 60.518,
+          "p99Ms": 62.298,
+          "maxMs": 221.418,
+          "throughputRps": 10,
+          "statuses": {
+            "202": 100
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "poll-job": {
+          "requests": 302,
+          "p50Ms": 1.993,
+          "p95Ms": 10.905,
+          "p99Ms": 12.163,
+          "maxMs": 16.825,
+          "throughputRps": 30.2,
+          "statuses": {
+            "200": 302
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        },
+        "result-image": {
+          "requests": 100,
+          "p50Ms": 1.799,
+          "p95Ms": 16.818,
+          "p99Ms": 16.88,
+          "maxMs": 16.89,
+          "throughputRps": 10,
+          "statuses": {
+            "200": 100
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 100,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 100,
+      "jobObservedLatency": {
+        "p50Ms": 727.732,
+        "p95Ms": 798.874
+      }
+    },
+    {
+      "id": "health-10-backoff-t1",
+      "scenario": "health",
+      "vus": 10,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.001,
+      "requests": 78479,
+      "p50Ms": 0.861,
+      "p95Ms": 3.187,
+      "p99Ms": 4.691,
+      "maxMs": 12.988,
+      "throughputRps": 7847.115,
+      "statuses": {
+        "200": 78479
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 211.758,
+        "rssEndMiB": 397.418,
+        "rssPeakMiB": 397.418,
+        "heapUsedEndMiB": 172.054,
+        "heapPeakMiB": 221.9
+      },
+      "eventLoopLagMs": {
+        "p50": 10.076,
+        "p95": 11.616,
+        "max": 19.628
+      },
+      "monitoringEndpointsAvailable": {
+        "health": true,
+        "healthReady": false,
+        "metrics": false
+      },
+      "endpoints": {
+        "health": {
+          "requests": 78479,
+          "p50Ms": 0.861,
+          "p95Ms": 3.187,
+          "p99Ms": 4.691,
+          "maxMs": 12.988,
+          "throughputRps": 7847.115,
+          "statuses": {
+            "200": 78479
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 78479,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "health-10-backoff-t2",
+      "scenario": "health",
+      "vus": 10,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.001,
+      "requests": 72659,
+      "p50Ms": 0.973,
+      "p95Ms": 3.222,
+      "p99Ms": 4.808,
+      "maxMs": 9.472,
+      "throughputRps": 7265.173,
+      "statuses": {
+        "200": 72659
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 403.375,
+        "rssEndMiB": 406.184,
+        "rssPeakMiB": 406.359,
+        "heapUsedEndMiB": 192.859,
+        "heapPeakMiB": 225.525
+      },
+      "eventLoopLagMs": {
+        "p50": 10.101,
+        "p95": 11.493,
+        "max": 13.967
+      },
+      "monitoringEndpointsAvailable": {
+        "health": true,
+        "healthReady": false,
+        "metrics": false
+      },
+      "endpoints": {
+        "health": {
+          "requests": 72659,
+          "p50Ms": 0.973,
+          "p95Ms": 3.222,
+          "p99Ms": 4.808,
+          "maxMs": 9.472,
+          "throughputRps": 7265.173,
+          "statuses": {
+            "200": 72659
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 72659,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "health-10-backoff-t3",
+      "scenario": "health",
+      "vus": 10,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10,
+      "requests": 72911,
+      "p50Ms": 0.998,
+      "p95Ms": 3.278,
+      "p99Ms": 4.676,
+      "maxMs": 13.182,
+      "throughputRps": 7291.1,
+      "statuses": {
+        "200": 72911
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 412.676,
+        "rssEndMiB": 442.949,
+        "rssPeakMiB": 442.949,
+        "heapUsedEndMiB": 272.267,
+        "heapPeakMiB": 272.267
+      },
+      "eventLoopLagMs": {
+        "p50": 10.084,
+        "p95": 11.682,
+        "max": 16.843
+      },
+      "monitoringEndpointsAvailable": {
+        "health": true,
+        "healthReady": false,
+        "metrics": false
+      },
+      "endpoints": {
+        "health": {
+          "requests": 72911,
+          "p50Ms": 0.998,
+          "p95Ms": 3.278,
+          "p99Ms": 4.676,
+          "maxMs": 13.182,
+          "throughputRps": 7291.1,
+          "statuses": {
+            "200": 72911
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 72911,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "health-25-backoff-t1",
+      "scenario": "health",
+      "vus": 25,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.004,
+      "requests": 79840,
+      "p50Ms": 2.416,
+      "p95Ms": 6.7,
+      "p99Ms": 8.511,
+      "maxMs": 19.387,
+      "throughputRps": 7980.808,
+      "statuses": {
+        "200": 79840
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 460.594,
+        "rssEndMiB": 468.238,
+        "rssPeakMiB": 468.238,
+        "heapUsedEndMiB": 108.885,
+        "heapPeakMiB": 283.096
+      },
+      "eventLoopLagMs": {
+        "p50": 10.469,
+        "p95": 13.435,
+        "max": 17.711
+      },
+      "monitoringEndpointsAvailable": {
+        "health": true,
+        "healthReady": false,
+        "metrics": false
+      },
+      "endpoints": {
+        "health": {
+          "requests": 79840,
+          "p50Ms": 2.416,
+          "p95Ms": 6.7,
+          "p99Ms": 8.511,
+          "maxMs": 19.387,
+          "throughputRps": 7980.808,
+          "statuses": {
+            "200": 79840
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 79840,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "health-25-backoff-t2",
+      "scenario": "health",
+      "vus": 25,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.002,
+      "requests": 69874,
+      "p50Ms": 2.842,
+      "p95Ms": 7.074,
+      "p99Ms": 8.923,
+      "maxMs": 20.342,
+      "throughputRps": 6986.003,
+      "statuses": {
+        "200": 69874
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 478.816,
+        "rssEndMiB": 494,
+        "rssPeakMiB": 494.652,
+        "heapUsedEndMiB": 235.551,
+        "heapPeakMiB": 322.736
+      },
+      "eventLoopLagMs": {
+        "p50": 10.658,
+        "p95": 13.664,
+        "max": 17.793
+      },
+      "monitoringEndpointsAvailable": {
+        "health": true,
+        "healthReady": false,
+        "metrics": false
+      },
+      "endpoints": {
+        "health": {
+          "requests": 69874,
+          "p50Ms": 2.842,
+          "p95Ms": 7.074,
+          "p99Ms": 8.923,
+          "maxMs": 20.342,
+          "throughputRps": 6986.003,
+          "statuses": {
+            "200": 69874
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 69874,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "health-25-backoff-t3",
+      "scenario": "health",
+      "vus": 25,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.003,
+      "requests": 74834,
+      "p50Ms": 2.676,
+      "p95Ms": 6.836,
+      "p99Ms": 8.6,
+      "maxMs": 16.525,
+      "throughputRps": 7481.156,
+      "statuses": {
+        "200": 74834
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 499.453,
+        "rssEndMiB": 526.93,
+        "rssPeakMiB": 526.93,
+        "heapUsedEndMiB": 127.019,
+        "heapPeakMiB": 334.262
+      },
+      "eventLoopLagMs": {
+        "p50": 10.535,
+        "p95": 13.558,
+        "max": 15.614
+      },
+      "monitoringEndpointsAvailable": {
+        "health": true,
+        "healthReady": false,
+        "metrics": false
+      },
+      "endpoints": {
+        "health": {
+          "requests": 74834,
+          "p50Ms": 2.676,
+          "p95Ms": 6.836,
+          "p99Ms": 8.6,
+          "maxMs": 16.525,
+          "throughputRps": 7481.156,
+          "statuses": {
+            "200": 74834
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 74834,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "health-50-backoff-t1",
+      "scenario": "health",
+      "vus": 50,
+      "trial": 1,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.001,
+      "requests": 69750,
+      "p50Ms": 6.007,
+      "p95Ms": 13.068,
+      "p99Ms": 15.782,
+      "maxMs": 23.753,
+      "throughputRps": 6974.303,
+      "statuses": {
+        "200": 69750
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 534.363,
+        "rssEndMiB": 539.816,
+        "rssPeakMiB": 542.203,
+        "heapUsedEndMiB": 365.741,
+        "heapPeakMiB": 365.741
+      },
+      "eventLoopLagMs": {
+        "p50": 11.108,
+        "p95": 16.065,
+        "max": 21.119
+      },
+      "monitoringEndpointsAvailable": {
+        "health": true,
+        "healthReady": false,
+        "metrics": false
+      },
+      "endpoints": {
+        "health": {
+          "requests": 69750,
+          "p50Ms": 6.007,
+          "p95Ms": 13.068,
+          "p99Ms": 15.782,
+          "maxMs": 23.753,
+          "throughputRps": 6974.303,
+          "statuses": {
+            "200": 69750
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 69750,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "health-50-backoff-t2",
+      "scenario": "health",
+      "vus": 50,
+      "trial": 2,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.005,
+      "requests": 68049,
+      "p50Ms": 6.072,
+      "p95Ms": 13.616,
+      "p99Ms": 16.764,
+      "maxMs": 26.861,
+      "throughputRps": 6801.499,
+      "statuses": {
+        "200": 68049
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 544.547,
+        "rssEndMiB": 565.406,
+        "rssPeakMiB": 565.406,
+        "heapUsedEndMiB": 223.555,
+        "heapPeakMiB": 385.563
+      },
+      "eventLoopLagMs": {
+        "p50": 11.461,
+        "p95": 15.696,
+        "max": 21.25
+      },
+      "monitoringEndpointsAvailable": {
+        "health": true,
+        "healthReady": false,
+        "metrics": false
+      },
+      "endpoints": {
+        "health": {
+          "requests": 68049,
+          "p50Ms": 6.072,
+          "p95Ms": 13.616,
+          "p99Ms": 16.764,
+          "maxMs": 26.861,
+          "throughputRps": 6801.499,
+          "statuses": {
+            "200": 68049
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 68049,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    },
+    {
+      "id": "health-50-backoff-t3",
+      "scenario": "health",
+      "vus": 50,
+      "trial": 3,
+      "polling": "backoff",
+      "windowSeconds": 10,
+      "elapsedSeconds": 10.002,
+      "requests": 68572,
+      "p50Ms": 6.146,
+      "p95Ms": 13.314,
+      "p99Ms": 16.691,
+      "maxMs": 27.665,
+      "throughputRps": 6855.829,
+      "statuses": {
+        "200": 68572
+      },
+      "networkErrors": 0,
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "errorRatePct": 0,
+      "unexpectedErrorRatePct": 0,
+      "memory": {
+        "rssStartMiB": 571.266,
+        "rssEndMiB": 580.238,
+        "rssPeakMiB": 580.238,
+        "heapUsedEndMiB": 317.706,
+        "heapPeakMiB": 417.066
+      },
+      "eventLoopLagMs": {
+        "p50": 11.256,
+        "p95": 16.482,
+        "max": 22.233
+      },
+      "monitoringEndpointsAvailable": {
+        "health": true,
+        "healthReady": false,
+        "metrics": false
+      },
+      "endpoints": {
+        "health": {
+          "requests": 68572,
+          "p50Ms": 6.146,
+          "p95Ms": 13.314,
+          "p99Ms": 16.691,
+          "maxMs": 27.665,
+          "throughputRps": 6855.829,
+          "statuses": {
+            "200": 68572
+          },
+          "networkErrors": 0,
+          "system5xx": 0,
+          "rateLimited429": 0,
+          "unexpectedResponses": 0,
+          "errorRatePct": 0,
+          "unexpectedErrorRatePct": 0
+        }
+      },
+      "completedCycles": 68572,
+      "flowFailures": 0,
+      "jobsObservedCompleted": 0,
+      "jobObservedLatency": {
+        "p50Ms": null,
+        "p95Ms": null
+      }
+    }
+  ],
+  "aggregates": [
+    {
+      "scenario": "read",
+      "vus": 10,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 60829,
+      "p50Ms": {
+        "min": 4.141,
+        "median": 4.312,
+        "max": 4.755
+      },
+      "p95Ms": {
+        "min": 8.435,
+        "median": 9.164,
+        "max": 9.533
+      },
+      "p99Ms": {
+        "min": 10.496,
+        "median": 11.637,
+        "max": 11.901
+      },
+      "throughputRps": {
+        "min": 1899.86,
+        "median": 2011.297,
+        "max": 2169.783
+      },
+      "rssPeakMiB": {
+        "min": 218.094,
+        "median": 227.824,
+        "max": 236.137
+      },
+      "heapPeakMiB": {
+        "min": 82.023,
+        "median": 84.261,
+        "max": 95.976
+      },
+      "eventLoopLagP95Ms": {
+        "min": 13.206,
+        "median": 13.509,
+        "max": 13.582
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    },
+    {
+      "scenario": "read",
+      "vus": 25,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 62769,
+      "p50Ms": {
+        "min": 10.887,
+        "median": 11.193,
+        "max": 11.587
+      },
+      "p95Ms": {
+        "min": 18.635,
+        "median": 19.641,
+        "max": 19.745
+      },
+      "p99Ms": {
+        "min": 22.714,
+        "median": 23.532,
+        "max": 24.132
+      },
+      "throughputRps": {
+        "min": 2025.879,
+        "median": 2113.732,
+        "max": 2132.907
+      },
+      "rssPeakMiB": {
+        "min": 251.457,
+        "median": 261.793,
+        "max": 266.32
+      },
+      "heapPeakMiB": {
+        "min": 91.434,
+        "median": 109.387,
+        "max": 113.434
+      },
+      "eventLoopLagP95Ms": {
+        "min": 17.662,
+        "median": 18.088,
+        "max": 18.317
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    },
+    {
+      "scenario": "read",
+      "vus": 50,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 66088,
+      "p50Ms": {
+        "min": 21.814,
+        "median": 21.922,
+        "max": 22.045
+      },
+      "p95Ms": {
+        "min": 34.171,
+        "median": 34.588,
+        "max": 34.77
+      },
+      "p99Ms": {
+        "min": 40.788,
+        "median": 41.193,
+        "max": 44.468
+      },
+      "throughputRps": {
+        "min": 2189.858,
+        "median": 2198.461,
+        "max": 2209.917
+      },
+      "rssPeakMiB": {
+        "min": 280.84,
+        "median": 294.723,
+        "max": 306.203
+      },
+      "heapPeakMiB": {
+        "min": 121.145,
+        "median": 129.476,
+        "max": 148.46
+      },
+      "eventLoopLagP95Ms": {
+        "min": 25.526,
+        "median": 25.838,
+        "max": 27.116
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    },
+    {
+      "scenario": "stateful",
+      "vus": 10,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 3511,
+      "p50Ms": {
+        "min": 3.344,
+        "median": 3.608,
+        "max": 3.637
+      },
+      "p95Ms": {
+        "min": 7.396,
+        "median": 7.893,
+        "max": 8.062
+      },
+      "p99Ms": {
+        "min": 9.705,
+        "median": 9.837,
+        "max": 10.245
+      },
+      "throughputRps": {
+        "min": 117,
+        "median": 117,
+        "max": 117.077
+      },
+      "rssPeakMiB": {
+        "min": 204.461,
+        "median": 204.473,
+        "max": 291.387
+      },
+      "heapPeakMiB": {
+        "min": 62.609,
+        "median": 62.707,
+        "max": 94.804
+      },
+      "eventLoopLagP95Ms": {
+        "min": 18.776,
+        "median": 18.907,
+        "max": 19.055
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    },
+    {
+      "scenario": "stateful",
+      "vus": 25,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 8775,
+      "p50Ms": {
+        "min": 7.633,
+        "median": 7.818,
+        "max": 8.511
+      },
+      "p95Ms": {
+        "min": 14.409,
+        "median": 16.671,
+        "max": 16.866
+      },
+      "p99Ms": {
+        "min": 20.902,
+        "median": 27.034,
+        "max": 27.223
+      },
+      "throughputRps": {
+        "min": 292.5,
+        "median": 292.5,
+        "max": 292.5
+      },
+      "rssPeakMiB": {
+        "min": 223.043,
+        "median": 229.98,
+        "max": 231.012
+      },
+      "heapPeakMiB": {
+        "min": 84.029,
+        "median": 94.845,
+        "max": 102.344
+      },
+      "eventLoopLagP95Ms": {
+        "min": 19.661,
+        "median": 20.234,
+        "max": 21.889
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    },
+    {
+      "scenario": "stateful",
+      "vus": 50,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 17550,
+      "p50Ms": {
+        "min": 16.634,
+        "median": 17.213,
+        "max": 17.346
+      },
+      "p95Ms": {
+        "min": 30.233,
+        "median": 30.633,
+        "max": 37.062
+      },
+      "p99Ms": {
+        "min": 37.622,
+        "median": 39.171,
+        "max": 51.389
+      },
+      "throughputRps": {
+        "min": 585,
+        "median": 585,
+        "max": 585
+      },
+      "rssPeakMiB": {
+        "min": 299.988,
+        "median": 316.738,
+        "max": 319.91
+      },
+      "heapPeakMiB": {
+        "min": 169.835,
+        "median": 187.148,
+        "max": 187.153
+      },
+      "eventLoopLagP95Ms": {
+        "min": 20.955,
+        "median": 22.79,
+        "max": 23.233
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    },
+    {
+      "scenario": "media",
+      "vus": 10,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 360,
+      "p50Ms": {
+        "min": 1.673,
+        "median": 1.775,
+        "max": 2.022
+      },
+      "p95Ms": {
+        "min": 130.588,
+        "median": 152.749,
+        "max": 157.435
+      },
+      "p99Ms": {
+        "min": 150.353,
+        "median": 170.306,
+        "max": 178.189
+      },
+      "throughputRps": {
+        "min": 12,
+        "median": 12,
+        "max": 12
+      },
+      "rssPeakMiB": {
+        "min": 297.992,
+        "median": 305.797,
+        "max": 409.094
+      },
+      "heapPeakMiB": {
+        "min": 73.193,
+        "median": 73.339,
+        "max": 160.818
+      },
+      "eventLoopLagP95Ms": {
+        "min": 16.179,
+        "median": 16.196,
+        "max": 16.228
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    },
+    {
+      "scenario": "media",
+      "vus": 25,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 900,
+      "p50Ms": {
+        "min": 1.615,
+        "median": 1.988,
+        "max": 2.416
+      },
+      "p95Ms": {
+        "min": 296.196,
+        "median": 300.368,
+        "max": 318.081
+      },
+      "p99Ms": {
+        "min": 345.203,
+        "median": 379.009,
+        "max": 388.237
+      },
+      "throughputRps": {
+        "min": 30,
+        "median": 30,
+        "max": 30
+      },
+      "rssPeakMiB": {
+        "min": 363.188,
+        "median": 458.445,
+        "max": 494.555
+      },
+      "heapPeakMiB": {
+        "min": 124.028,
+        "median": 124.337,
+        "max": 125.638
+      },
+      "eventLoopLagP95Ms": {
+        "min": 16.294,
+        "median": 16.54,
+        "max": 16.597
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    },
+    {
+      "scenario": "media",
+      "vus": 50,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 1803,
+      "p50Ms": {
+        "min": 2.472,
+        "median": 2.649,
+        "max": 2.662
+      },
+      "p95Ms": {
+        "min": 629.116,
+        "median": 631.272,
+        "max": 657.644
+      },
+      "p99Ms": {
+        "min": 740.243,
+        "median": 783.661,
+        "max": 788.546
+      },
+      "throughputRps": {
+        "min": 60,
+        "median": 60.1,
+        "max": 60.2
+      },
+      "rssPeakMiB": {
+        "min": 666.93,
+        "median": 684.965,
+        "max": 718.258
+      },
+      "heapPeakMiB": {
+        "min": 191.324,
+        "median": 192.106,
+        "max": 195.746
+      },
+      "eventLoopLagP95Ms": {
+        "min": 16.703,
+        "median": 16.876,
+        "max": 17.089
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    },
+    {
+      "scenario": "health",
+      "vus": 10,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 224049,
+      "p50Ms": {
+        "min": 0.861,
+        "median": 0.973,
+        "max": 0.998
+      },
+      "p95Ms": {
+        "min": 3.187,
+        "median": 3.222,
+        "max": 3.278
+      },
+      "p99Ms": {
+        "min": 4.676,
+        "median": 4.691,
+        "max": 4.808
+      },
+      "throughputRps": {
+        "min": 7265.173,
+        "median": 7291.1,
+        "max": 7847.115
+      },
+      "rssPeakMiB": {
+        "min": 397.418,
+        "median": 406.359,
+        "max": 442.949
+      },
+      "heapPeakMiB": {
+        "min": 221.9,
+        "median": 225.525,
+        "max": 272.267
+      },
+      "eventLoopLagP95Ms": {
+        "min": 11.493,
+        "median": 11.616,
+        "max": 11.682
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    },
+    {
+      "scenario": "health",
+      "vus": 25,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 224548,
+      "p50Ms": {
+        "min": 2.416,
+        "median": 2.676,
+        "max": 2.842
+      },
+      "p95Ms": {
+        "min": 6.7,
+        "median": 6.836,
+        "max": 7.074
+      },
+      "p99Ms": {
+        "min": 8.511,
+        "median": 8.6,
+        "max": 8.923
+      },
+      "throughputRps": {
+        "min": 6986.003,
+        "median": 7481.156,
+        "max": 7980.808
+      },
+      "rssPeakMiB": {
+        "min": 468.238,
+        "median": 494.652,
+        "max": 526.93
+      },
+      "heapPeakMiB": {
+        "min": 283.096,
+        "median": 322.736,
+        "max": 334.262
+      },
+      "eventLoopLagP95Ms": {
+        "min": 13.435,
+        "median": 13.558,
+        "max": 13.664
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    },
+    {
+      "scenario": "health",
+      "vus": 50,
+      "polling": "backoff",
+      "trials": 3,
+      "totalRequests": 206371,
+      "p50Ms": {
+        "min": 6.007,
+        "median": 6.072,
+        "max": 6.146
+      },
+      "p95Ms": {
+        "min": 13.068,
+        "median": 13.314,
+        "max": 13.616
+      },
+      "p99Ms": {
+        "min": 15.782,
+        "median": 16.691,
+        "max": 16.764
+      },
+      "throughputRps": {
+        "min": 6801.499,
+        "median": 6855.829,
+        "max": 6974.303
+      },
+      "rssPeakMiB": {
+        "min": 542.203,
+        "median": 565.406,
+        "max": 580.238
+      },
+      "heapPeakMiB": {
+        "min": 365.741,
+        "median": 385.563,
+        "max": 417.066
+      },
+      "eventLoopLagP95Ms": {
+        "min": 15.696,
+        "median": 16.065,
+        "max": 16.482
+      },
+      "system5xx": 0,
+      "rateLimited429": 0,
+      "unexpectedResponses": 0,
+      "flowFailures": 0
+    }
+  ]
+}
