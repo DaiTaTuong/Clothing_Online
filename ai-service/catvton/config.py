@@ -29,6 +29,7 @@ class CatVtonSettings:
     revision: str = ''
     offload: str = 'auto'
     attention_chunk: str = 'auto'
+    vae_tiling: str = 'auto'
     preprocessing_version: str = PREPROCESSING_VERSION
     width: int = 768
     height: int = 1024
@@ -57,6 +58,8 @@ class CatVtonSettings:
             offload=os.environ.get('CATVTON_OFFLOAD', 'auto').strip().lower(),
             # auto: split attention into 1024-query chunks only when PyTorch lacks a memory-efficient kernel (ROCm on Windows).
             attention_chunk=os.environ.get('CATVTON_ATTENTION_CHUNK', 'auto').strip().lower(),
+            # auto: run the VAE on the whole image and tile only after running out of GPU memory; 1 always tiles, 0 never.
+            vae_tiling=os.environ.get('CATVTON_VAE_TILING', 'auto').strip().lower(),
         )
 
     def assets(self):
@@ -87,7 +90,7 @@ class CatVtonSettings:
         return missing
 
     def model_version(self):
-        parts = [self.revision, self.preprocessing_version, self.precision, 'vae-fp32', self.scheduler, str(self.steps), str(self.guidance_scale), str(self.eta)]
+        parts = [self.revision, self.preprocessing_version, self.precision, f'vae-fp32-tiling-{self.vae_tiling}', self.scheduler, str(self.steps), str(self.guidance_scale), str(self.eta)]
         for name, path in self.assets().items():
             stat = path.stat() if path.is_file() else None
             parts.append(f'{name}:{path}:{stat.st_size if stat else 0}:{stat.st_mtime_ns if stat else 0}')

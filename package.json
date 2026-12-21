@@ -29,6 +29,7 @@
     "@aws-sdk/client-cognito-identity-provider": "^3.1189.0",
     "@fontsource/be-vietnam-pro": "^5.2.8",
     "@fontsource/playfair-display": "^5.2.8",
+    "@vercel/functions": "^4.0.0",
     "aws-jwt-verify": "^5.2.1",
     "lucide-react": "^0.468.0",
     "pg": "^8.23.1",

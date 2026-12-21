@@ -439,7 +439,7 @@
             }
           },
           "422": {
-            "description": "AI service từ chối ảnh: nhiều người, không thấy mặt, ảnh cận thiếu vai/hông. Lý do giữ nguyên từ AI service.",
+            "description": "AI service từ chối ảnh: không có người, không thấy mặt, nhiều người (chỉ engine hr-viton và viton-hd), ảnh cận thiếu vai/hông. Lý do giữ nguyên từ AI service.",
             "content": {
               "application/json": {
                 "schema": {
