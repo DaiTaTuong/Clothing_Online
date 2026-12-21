@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowUpRight, ChevronRight, CircleAlert, CreditCard, Heart, Menu, Pencil, Ruler, Search, Shirt, ShoppingBag, Sparkles, Store, UserRound, X} from 'lucide-react';
-import {COMBO_DISCOUNT_RATE, genders,tones} from '../../../shared/contracts/index.mjs';
+import {COMBO_DISCOUNT_RATE, ROLE_LABELS, genders, normalizeRole, tones} from '../../../shared/contracts/index.mjs';
 import {api,tryUrl} from './api.js';
 import {FavoritesDrawer,IconButton,Link} from '../components/ui/index.jsx';
 import {Account,Cart,ProfileDialog,ProfileSetup,SizeDialog} from '../features/shop/Account.jsx';
@@ -201,7 +201,7 @@ export function App(){
             <span className="user-avatar" aria-hidden="true">{session?.user?userInitial:<UserRound size={16}/>}</span>
             <span className="user-meta">
               <b>{userName}</b>
-              <small>{session?.user?'Thành viên Studio':'Chế độ khách'}</small>
+              <small>{session?.user?(ROLE_LABELS[normalizeRole(session.user.role)]||'Thành viên Studio'):'Chế độ khách'}</small>
             </span>
             <span className="chev" aria-hidden="true"><ChevronRight size={15}/></span>
           </Link>

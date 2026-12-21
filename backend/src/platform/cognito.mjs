@@ -9,6 +9,10 @@ import {
   ConfirmForgotPasswordCommand,
   ChangePasswordCommand,
   GlobalSignOutCommand,
+  AdminCreateUserCommand,
+  AdminSetUserPasswordCommand,
+  AdminAddUserToGroupCommand,
+  CreateGroupCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
 import { fail } from './store.mjs';
@@ -201,12 +205,69 @@ export async function cognitoSignIn({ email, password }) {
   }
   const claims = await call(() => verifier.verify(auth.IdToken));
   const groups = Array.isArray(claims['cognito:groups']) ? claims['cognito:groups'] : [];
+  const role =
+    groups.includes('tech_admin') || groups.includes('admin')
+      ? 'tech_admin'
+      : groups.includes('store_staff')
+        ? 'store_staff'
+        : groups.includes('store_owner')
+          ? 'store_owner'
+          : 'member';
   return {
     sub: String(claims.sub),
     email: String(claims.email || email).toLowerCase(),
     name: String(claims.name || email.split('@')[0]),
-    role: groups.includes('admin') ? 'admin' : 'member',
+    role,
     accessToken: auth.AccessToken,
+  };
+}
+
+export async function cognitoAdminCreateUser({ email, password, name, role }) {
+  const { cfg, client } = getRuntime();
+  const created = await call(() =>
+    client.send(
+      new AdminCreateUserCommand({
+        UserPoolId: cfg.userPoolId,
+        Username: email,
+        MessageAction: 'SUPPRESS',
+        UserAttributes: [
+          { Name: 'email', Value: email },
+          { Name: 'email_verified', Value: 'true' },
+          { Name: 'name', Value: name },
+        ],
+      })
+    )
+  );
+  await call(() =>
+    client.send(
+      new AdminSetUserPasswordCommand({
+        UserPoolId: cfg.userPoolId,
+        Username: email,
+        Password: password,
+        Permanent: true,
+      })
+    )
+  );
+  try {
+    await client.send(new CreateGroupCommand({ UserPoolId: cfg.userPoolId, GroupName: role }));
+  } catch (err) {
+    if (err?.name !== 'GroupExistsException') throw mapCognitoError(err);
+  }
+  await call(() =>
+    client.send(
+      new AdminAddUserToGroupCommand({
+        UserPoolId: cfg.userPoolId,
+        Username: email,
+        GroupName: role,
+      })
+    )
+  );
+  const subAttr = created.User?.Attributes?.find(a => a.Name === 'sub')?.Value;
+  return {
+    sub: String(subAttr || created.User?.Username || email),
+    email,
+    name,
+    role,
   };
 }
 

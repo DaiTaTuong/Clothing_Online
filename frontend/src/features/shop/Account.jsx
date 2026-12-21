@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {ArrowLeft, ArrowRight, Bookmark, Check, ChevronRight, Eye, EyeOff, KeyRound, LogOut, MailCheck, MapPin, Minus, PackageCheck, Pencil, Plus, Ruler, Shield, ShoppingBag, Trash2, Truck, UserRound} from 'lucide-react';
-import {categoryNames,COMBO_DISCOUNT_RATE,fitSize,genders,measurements,money,productTotalStock,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
+import {ArrowLeft, ArrowRight, Bookmark, Check, ChevronRight, ExternalLink, Eye, EyeOff, KeyRound, LogOut, MailCheck, MapPin, Minus, PackageCheck, Pencil, Plus, Ruler, Shield, ShoppingBag, Trash2, Truck, UserPlus, UserRound} from 'lucide-react';
+import {INTERNAL_ROLES,ROLE_LABELS,canManageAccounts,canManageStore,categoryNames,COMBO_DISCOUNT_RATE,fitSize,genders,isAnyAdmin,isStoreOwner,isTechAdmin,measurements,money,normalizeRole,productTotalStock,sampleProfile,sizeGuide,styles,faceShapes,tones} from '../../../../shared/contracts/index.mjs';
 import {api,tryUrl} from '../../app/api.js';
 import {Dialog,Empty,IconButton,Link} from '../../components/ui/index.jsx';
 
@@ -596,16 +596,79 @@ function AddProductDialog({product=null,close,onCreated,notify}) {
     </form>
   </Dialog>;
 }
+function CreateAccountDialog({close,onCreated,notify}) {
+  const [form,setForm]=useState({name:'',email:'',password:'',role:'store_staff'});
+  const [show,setShow]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const setField=(k,v)=>setForm(s=>({...s,[k]:v}));
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true); setError('');
+    try {
+      const res = await api('/admin/accounts', 'POST', {
+        name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        password: form.password,
+        role: form.role,
+      });
+      notify?.(`Đã tạo tài khoản ${ROLE_LABELS[res.account.role] || res.account.role}: ${res.account.email}`);
+      onCreated?.(res.account);
+      close();
+    } catch (ex) {
+      setError(ex.message || 'Không thể tạo tài khoản quản trị.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <Dialog title="Tạo tài khoản quản trị & nhân viên" eyebrow="QUẢN LÝ TÀI KHOẢN NỘI BỘ" close={close}>
+    <form className="form-stack" onSubmit={handleSubmit}>
+      <label>Họ và tên<input required minLength={2} maxLength={60} value={form.name} onChange={e=>setField('name',e.target.value)} placeholder="VD: Nguyễn Minh Anh"/></label>
+      <label>Địa chỉ email<input required type="email" maxLength={200} value={form.email} onChange={e=>setField('email',e.target.value)} placeholder="staff@forme.demo"/></label>
+      <label>Mật khẩu<span className="password-wrap"><input required type={show?'text':'password'} minLength={8} maxLength={128} value={form.password} onChange={e=>setField('password',e.target.value)} placeholder="Tối thiểu 8 ký tự"/><IconButton label={show?'Ẩn mật khẩu':'Hiện mật khẩu'} onClick={()=>setShow(v=>!v)}>{show?<EyeOff size={18}/>:<Eye size={18}/>}</IconButton></span></label>
+      <label>Vai trò quản trị<select value={form.role} onChange={e=>setField('role',e.target.value)}>
+        {INTERNAL_ROLES.map(r=><option key={r} value={r}>{ROLE_LABELS[r]} ({r})</option>)}
+      </select></label>
+      <small className="muted">
+        {form.role==='tech_admin'?'Toàn quyền hệ thống, cấu hình kỹ thuật và tạo tài khoản nội bộ.':
+         form.role==='store_owner'?'Chỉ xem sổ sách, tổng quan doanh thu, đơn hàng và tồn kho (chỉ đọc).':
+         'Vận hành hàng ngày: thêm/sửa sản phẩm, chỉnh tồn kho và xử lý đơn hàng.'}
+      </small>
+      {error&&<p role="alert" className="error">{error}</p>}
+      <button className="btn btn-primary wide" disabled={busy}>{busy?'Đang tạo tài khoản...':'Tạo tài khoản nội bộ'} <UserPlus size={16}/></button>
+    </form>
+  </Dialog>;
+}
 export function Account({session,products,navigate,onSession,onContinueGuest,editProfile,notify,onCatalogChange,onSaveAddresses}) {
   const [mode,setMode]=useState('login'),[visible,setVisible]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
-  const [pendingEmail,setPendingEmail]=useState(''),[pwDialog,setPwDialog]=useState(false),[addrDialog,setAddrDialog]=useState(false),[addProdDialog,setAddProdDialog]=useState(false),[editingProd,setEditingProd]=useState(null);
-  const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[adminOrders,setAdminOrders]=useState(null),[overview,setOverview]=useState(null);
+  const [pendingEmail,setPendingEmail]=useState(''),[pwDialog,setPwDialog]=useState(false),[addrDialog,setAddrDialog]=useState(false),[addProdDialog,setAddProdDialog]=useState(false),[editingProd,setEditingProd]=useState(null),[createAccDialog,setCreateAccDialog]=useState(false);
+  const [history,setHistory]=useState(null),[orders,setOrders]=useState(null),[adminOrders,setAdminOrders]=useState(null),[overview,setOverview]=useState(null),[adminAccounts,setAdminAccounts]=useState(null);
   const [cancellingId,setCancellingId]=useState(''),[payingOrderId,setPayingOrderId]=useState(''),[confirmingPayId,setConfirmingPayId]=useState(''),[updatingStatusId,setUpdatingStatusId]=useState('');
   const [invSearch,setInvSearch]=useState(''),[invDrafts,setInvDrafts]=useState({}),[savingInvKey,setSavingInvKey]=useState('');
   const [adminOrderPage,setAdminOrderPage]=useState(1);
   const ADMIN_ORDERS_PER_PAGE = 5;
   const cognitoOn = Boolean(session?.settings?.cognitoEnabled);
-  useEffect(()=>{let active=true;setHistory(null);setOrders(null);setAdminOrders(null);setOverview(null);setAdminOrderPage(1);if(session?.user){api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});api('/orders').then(r=>{if(active)setOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(e=>{if(active)setError(e.message);});if(session.user.role==='admin'){api('/admin/orders').then(r=>{if(active)setAdminOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(()=>{});if(session.settings.demoAdmin)api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});}}return()=>{active=false;};},[session?.user?.id]);
+  const userRole = normalizeRole(session?.user?.role);
+  const hasAnyAdmin = isAnyAdmin(userRole);
+  const hasTechAdmin = isTechAdmin(userRole);
+  const hasStoreOwner = isStoreOwner(userRole);
+  const hasStoreManage = canManageStore(userRole);
+  const hasAccountManage = canManageAccounts(userRole);
+  useEffect(()=>{
+    let active=true;
+    setHistory(null);setOrders(null);setAdminOrders(null);setOverview(null);setAdminAccounts(null);setAdminOrderPage(1);
+    if(session?.user){
+      api('/try-ons').then(r=>{if(active)setHistory(r.items);}).catch(e=>{if(active)setError(e.message);});
+      api('/orders').then(r=>{if(active)setOrders(r.items.filter(o=>o.status!=='cancelled'));}).catch(e=>{if(active)setError(e.message);});
+      if(hasAnyAdmin){
+        api('/admin/orders').then(r=>{if(active)setAdminOrders(hasStoreOwner ? r.items : r.items.filter(o=>o.status!=='cancelled'));}).catch(()=>{});
+        api('/admin/overview').then(r=>{if(active)setOverview(r);}).catch(e=>{if(active)setError(e.message);});
+      }
+      if(hasAccountManage){
+        api('/admin/accounts').then(r=>{if(active)setAdminAccounts(r.accounts);}).catch(()=>{});
+      }
+    }
+    return()=>{active=false;};
+  },[session?.user?.id,userRole]);
   async function cancelOrder(orderId) {
     setCancellingId(orderId);setError('');
     try {
@@ -644,7 +707,7 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
       const res = await api('/admin/inventory', 'PATCH', { productId, size, ...payload });
       setInvDrafts(prev => { const next = { ...prev }; delete next[key]; return next; });
       onCatalogChange?.();
-      if (session?.settings?.demoAdmin) {
+      if (hasAnyAdmin) {
         api('/admin/overview').then(r => setOverview(r)).catch(() => {});
       }
       notify?.(`Đã cập nhật tồn kho ${label} (size ${size}): ${res.previous} → ${res.quantity}.`);
@@ -737,14 +800,37 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
   }
   if (!session) return <main className="shell page-loading" aria-busy="true">Đang tải tài khoản…</main>;
   if (session.user) return <main className="shell account-page">
-    <div className="page-head"><span className="eyebrow"><span/> FORME° ACCOUNT</span><h1>Chào {session.user.name}.</h1><p>{session.user.email}</p></div>
+    <div className="page-head"><span className="eyebrow"><span/> FORME° ACCOUNT · {ROLE_LABELS[userRole] || 'Thành viên'}</span><h1>Chào {session.user.name}.</h1><p>{session.user.email}</p></div>
     <div className="account-layout">
       <div className="account-tools">
         <button className="account-row" onClick={editProfile}><Ruler size={19}/><span>Hồ sơ vóc dáng</span><ChevronRight size={17}/></button>
         <button className="account-row" onClick={()=>setAddrDialog(true)}><MapPin size={19}/><span>Địa chỉ nhận hàng ({(session.addresses||[]).length})</span><ChevronRight size={17}/></button>
         <button className="account-row" onClick={()=>setPwDialog(true)}><KeyRound size={19}/><span>Đổi mật khẩu</span><ChevronRight size={17}/></button>
+        {hasAccountManage&&<button className="account-row" onClick={()=>setCreateAccDialog(true)}><UserPlus size={19}/><span>Tạo tài khoản quản trị / nhân viên</span><ChevronRight size={17}/></button>}
         <button className="account-row" disabled={busy} onClick={()=>submit(undefined,'logout')}><LogOut size={19}/><span>Đăng xuất</span><ChevronRight size={17}/></button>
-        {overview&&<section className="admin-overview"><h2><Shield size={18}/> Quản trị demo</h2><dl><div><dt>Sản phẩm</dt><dd>{overview.products}</dd></div><div><dt>Tổng tồn kho</dt><dd>{overview.inventoryUnits ?? '—'}</dd></div><div><dt>Tổng đơn hàng</dt><dd>{overview.orders ?? '—'}</dd></div><div><dt>Tài khoản</dt><dd>{overview.accounts}</dd></div><div><dt>Lượt xử lý còn lưu</dt><dd>{overview.jobs}</dd></div></dl></section>}
+        {overview&&<section className="admin-overview">
+          <h2><Shield size={18}/> {hasStoreOwner?'Sổ sách & Báo cáo (Chỉ đọc)':hasTechAdmin?'Quản trị kỹ thuật':'Tổng quan cửa hàng'}</h2>
+          <dl>
+            <div><dt>Sản phẩm</dt><dd>{overview.products}</dd></div>
+            <div><dt>Tổng tồn kho</dt><dd>{overview.inventoryUnits ?? '—'}</dd></div>
+            <div><dt>Tổng đơn hàng</dt><dd>{overview.orders ?? '—'}</dd></div>
+            <div><dt>Doanh thu dự kiến</dt><dd>{money(overview.revenue || 0)}</dd></div>
+            <div><dt>Đã thanh toán</dt><dd>{money(overview.paidRevenue || 0)}</dd></div>
+            <div><dt>Chưa thanh toán</dt><dd>{money(overview.unpaidRevenue || 0)}</dd></div>
+            <div><dt>Đã giao / Hủy</dt><dd>{overview.deliveredOrders ?? 0} / {overview.cancelledOrders ?? 0}</dd></div>
+            <div><dt>Tài khoản</dt><dd>{overview.accounts}</dd></div>
+            <div><dt>Lượt xử lý còn lưu</dt><dd>{overview.jobs}</dd></div>
+          </dl>
+          {hasTechAdmin&&overview.settings&&<div style={{marginTop:'12px',paddingTop:'10px',borderTop:'1px solid var(--line)',display:'flex',flexDirection:'column',gap:'6px',fontSize:'0.82rem'}}>
+            <strong>Cấu hình kỹ thuật</strong>
+            <span className="muted">Try-On Engine: <b>{overview.settings.aiEngine || overview.settings.provider || 'catvton'}</b></span>
+            <span className="muted">Xác thực: <b>{cognitoOn?'AWS Cognito':'Local DB'}</b></span>
+            <div style={{display:'flex',gap:'10px',flexWrap:'wrap',marginTop:'4px'}}>
+              <a href="/api/docs" target="_blank" rel="noreferrer" className="text-button" style={{display:'inline-flex',alignItems:'center',gap:'4px'}}>Swagger UI <ExternalLink size={12}/></a>
+              <a href="/api/health" target="_blank" rel="noreferrer" className="text-button" style={{display:'inline-flex',alignItems:'center',gap:'4px'}}>Health <ExternalLink size={12}/></a>
+            </div>
+          </div>}
+        </section>}
       </div><section className="account-history"><h2>Lượt thử đã lưu</h2>{history===null?<p className="muted">Đang tải…</p>:!history.length?<Empty icon={Bookmark} title="Chưa lưu lượt thử nào"><Link className="btn btn-outline" to={tryUrl()} navigate={navigate}>Vào phòng thử đồ</Link></Empty>:<div className="history-grid">{history.map(j=>{const ids=(j.productIds?.length?j.productIds:[j.productId]).filter(Boolean);const title=ids.map(id=>products[id]?.name||id).join(' + ')||'Lượt thử';const link=ids.length>1?`/fitting-room?items=${encodeURIComponent(ids.join(','))}&look=${encodeURIComponent(j.jobId)}`:`${tryUrl(j.productId)}${j.productId?'&':'?'}look=${encodeURIComponent(j.jobId)}`;return <Link key={j.jobId} to={link} navigate={navigate} className="history-item"><img src={j.imageUrl} alt="Ảnh thử trang phục đã lưu"/><strong>{title}</strong><small>{j.mode==='ai'?'AI':'Minh họa 2D'}</small></Link>;})}</div>}
         <h2 style={{marginTop:'28px'}}>Đơn hàng gần đây</h2>
         {orders===null?<p className="muted">Đang tải…</p>:!orders.length?<p className="muted">Chưa có đơn hàng nào.</p>:<div className="order-cards">{orders.map(o=><article className="order-card" key={o.orderId}>
@@ -779,19 +865,40 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
           </div>}
         </article>)}</div>}
 
-        {session.user.role==='admin'&&adminOrders&&(()=>{
+        {hasAccountManage&&adminAccounts&&<section className="admin-accounts-section" style={{marginTop:'32px'}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'12px',flexWrap:'wrap',marginBottom:'10px'}}>
+            <div>
+              <h2 style={{display:'flex',alignItems:'center',gap:'8px',margin:0}}><UserPlus size={19}/> Tài khoản nội bộ (Admin Kỹ thuật)</h2>
+              <p className="muted" style={{margin:'4px 0 0'}}>Khởi tạo và theo dõi danh sách tài khoản quản trị (tech_admin, store_owner, store_staff).</p>
+            </div>
+            <button type="button" className="btn btn-primary btn-sm" onClick={()=>setCreateAccDialog(true)}><UserPlus size={14}/> Tạo tài khoản mới</button>
+          </div>
+          <div className="order-cards">
+            {adminAccounts.filter(a=>isAnyAdmin(a.role)).map(acc=><article className="order-card" key={acc.id}>
+              <div className="order-card-top">
+                <div>
+                  <strong>{acc.name}</strong>
+                  <small>{acc.email}</small>
+                </div>
+                <span className="pay-pill is-paid">{ROLE_LABELS[acc.role] || acc.role}</span>
+              </div>
+            </article>)}
+          </div>
+        </section>}
+
+        {hasAnyAdmin&&adminOrders&&(()=>{
           const totalAdminPages = Math.max(1, Math.ceil(adminOrders.length / ADMIN_ORDERS_PER_PAGE));
           const safeAdminPage = Math.min(Math.max(1, adminOrderPage), totalAdminPages);
           const pagedAdminOrders = adminOrders.slice((safeAdminPage - 1) * ADMIN_ORDERS_PER_PAGE, safeAdminPage * ADMIN_ORDERS_PER_PAGE);
           return <section className="admin-orders-section">
             <div style={{marginTop:'32px',display:'flex',justifyContent:'space-between',alignItems:'flex-end',gap:'12px',flexWrap:'wrap'}}>
               <div>
-                <h2 style={{display:'flex',alignItems:'center',gap:'8px',margin:0}}><Shield size={19}/> Quản lý vận đơn (Admin)</h2>
-                <p className="muted" style={{margin:'4px 0 12px'}}>Cập nhật trạng thái vận chuyển và thanh toán cho tất cả đơn hàng của khách.</p>
+                <h2 style={{display:'flex',alignItems:'center',gap:'8px',margin:0}}><Shield size={19}/> {hasStoreOwner?'Sổ sách đơn hàng toàn hệ thống (Chỉ đọc)':'Quản lý vận đơn'}</h2>
+                <p className="muted" style={{margin:'4px 0 12px'}}>{hasStoreOwner?'Theo dõi danh sách đơn hàng, trạng thái thanh toán và doanh thu (không thao tác chỉnh sửa).':'Cập nhật trạng thái vận chuyển, thanh toán và hủy đơn cho tất cả đơn hàng của khách.'}</p>
               </div>
               {adminOrders.length>0&&<small className="muted" style={{marginBottom:'12px'}}>Tổng {adminOrders.length} đơn · Trang {safeAdminPage}/{totalAdminPages}</small>}
             </div>
-            {!adminOrders.length?<p className="muted">Chưa có đơn hàng nào cần xử lý.</p>:<>
+            {!adminOrders.length?<p className="muted">Chưa có đơn hàng nào.</p>:<>
               <div className="order-cards">{pagedAdminOrders.map(o=><article className="order-card" key={'adm-'+o.orderId}>
                 <div className="order-card-top">
                   <div>
@@ -805,12 +912,13 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
                   </div>
                   <div className="cart-line-end"><strong>{money(o.total)}</strong><small>{o.paymentMethod.toUpperCase()}</small></div>
                 </div>
-                <div className="order-card-actions">
+                {hasStoreManage&&<div className="order-card-actions">
                   {o.status==='pending_payment'&&<button type="button" className="btn btn-primary btn-sm" disabled={confirmingPayId===o.orderId} onClick={()=>confirmOrderPayment(o.orderId)}><Check size={14}/> Xác nhận đã thanh toán</button>}
                   {o.status==='confirmed'&&<button type="button" className="btn btn-primary btn-sm" disabled={updatingStatusId===o.orderId} onClick={()=>updateOrderStatus(o.orderId,'shipped')}><Truck size={14}/> Giao cho vận chuyển</button>}
                   {o.status==='shipped'&&<button type="button" className="btn btn-primary btn-sm" disabled={updatingStatusId===o.orderId} onClick={()=>updateOrderStatus(o.orderId,'delivered')}><PackageCheck size={14}/> Hoàn tất giao &amp; thanh toán</button>}
+                  {['confirmed','pending_payment'].includes(o.status)&&o.paymentStatus!=='paid'&&<button type="button" className="btn btn-outline btn-sm order-cancel-btn" disabled={cancellingId===o.orderId} onClick={()=>cancelOrder(o.orderId)}>{cancellingId===o.orderId?'Đang hủy...':'Hủy đơn'}</button>}
                   {o.status==='delivered'&&<span className="pay-pill is-paid"><Check size={12}/> Đã giao &amp; Đã thanh toán</span>}
-                </div>
+                </div>}
               </article>)}</div>
               {totalAdminPages>1&&<nav aria-label="Phân trang vận đơn" style={{display:'flex',justifyContent:'center',alignItems:'center',gap:'6px',marginTop:'14px',flexWrap:'wrap'}}>
                 <button type="button" className="btn btn-outline btn-sm" disabled={safeAdminPage<=1} onClick={()=>setAdminOrderPage(p=>Math.max(1,p-1))}><ArrowLeft size={14}/> Trước</button>
@@ -821,14 +929,14 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
           </section>;
         })()}
 
-        {session.user.role==='admin'&&<section className="admin-inventory-section">
+        {hasAnyAdmin&&<section className="admin-inventory-section">
           <div className="admin-inventory-head">
             <div>
-              <h2 style={{display:'flex',alignItems:'center',gap:'8px'}}><ShoppingBag size={19}/> Quản lý sản phẩm &amp; tồn kho (Admin)</h2>
-              <p className="muted" style={{margin:'4px 0 0'}}>Thêm sản phẩm mới hoặc chỉnh số lượng từng size / nhập thêm nhanh (+10).</p>
+              <h2 style={{display:'flex',alignItems:'center',gap:'8px'}}><ShoppingBag size={19}/> {hasStoreOwner?'Theo dõi tồn kho (Chỉ đọc)':'Quản lý sản phẩm & tồn kho'}</h2>
+              <p className="muted" style={{margin:'4px 0 0'}}>{hasStoreOwner?'Xem mức tồn kho theo từng size (chỉ đọc).':'Thêm sản phẩm mới hoặc chỉnh số lượng từng size / nhập thêm nhanh (+10).'}</p>
             </div>
             <div style={{display:'flex',gap:'8px',alignItems:'center',flexWrap:'wrap'}}>
-              <button type="button" className="btn btn-primary btn-sm" onClick={()=>setAddProdDialog(true)}><Plus size={15}/> Thêm sản phẩm mới</button>
+              {hasStoreManage&&<button type="button" className="btn btn-primary btn-sm" onClick={()=>setAddProdDialog(true)}><Plus size={15}/> Thêm sản phẩm mới</button>}
               <input type="search" className="admin-inventory-search" value={invSearch} onChange={e=>setInvSearch(e.target.value)} placeholder="Tìm tên hoặc mã sản phẩm..." aria-label="Tìm sản phẩm trong kho"/>
             </div>
           </div>
@@ -841,10 +949,16 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
                   <small>{p.id} · {categoryNames[p.category]||p.category} · {money(p.price)} · Tổng kho: <b>{productTotalStock(p)}</b></small>
                 </div>
               </div>
-              <button type="button" className="btn btn-outline btn-sm" onClick={()=>setEditingProd(p)}><Pencil size={13}/> Sửa</button>
+              {hasStoreManage&&<button type="button" className="btn btn-outline btn-sm" onClick={()=>setEditingProd(p)}><Pencil size={13}/> Sửa</button>}
             </div>
             <div className="admin-inv-sizes">{Object.entries(p.stock||{}).map(([size,qty])=>{
               const key=`${p.id}:${size}`;
+              if (!hasStoreManage) {
+                return <div className="admin-inv-size" key={key}>
+                  <span className="admin-inv-size-label">Size {size}</span>
+                  <strong>{qty}</strong>
+                </div>;
+              }
               const rawDraft=invDrafts[key];
               const value=rawDraft!==undefined?rawDraft:String(qty);
               const parsed=Number(value);
@@ -864,8 +978,9 @@ export function Account({session,products,navigate,onSession,onContinueGuest,edi
     </div>{error&&<p className="error" role="alert">{error}</p>}
     {pwDialog&&<ChangePasswordDialog close={()=>setPwDialog(false)} notify={notify}/>}
     {addrDialog&&<AddressBookDialog addresses={session.addresses||[]} defaultName={session.user.name} close={()=>setAddrDialog(false)} onSave={onSaveAddresses}/>}
-    {addProdDialog&&<AddProductDialog close={()=>setAddProdDialog(false)} notify={notify} onCreated={()=>{onCatalogChange?.();api('/admin/overview').then(r=>setOverview(r)).catch(()=>{});}}/>}
-    {editingProd&&<AddProductDialog product={editingProd} close={()=>setEditingProd(null)} notify={notify} onCreated={()=>{onCatalogChange?.();api('/admin/overview').then(r=>setOverview(r)).catch(()=>{});}}/>}
+    {addProdDialog&&hasStoreManage&&<AddProductDialog close={()=>setAddProdDialog(false)} notify={notify} onCreated={()=>{onCatalogChange?.();api('/admin/overview').then(r=>setOverview(r)).catch(()=>{});}}/>}
+    {editingProd&&hasStoreManage&&<AddProductDialog product={editingProd} close={()=>setEditingProd(null)} notify={notify} onCreated={()=>{onCatalogChange?.();api('/admin/overview').then(r=>setOverview(r)).catch(()=>{});}}/>}
+    {createAccDialog&&hasAccountManage&&<CreateAccountDialog close={()=>setCreateAccDialog(false)} notify={notify} onCreated={acc=>{setAdminAccounts(list=>list?[...list,acc]:[acc]);api('/admin/overview').then(r=>setOverview(r)).catch(()=>{});}}/>}
   </main>;
   const headings = {
     login: 'Đăng nhập hoặc tạo tài khoản',

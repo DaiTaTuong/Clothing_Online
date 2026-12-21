@@ -576,17 +576,22 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     const row = await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
     return row ? mapOrderRow(row) : null;
   };
-  const updateOrderStatus = async (owner, orderId, nextStatus, { isAdmin = false } = {}) => {
+  const updateOrderStatus = async (owner, orderId, nextStatus, { isAdmin = false, isReadOnlyAdmin = false } = {}) => {
     const result = await txn(async () => {
       const row = isAdmin
         ? await get('SELECT * FROM orders WHERE id=?', orderId)
         : await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
-      if (!row) return null;
+      if (!row) {
+        if (isReadOnlyAdmin && (await get('SELECT id FROM orders WHERE id=?', orderId))) {
+          throw fail(403, 'FORBIDDEN', 'Admin Chủ cửa hàng chỉ có quyền xem sổ sách, không được cập nhật đơn hàng của khách.');
+        }
+        return null;
+      }
       if (row.status === 'cancelled') {
         throw fail(409, 'ORDER_CANCELLED', 'Đơn hàng đã hủy không thể cập nhật trạng thái.');
       }
       if (!isAdmin && nextStatus !== 'delivered') {
-        throw fail(403, 'FORBIDDEN', 'Chỉ quản trị viên mới có thể chuyển trạng thái vận chuyển này.');
+        throw fail(403, 'FORBIDDEN', 'Chỉ Admin Kỹ thuật hoặc Nhân viên cửa hàng mới có thể chuyển trạng thái vận chuyển này.');
       }
       if (!isAdmin && !['confirmed', 'shipped'].includes(row.status)) {
         throw fail(409, 'INVALID_TRANSITION', 'Chỉ có thể xác nhận đã nhận hàng khi đơn đã được xác nhận hoặc đang giao.');
@@ -599,12 +604,17 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     if (result) soldCache.invalidate();
     return result;
   };
-  const updatePaymentStatus = (owner, orderId, nextStatus, { isAdmin = false } = {}) =>
+  const updatePaymentStatus = (owner, orderId, nextStatus, { isAdmin = false, isReadOnlyAdmin = false } = {}) =>
     txn(async () => {
       const row = isAdmin
         ? await get('SELECT * FROM orders WHERE id=?', orderId)
         : await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
-      if (!row) return null;
+      if (!row) {
+        if (isReadOnlyAdmin && (await get('SELECT id FROM orders WHERE id=?', orderId))) {
+          throw fail(403, 'FORBIDDEN', 'Admin Chủ cửa hàng chỉ có quyền xem sổ sách, không được cập nhật thanh toán đơn hàng của khách.');
+        }
+        return null;
+      }
       if (row.status === 'cancelled') {
         throw fail(409, 'ALREADY_CANCELLED', 'Đơn hàng đã hủy, không thể cập nhật trạng thái thanh toán.');
       }
@@ -616,12 +626,17 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
       await run('UPDATE orders SET payment_status=?, status=? WHERE id=?', nextStatus, nextOrderStatus, orderId);
       return mapOrderRow({ ...row, payment_status: nextStatus, status: nextOrderStatus });
     });
-  const cancelOrder = async (owner, orderId, { isAdmin = false } = {}) => {
+  const cancelOrder = async (owner, orderId, { isAdmin = false, isReadOnlyAdmin = false } = {}) => {
     const result = await txn(async () => {
       const row = isAdmin
         ? await get('SELECT * FROM orders WHERE id=?', orderId)
         : await get('SELECT * FROM orders WHERE id=? AND owner=?', orderId, owner);
-      if (!row) return null;
+      if (!row) {
+        if (isReadOnlyAdmin && (await get('SELECT id FROM orders WHERE id=?', orderId))) {
+          throw fail(403, 'FORBIDDEN', 'Admin Chủ cửa hàng chỉ có quyền xem sổ sách, không được hủy đơn hàng của khách.');
+        }
+        return null;
+      }
       if (row.status === 'cancelled') {
         throw fail(409, 'ALREADY_CANCELLED', 'Đơn hàng này đã được hủy trước đó.');
       }
