@@ -35,11 +35,11 @@ jobs:
             console.log('OpenAPI OK:', spec.openapi, '| paths:', Object.keys(spec.paths).length, '| schemas:', Object.keys(spec.components?.schemas || {}).length);
           "
 
-      - name: Run automated tests with coverage
-        run: node --test --experimental-test-coverage tests/*.test.mjs
-
       - name: Build frontend bundle
         run: npm run build
+
+      - name: Run automated tests with coverage
+        run: node --test --experimental-test-coverage tests/*.test.mjs
 
       - name: Security dependency audit (advisory)
         continue-on-error: true
