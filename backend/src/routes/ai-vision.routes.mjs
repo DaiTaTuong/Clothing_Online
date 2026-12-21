@@ -27,9 +27,9 @@ async function garmentBytes(root, source, fallbackLocal = null) {
 }
 
 export async function handleAiVisionRoutes(ctx) {
-  const { req, res, m, p, s, root, store, jobs, body, json, rate } = ctx;
+  const { req, res, m, p, s, root, store, jobs, body, json, rate, requestId } = ctx;
   if (p === '/api/ai/status' && m === 'GET') {
-    json(res, await modelStatus());
+    json(res, await modelStatus(requestId));
     return true;
   }
   if (p === '/api/ai/validate-and-matting' && m === 'POST') {
@@ -42,7 +42,7 @@ export async function handleAiVisionRoutes(ctx) {
     const result = await preparePhoto({
       image: data.image, keep_background: data.keepBackground !== false,
       preferred_framing: data.preferredFraming || null,
-    });
+    }, requestId);
     if (result.success !== true || result.validationVerified !== true || !['openpose-body25+lip20', 'dwpose-body25+lip20', 'segformer-b2-clothes'].includes(result.engine) || !['full_body', 'half_body'].includes(result.framing)) {
       throw fail(503, 'VTON_UNAVAILABLE', 'AI service chưa xác thực và chuẩn bị được ảnh.');
     }
@@ -60,7 +60,7 @@ export async function handleAiVisionRoutes(ctx) {
     if (data.framing && !['full_body', 'half_body'].includes(data.framing)) {
       throw fail(422, 'UNSUPPORTED_FRAMING', 'Ảnh cần thấy rõ vai, tay và hông. Ảnh cận mặt chưa hỗ trợ.');
     }
-    const status = await modelStatus();
+    const status = await modelStatus(requestId);
     const engine = status.ready ? status.engine : configuredEngine();
     const { label, maxGarments: maxItems } = ENGINES[engine];
     const isCatvton = engine === 'catvton';
@@ -115,8 +115,8 @@ export async function handleAiVisionRoutes(ctx) {
       process.env.AI_SERVICE_URL, digest(source), garmentDigests, data.framing || 'auto']));
     const personImage = 'data:image/png;base64,' + source.toString('base64');
     const queued = await jobs.queueAiTryOn(s.owner, key, products[0], source, status.modelVersion,
-      () => inferTryOn(personImage, payloads, status.modelVersion, { poll: status.asyncJobs === true }),
-      { submit: status.asyncJobs === true ? () => submitTryOn(personImage, payloads) : null, forceRefresh: data.forceRefresh === true, framing: data.framing, engine: status.engine, productIds: products.map(item => item.id) });
+      () => inferTryOn(personImage, payloads, status.modelVersion, { poll: status.asyncJobs === true, requestId }),
+      { submit: status.asyncJobs === true ? () => submitTryOn(personImage, payloads, requestId) : null, forceRefresh: data.forceRefresh === true, framing: data.framing, engine: status.engine, productIds: products.map(item => item.id) });
     json(res, { success: true, ...queued }, queued.status === 'completed' ? 200 : 202);
     return true;
   }
