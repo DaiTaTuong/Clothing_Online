@@ -8,22 +8,23 @@ export const modelTimeout = () => Math.max(30000, Math.min(900000, Number(proces
 // Headers for the AI service. AI_SERVICE_TOKEN is required once the service is reachable
 // from the Internet (e.g. through a tunnel for a Vercel deployment). The ngrok header only
 // skips ngrok's browser warning page and is ignored everywhere else.
-function serviceHeaders(hasBody) {
+function serviceHeaders(hasBody, requestId = null) {
   const token = process.env.AI_SERVICE_TOKEN?.trim();
   return {
     ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
     ...(token ? { 'X-AI-Token': token } : {}),
+    ...(requestId ? { 'X-Request-Id': String(requestId) } : {}),
     'ngrok-skip-browser-warning': '1',
   };
 }
 
-export async function serviceRequest(path, body, timeout = modelTimeout()) {
+export async function serviceRequest(path, body, timeout = modelTimeout(), requestId = null) {
   const base = process.env.AI_SERVICE_URL?.replace(/\/$/, '');
   if (!base) throw fail(503, 'AI_UNAVAILABLE', 'Chưa cấu hình dịch vụ thử đồ AI (AI_SERVICE_URL).');
   try {
     const response = await fetch(base + path, {
       method: body === undefined ? 'GET' : 'POST',
-      headers: serviceHeaders(body !== undefined),
+      headers: serviceHeaders(body !== undefined, requestId),
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(timeout),
     });
@@ -42,9 +43,9 @@ export async function serviceRequest(path, body, timeout = modelTimeout()) {
   }
 }
 
-export async function modelStatus() {
+export async function modelStatus(requestId = null) {
   try {
-    const status = await serviceRequest('/health', undefined, 5000);
+    const status = await serviceRequest('/health', undefined, 5000, requestId);
     if (!isKnownEngine(status.engine) || typeof status.modelVersion !== 'string') {
       throw fail(503, 'VTON_UNAVAILABLE', 'AI_SERVICE_URL chưa trỏ tới dịch vụ thử đồ AI hợp lệ.');
     }
@@ -70,23 +71,23 @@ export async function requireModel() {
 // about 100 s, while three garments take over 140 s on a 16 GB GPU).
 const MAX_LOST_POLLS = 5;
 
-async function submitJob(path, body) {
-  const { jobId } = await serviceRequest(path + '/jobs', body, 30000);
+async function submitJob(path, body, requestId = null) {
+  const { jobId } = await serviceRequest(path + '/jobs', body, 30000, requestId);
   if (typeof jobId !== 'string') throw fail(503, 'VTON_UNAVAILABLE', 'AI service không nhận job thử đồ.');
   return jobId;
 }
 
-const jobState = id => serviceRequest('/api/ai/jobs/' + encodeURIComponent(id), undefined, 30000);
+const jobState = (id, requestId = null) => serviceRequest('/api/ai/jobs/' + encodeURIComponent(id), undefined, 30000, requestId);
 
-async function requestByPolling(path, body, timeout = modelTimeout()) {
+async function requestByPolling(path, body, timeout = modelTimeout(), requestId = null) {
   const until = Date.now() + timeout;
-  const id = await submitJob(path, body);
+  const id = await submitJob(path, body, requestId);
   const interval = Math.max(250, Number(process.env.AI_POLL_INTERVAL_MS) || 2000);
   let lost = 0;
   while (Date.now() < until) {
     await delay(Math.min(interval, Math.max(0, until - Date.now())));
     try {
-      const state = await jobState(id);
+      const state = await jobState(id, requestId);
       if (state.status === 'completed') return state;
       lost = 0;
     } catch (error) {
@@ -98,21 +99,26 @@ async function requestByPolling(path, body, timeout = modelTimeout()) {
   throw fail(503, 'VTON_TIMEOUT', 'Dịch vụ thử đồ AI xử lý quá lâu. Hãy thử lại sau.');
 }
 
-export async function preparePhoto(body) {
-  const { asyncJobs } = await modelStatus();
-  return (asyncJobs === true ? requestByPolling : serviceRequest)('/api/ai/validate-and-matting', body);
+export async function preparePhoto(body, requestId = null) {
+  const { asyncJobs } = await modelStatus(requestId);
+  return asyncJobs === true
+    ? requestByPolling('/api/ai/validate-and-matting', body, modelTimeout(), requestId)
+    : serviceRequest('/api/ai/validate-and-matting', body, modelTimeout(), requestId);
 }
 
 const tryOnBody = (personImage, garments) =>
   ({ person_image: personImage, garments: Array.isArray(garments) ? garments : [garments] });
 
-export async function inferTryOn(personImage, garments, version, { poll = false } = {}) {
-  const request = poll ? requestByPolling : serviceRequest;
-  return checkedResult(await request('/api/ai/try-on', tryOnBody(personImage, garments)), version);
+export async function inferTryOn(personImage, garments, version, { poll = false, requestId = null } = {}) {
+  const result = poll
+    ? await requestByPolling('/api/ai/try-on', tryOnBody(personImage, garments), modelTimeout(), requestId)
+    : await serviceRequest('/api/ai/try-on', tryOnBody(personImage, garments), modelTimeout(), requestId);
+  return checkedResult(result, version);
 }
 
 // For serverless gateways, where nothing may wait for the render: submit now, collect later.
-export const submitTryOn = (personImage, garments) => submitJob('/api/ai/try-on', tryOnBody(personImage, garments));
+export const submitTryOn = (personImage, garments, requestId = null) =>
+  submitJob('/api/ai/try-on', tryOnBody(personImage, garments), requestId);
 
 export async function collectTryOn(id, version) {
   const state = await jobState(id);

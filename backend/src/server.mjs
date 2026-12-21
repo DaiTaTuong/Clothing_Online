@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { performance } from 'node:perf_hooks';
 import { byId, products, registerProduct } from '../../data/catalog.mjs';
-import { normalizeRole } from '../../shared/contracts/index.mjs';
+import { isTechAdmin, normalizeRole } from '../../shared/contracts/index.mjs';
 import { createStore, hashPassword, day, digest, fail, now, uuid } from './platform/store.mjs';
 import { isCognitoEnabled } from './platform/cognito.mjs';
 import { createMetrics, detectApiVersion, normalizeRoute } from './platform/metrics.mjs';
@@ -247,7 +247,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     handleAiVisionRoutes,
   ];
 
-  async function api(req, res, url) {
+  async function api(req, res, url, requestId) {
     const m = req.method;
     const p = url.pathname;
     const params = Object.fromEntries(url.searchParams);
@@ -298,7 +298,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     if (p === '/api/metrics' && m === 'GET') {
       if (!hasValidMetricsToken(req)) {
         const s = await session(req, res);
-        if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
+        if (!isTechAdmin(s.user?.role)) throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho Admin Kỹ thuật.');
       }
       if (params.format === 'json') return json(res, metrics.snapshot());
       res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -332,6 +332,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
       store,
       jobs,
       metrics,
+      requestId,
       chatBusy,
       state: () => store.state(s.owner),
       body,
@@ -393,7 +394,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     });
     try {
       const url = new URL(req.url, 'http://localhost');
-      if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+      if (url.pathname.startsWith('/api/')) return await api(req, res, url, requestId);
       if (vite) return vite.middlewares(req, res, () => { res.writeHead(404); res.end(); });
       if (!['GET', 'HEAD'].includes(req.method)) throw fail(405, 'METHOD', 'Phương thức không hỗ trợ.');
       const base = resolve(root, 'dist');
