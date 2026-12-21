@@ -55,7 +55,7 @@
         "tags": [
           "Identity & Session"
         ],
-        "summary": "Kiểm tra trạng thái Backend Gateway",
+        "summary": "Liveness probe — kiểm tra tiến trình Backend Gateway",
         "responses": {
           "200": {
             "description": "Gateway đang hoạt động",
@@ -63,6 +63,119 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/health/ready": {
+      "get": {
+        "tags": [
+          "Identity & Session"
+        ],
+        "summary": "Readiness probe — kiểm tra kết nối DB, trạng thái AI service và bộ nhớ",
+        "responses": {
+          "200": {
+            "description": "Database sẵn sàng (status = ok nếu AI cũng sẵn sàng, degraded nếu AI tắt/chưa cấu hình)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "degraded",
+                        "down"
+                      ]
+                    },
+                    "uptimeSec": {
+                      "type": "number"
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "cognitoEnabled": {
+                      "type": "boolean"
+                    },
+                    "memory": {
+                      "type": "object"
+                    },
+                    "dependencies": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Database mất kết nối (status = down)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/metrics": {
+      "get": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Thu thập metrics vận hành Gateway (Prometheus text mặc định hoặc JSON khi ?format=json)",
+        "security": [
+          {
+            "SessionCookie": []
+          },
+          {
+            "MetricsToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "prometheus",
+                "json"
+              ]
+            },
+            "description": "Chọn 'json' để nhận snapshot JSON; bỏ trống để nhận định dạng Prometheus text 0.0.4."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Metrics hiện tại của Gateway (HTTP requests, latency histogram, lỗi, v1/v2, Privacy sweep, Try-On cache)",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Yêu cầu phiên Admin hoặc header X-Metrics-Token hợp lệ (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -4210,6 +4323,12 @@
         "in": "cookie",
         "name": "forme_sid",
         "description": "Cookie phiên HttpOnly SameSite=Lax do Gateway cấp tự động cho khách hoặc tài khoản đăng nhập."
+      },
+      "MetricsToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Metrics-Token",
+        "description": "Token bí mật tùy chọn (khớp METRICS_TOKEN) cho phép hệ thống Prometheus scrape /api/metrics không cần cookie Admin."
       }
     },
     "schemas": {
@@ -4245,6 +4364,14 @@
           "status": {
             "type": "string",
             "example": "ok"
+          },
+          "uptimeSec": {
+            "type": "number",
+            "example": 124.5
+          },
+          "version": {
+            "type": "string",
+            "example": "1.0.0"
           }
         }
       },
