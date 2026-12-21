@@ -24,7 +24,7 @@
 
 ### 1.2. Authorization (RBAC & Ownership / Anti-IDOR)
 - **Role-Based Access Control (RBAC):**
-  - Các route quản trị (`GET /api/admin/overview`, `PATCH /api/admin/inventory`) kiểm tra chặt `s.user?.role === 'admin'` (và `demo` flag), từ chối Guest lẫn Member thường với **`403 FORBIDDEN`**.
+  - Các route quản trị (`GET /api/admin/overview`, `PATCH /api/admin/inventory`, `POST/PATCH/DELETE /api/admin/products`, `GET /api/admin/orders`, `GET /api/metrics`) kiểm tra chặt `s.user?.role === 'admin'`, từ chối Guest lẫn Member thường với **`403 FORBIDDEN`**. Riêng `GET /api/metrics` hỗ trợ thêm header `X-Metrics-Token` (so sánh bằng `timingSafeEqual`) dành cho Prometheus scrape không cần cookie phiên.
   - Khi dùng Cognito, phân quyền admin ánh xạ từ claim `cognito:groups` (`admin`).
 - **Owner Isolation (Chống IDOR toàn hệ thống):**
   - Mọi tài nguyên nhạy cảm đều gắn cột `owner` (`g:<uuid>` hoặc `u:<userId>`) và truy vấn SQL luôn ràng buộc điều kiện `WHERE id=? AND owner=?`:
@@ -54,12 +54,14 @@
   - `/api/auth/login`, `/api/auth/register`, `/api/auth/confirm-email`, `/api/auth/reset-password`, `/api/auth/change-password`: `30 req / 15 phút`.
   - `/api/auth/resend-code`, `/api/auth/forgot-password`: `15 req / 15 phút` (chống spam email OTP).
   - `/api/chat`: `20 req / phút`; `/api/media`: `12 req / phút`.
-- **HTTP Security Headers (tại `backend/src/server.mjs`):**
+- **HTTP Security & Tracing Headers (tại `backend/src/server.mjs`):**
   - `X-Content-Type-Options: nosniff`
   - `X-Frame-Options: DENY`
   - `Referrer-Policy: same-origin`
-  - `Cache-Control: no-store` cho mọi JSON API và `private, no-store` cho ảnh người dùng (`/api/media/:id`).
-- **Logging & Traceability:** Gán `requestId` (UUID) cho mỗi request lỗi để truy vết trong console log server mà không ghi mật khẩu, cookie hay secret.
+  - `Content-Security-Policy` (chặn `frame-ancestors 'none'`, giới hạn nguồn `default-src 'self'`, có chính sách riêng cho `/api/docs` Swagger UI)
+  - `X-Request-Id: <uuid>` gắn trên **mọi** response (`2xx` và lỗi) phục vụ truy vết sự cố
+  - `Cache-Control: no-store` cho mọi JSON API / `/api/metrics` và `private, no-store` cho ảnh người dùng (`/api/media/:id`).
+- **Logging & Traceability:** Gán `requestId` (UUID) cho mọi request; hỗ trợ structured JSON access logging (`LOG_REQUESTS=1`) chỉ ghi metadata (`ts`, `level`, `requestId`, `method`, `route`, `status`, `durationMs`, `apiVersion`, `errorCode`) và được kiểm chứng tự động trong `tests/monitoring.test.mjs` không bao giờ ghi mật khẩu, cookie `forme_sid`, email hay secret.
 
 ---
 
@@ -93,7 +95,7 @@ node --test --experimental-test-coverage tests/security.test.mjs
 | **R1** | **HTTPS/TLS Termination & HSTS** (hiện chạy local HTTP) | Cao | Trung bình | Có cờ `COOKIE_SECURE=1` sẵn sàng khi chạy sau HTTPS | Đặt Reverse Proxy (Nginx / Cloudflare / AWS ALB) bật TLS 1.3, HSTS (`Strict-Transport-Security`) và `COOKIE_SECURE=1` *(chuyển giao **An Đức Minh Trí** — `v1.1+`)*. |
 | **R2** | **Rate-limit lưu trong bộ nhớ tiến trình (`Map`)** | Trung bình | Trung bình | Dọn định kỳ mỗi 60s, hoạt động tốt ở mô hình 1 instance | Khi scale nhiều instance backend, chuyển bộ đếm rate-limit sang **Redis** (sliding window) *(chuyển giao **An Đức Minh Trí** — `v1.1+`)*. |
 | **R3** | **Tài khoản quản trị demo mặc định (`DEMO_ADMIN`)** | Cao *(nếu quên tắt)* | Thấp | Bị vô hiệu hóa hoàn toàn khi đặt `DEMO_ADMIN=0` trong `.env` | Bắt buộc đặt `DEMO_ADMIN=0` trên production và phân quyền admin hoàn toàn qua **Cognito Group `admin`**. |
-| **R4** | **Content-Security-Policy (CSP) & MFA** | Trung bình | Trung bình | Đã có `HttpOnly`, `X-Frame-Options: DENY`, `nosniff`; đã tích hợp Cognito | Bổ sung header `Content-Security-Policy` chặt nguồn script; bật **MFA (TOTP)** trên Cognito User Pool cho tài khoản admin *(phụ trách: **Doãn Duy Lợi** — `v1.1+`)*. |
+| **R4** | **Siết chặt CSP (bỏ `'unsafe-inline'`) & MFA Admin** | Trung bình | Trung bình | Đã bật `Content-Security-Policy` cơ bản (`default-src 'self'`, `frame-ancestors 'none'`), `HttpOnly`, `X-Frame-Options: DENY`, `nosniff` và Cognito | Siết CSP theo nonce/hash cho production build (bỏ `'unsafe-inline'`); bật **MFA (TOTP)** trên Cognito User Pool cho tài khoản admin *(phụ trách: **Doãn Duy Lợi** — `v1.1+`)*. |
 | **R5** | **Xoay vòng bí mật (Secret Rotation)** | Trung bình | Thấp | Bí mật tách hoàn toàn trong `.env` (`.gitignore`), không hardcode | Định kỳ rotate `COGNITO_CLIENT_SECRET`, `GEMINI_API_KEY`, mật khẩu PostgreSQL và chuyển sang AWS Secrets Manager. |
 | **R6** | **Public API Consumer Auth (B2B / Mobile)** | Thấp | Trung bình | Đang dùng Cookie Session cho Web SPA | Bổ sung xác thực Bearer JWT trực tiếp (verify Access Token qua `aws-jwt-verify`) hoặc API Key theo gói cho đối tác tích hợp ngoài trình duyệt. |
 

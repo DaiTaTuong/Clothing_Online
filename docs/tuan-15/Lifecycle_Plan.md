@@ -180,15 +180,15 @@ Mỗi engine có `modelVersion` riêng, nằm trong khóa cache:
 
 * **VITON-HD:** `VITON_MODEL_VERSION` (`pretrained-v1`), đóng băng.
 
-Số đo hiệu năng CatVTON đo qua gateway trên **AMD RX 9060 XT 16 GB (ROCm)**, fp16, DPM++ 20 bước, 768×1024 ([AI_Benchmark_Tri.md](evidence/ai-benchmark/AI_Benchmark_Tri.md)):
+Số đo hiệu năng CatVTON đo qua gateway trên **AMD RX 9060 XT 16 GB (ROCm)**, UNet fp16, VAE fp32, DDIM 30 bước, 768×1024 ([AI_Benchmark_Tri.md](evidence/ai-benchmark/AI_Benchmark_Tri.md)):
 
   | Phép đo | Trung bình (p95) |
   | :--- | :---: |
-  | Cache miss 1 món / 2 món / 3 món (đầu-cuối) | 48,7 s (49,5 s) / 98,2 s (98,6 s) / 143,0 s (145,2 s) |
-  | Cache hit SHA-256 | 63,8 ms (90,4 ms) |
-  | VRAM đỉnh (tiến trình AI service) | 5,0 GiB khi model đã nạp; 5,5 GiB lúc khởi động lạnh |
+  | Cache miss 1 món / 2 món / 3 món (đầu-cuối) | 72,2 s (73,4 s) / 139,6 s (140,9 s) / 206,4 s (207,1 s) |
+  | Cache hit SHA-256 | 58,5 ms (81,0 ms) |
+  | VRAM đỉnh (tiến trình AI service) | 5,3 GiB khi model đã nạp; 5,7 GiB lúc khởi động lạnh |
 
-  Đổi `modelVersion` (hoặc cấu hình `ddim` 30 bước / `vae-fp32` / `segformer-b2-clothes-v4` ở PR #49) làm khoá cache SHA-256 thay đổi, nên sau khi nâng cấp hoặc rollback engine, lượt đầu mỗi ảnh sẽ là cache miss. Chưa đo trên RTX 3050 6 GB (nơi model phải offload qua CPU) hoặc cấu hình `ddim` 30 bước mới.
+  Đổi `modelVersion` (hoặc cấu hình `ddim` 30 bước / `vae-fp32` / `segformer-b2-clothes-v4` ở PR #49) làm khoá cache SHA-256 thay đổi, nên sau khi nâng cấp hoặc rollback engine, lượt đầu mỗi ảnh sẽ là cache miss. Đối chứng cùng buổi đo, `dpm++` 20 bước mất 45,9 s/món. Chưa đo trên RTX 3050 6 GB (nơi model phải offload qua CPU).
 
 ### 3.4. Chuyển engine và rollback
 
@@ -225,15 +225,20 @@ Theo cùng quy trình ở §2.3: ghi `stage` mới vào `engines.mjs`, cập nh�
 3. **Tagging & Changelog:** Cập nhật `CHANGELOG.md` và gắn Git tag chuẩn SemVer (VD: `git tag -a v1.0.0 -m "Release v1.0.0 — FORME Studio Final"`).
 
 ### 4.2. Vận hành & Giám sát (Operations & Monitoring)
-* **Health Check & Readiness:**
-  * `GET /api/health` (Backend Gateway — `server.mjs`) trả `200 { "status": "ok" }` phục vụ probe định kỳ (liveness/readiness).
-  * `GET /api/ai/status` (AI Vision Microservice) kiểm tra trạng thái GPU/model trước khi nhận tác vụ.
-  * `GET /api/session` trả cờ `settings.cognitoEnabled` xác nhận trạng thái tích hợp Identity Provider (Amazon Cognito).
-* **Truy vết sự cố & Logging an toàn:**
-  * Mỗi request lỗi được gắn `requestId = uuid()` trong `server.mjs` (log ra `console.error(requestId, error)` khi lỗi 5xx và trả kèm `ErrorResponse { code, message, requestId }` cho client).
-  * Tuyệt đối không ghi log mật khẩu, cookie `forme_sid`, `COGNITO_CLIENT_SECRET`, `access_token` hay `DATABASE_URL`.
+> *Chi tiết kiến trúc, SLI/SLO, Alerting Rules, cấu hình Prometheus/Grafana và Incident Runbook xem tại [Monitoring_Observability.md](Monitoring_Observability.md).*
+
+* **Health Check & Readiness (`backend/src/server.mjs`):**
+  * `GET /api/health` (**Liveness probe**) trả `200 { status: "ok", uptimeSec, version }` phản hồi tức thì, không gọi DB/AI.
+  * `GET /api/health/ready` (**Readiness probe**) kiểm tra kết nối DB thật (`store.ping()` đo `db.latencyMs`), trạng thái AI service (`modelStatus()`), `memory` (`rssMb`, `heapUsedMb`) và `cognitoEnabled`. Trả `200` (`ok` hoặc `degraded` khi AI tắt — chứng minh Shop không chết theo AI), trả `503` (`down`) khi DB mất kết nối.
+  * `GET /api/ai/status` (AI Vision Microservice) và `GET /api/session` (`settings.cognitoEnabled`).
+* **Metrics & Giám sát Deprecation `v1 → v2` (`backend/src/platform/metrics.mjs`):**
+  * `GET /api/metrics` (mặc định chuẩn **Prometheus `text/plain; version=0.0.4`**, hỗ trợ `?format=json`) được bảo vệ bởi **RBAC Admin** hoặc header `X-Metrics-Token` (`timingSafeEqual`).
+  * Ghi nhận: `http_requests_total{method,route,status}` (đã chuẩn hóa `:id` chống cardinality explosion), `http_request_duration_ms` (histogram buckets `10..5000ms` + `p50/p95/p99`), `http_errors_total{code}`, **`api_version_requests_total{version="v1"|"v2"}`** (theo dõi trực tiếp lưu lượng consumer còn gọi `v1` trước ngày Sunset), `sweep_runs_total`/`sweep_deleted_rows_total`, `tryon_cache_hit_total`/`tryon_cache_miss_total`.
+* **Truy vết sự cố & Structured Access Logging an toàn:**
+  * Mọi response (`2xx` và lỗi) đều gắn header **`X-Request-Id`** (UUID) khớp với `ErrorResponse.requestId`.
+  * Hỗ trợ structured JSON access log một dòng (`LOG_REQUESTS=1` khi `res.on('finish')`): `{ ts, level, requestId, method, route, status, durationMs, apiVersion, errorCode }`. Kiểm chứng tự động (`tests/monitoring.test.mjs`) không bao giờ ghi log mật khẩu, cookie `forme_sid`, email, `COGNITO_CLIENT_SECRET`, `METRICS_TOKEN` hay `DATABASE_URL`.
 * **Dọn dẹp tài nguyên định kỳ (`store.sweep()`):**
-  * Chạy nền mỗi **60 giây** (`setInterval(..., 60000).unref()` trong `server.mjs`) trong một transaction nguyên tử để xóa `sessions` hết hạn, `cognito_sessions` hết hạn, `states` của khách mồ côi (`g:%`), `media` quá TTL 24 giờ, `jobs` hết hạn và các entry rate-limit đã quá chu kỳ trong `attempts`.
+  * Chạy nền mỗi **60 giây** (`setInterval(..., 60000).unref()` trong `server.mjs`) trong một transaction nguyên tử để xóa `sessions` hết hạn, `cognito_sessions` hết hạn, `states` của khách mồ côi (`g:%`), `media` quá TTL 24 giờ, `jobs` hết hạn, cập nhật bộ đếm `sweep_runs_total` / `sweep_deleted_rows_total` và dọn entry rate-limit quá chu kỳ trong `attempts`.
 
 ### 4.3. Khắc phục sự cố (Incident Response) & Bảo trì sau triển khai
 * **Sự cố Identity Provider (Amazon Cognito lỗi / cấu hình sai):**
