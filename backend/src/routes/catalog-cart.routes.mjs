@@ -1,5 +1,5 @@
 import { byId } from '../../../data/catalog.mjs';
-import { calculateComboPricing } from '../../../shared/contracts/index.mjs';
+import { calculateComboPricing, canManageStore, isAnyAdmin, isStoreOwner } from '../../../shared/contracts/index.mjs';
 import { fail } from '../platform/store.mjs';
 import { ranked } from '../modules/stylist/rules.mjs';
 
@@ -174,7 +174,7 @@ export async function handleCatalogCartRoutes(ctx) {
   }
 
   if (p === '/api/admin/orders' && m === 'GET') {
-    if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
+    if (!isAnyAdmin(s.user?.role)) throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
     const items = await store.listAllOrders(50);
     json(res, { items, total: items.length });
     return true;
@@ -191,7 +191,8 @@ export async function handleCatalogCartRoutes(ctx) {
       throw fail(422, 'INVALID_ORDER_STATUS', 'Trạng thái đơn không hợp lệ (chấp nhận: confirmed, shipped, delivered).');
     }
     const updated = await store.updateOrderStatus(s.owner, orderId, nextStatus, {
-      isAdmin: s.user?.role === 'admin',
+      isAdmin: canManageStore(s.user?.role),
+      isReadOnlyAdmin: isStoreOwner(s.user?.role),
     });
     if (!updated) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
     json(res, { order: updated });
@@ -202,7 +203,8 @@ export async function handleCatalogCartRoutes(ctx) {
   if (cancelMatch && ['PATCH', 'POST'].includes(m)) {
     const orderId = cancelMatch[1];
     const cancelled = await store.cancelOrder(s.owner, orderId, {
-      isAdmin: s.user?.role === 'admin',
+      isAdmin: canManageStore(s.user?.role),
+      isReadOnlyAdmin: isStoreOwner(s.user?.role),
     });
     if (!cancelled) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
     json(res, { order: cancelled, restocked: true });
@@ -220,7 +222,8 @@ export async function handleCatalogCartRoutes(ctx) {
       throw fail(422, 'INVALID_PAYMENT_STATUS', 'Trạng thái thanh toán không hợp lệ (chấp nhận: unpaid, processing, paid, failed).');
     }
     const updated = await store.updatePaymentStatus(s.owner, orderId, nextStatus, {
-      isAdmin: s.user?.role === 'admin',
+      isAdmin: canManageStore(s.user?.role),
+      isReadOnlyAdmin: isStoreOwner(s.user?.role),
     });
     if (!updated) throw fail(404, 'NOT_FOUND', 'Đơn hàng không tồn tại.');
     json(res, {

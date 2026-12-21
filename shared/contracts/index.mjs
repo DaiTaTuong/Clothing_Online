@@ -24,6 +24,24 @@ export const styles = { minimal: 'Tối giản', classic: 'Thanh lịch', relaxe
 export const faceShapes = { oval: 'Trái xoan', round: 'Tròn', square: 'Vuông', heart: 'Trái tim' };
 export const COMBO_DISCOUNT_RATE = 0.05;
 
+export const INTERNAL_ROLES = ['tech_admin', 'store_owner', 'store_staff'];
+export const ROLE_LABELS = {
+  member: 'Thành viên',
+  tech_admin: 'Admin Kỹ thuật',
+  store_owner: 'Admin Chủ cửa hàng',
+  store_staff: 'Admin Nhân viên cửa hàng',
+};
+export const normalizeRole = role => (role === 'admin' ? 'tech_admin' : role || 'member');
+export const isTechAdmin = role => normalizeRole(role) === 'tech_admin';
+export const isStoreOwner = role => normalizeRole(role) === 'store_owner';
+export const isStoreStaff = role => normalizeRole(role) === 'store_staff';
+export const isAnyAdmin = role => INTERNAL_ROLES.includes(normalizeRole(role));
+export const canManageStore = role => {
+  const r = normalizeRole(role);
+  return r === 'tech_admin' || r === 'store_staff';
+};
+export const canManageAccounts = role => normalizeRole(role) === 'tech_admin';
+
 /** Compute subtotal, 5% combo discount (when 2+ distinct categories exist), and final total. */
 export function calculateComboPricing(items) {
   const categories = new Set();

@@ -211,7 +211,7 @@ test('Khách và tài khoản giữ tách biệt dữ liệu riêng, giỏ hàng
   assert.equal((await a('/auth/logout','POST')).cart.count,0);
   assert.equal((await a('/auth/login','POST',{email:'demo-test@example.com',password:'DemoPassword2026'})).cart.count,1);
   const admin=await b('/auth/login','POST',{email:'studio@forme.demo',password:'FormeStudio2026!'});
-  assert.equal(admin.user.role,'admin');
+  assert.equal(admin.user.role,'tech_admin');
   assert.equal((await b('/admin/overview')).products,17);
 
   // Admin thêm sản phẩm mới (RBAC: member -> 403, admin -> 201 + hiện trên catalog)

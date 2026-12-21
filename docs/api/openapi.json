@@ -709,7 +709,7 @@
         "tags": [
           "Profile & Admin"
         ],
-        "summary": "Lấy thống kê tổng quan hệ thống (chỉ dành cho admin demo)",
+        "summary": "Lấy bảng tổng quan quản trị & sổ sách (tech_admin, store_owner, store_staff)",
         "security": [
           {
             "SessionCookie": []
@@ -717,12 +717,20 @@
         ],
         "responses": {
           "200": {
-            "description": "Số liệu tổng quan",
+            "description": "Số liệu vận hành và sổ sách theo thời gian thực (settings chỉ trả cho tech_admin)",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "tech_admin",
+                        "store_owner",
+                        "store_staff"
+                      ]
+                    },
                     "products": {
                       "type": "integer"
                     },
@@ -736,6 +744,24 @@
                       "type": "integer"
                     },
                     "inventoryUnits": {
+                      "type": "integer"
+                    },
+                    "revenue": {
+                      "type": "integer"
+                    },
+                    "paidRevenue": {
+                      "type": "integer"
+                    },
+                    "unpaidRevenue": {
+                      "type": "integer"
+                    },
+                    "deliveredOrders": {
+                      "type": "integer"
+                    },
+                    "pendingOrders": {
+                      "type": "integer"
+                    },
+                    "cancelledOrders": {
                       "type": "integer"
                     },
                     "settings": {
@@ -759,12 +785,161 @@
         }
       }
     },
+    "/api/admin/accounts": {
+      "get": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "Xem danh sách tài khoản hệ thống (chỉ dành cho tech_admin)",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Danh sách tài khoản (ẩn mật khẩu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "accounts": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/UserInfo"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Chỉ Admin Kỹ thuật (tech_admin) mới có quyền (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Profile & Admin"
+        ],
+        "summary": "UC-35: Tạo tài khoản quản trị & nhân viên mới (chỉ dành cho tech_admin)",
+        "security": [
+          {
+            "SessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "email",
+                  "password",
+                  "role"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 60,
+                    "example": "Nhân viên kho A"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 200,
+                    "example": "staff@forme.demo"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128,
+                    "example": "FormeStaff2026!"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "tech_admin",
+                      "store_owner",
+                      "store_staff"
+                    ],
+                    "example": "store_staff"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tạo tài khoản nội bộ thành công (ẩn mật khẩu, giữ nguyên phiên của tech_admin)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "account": {
+                      "$ref": "#/components/schemas/UserInfo"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Không phải tech_admin (FORBIDDEN)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email đã tồn tại (EMAIL_EXISTS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Dữ liệu không hợp lệ (INVALID_ACCOUNT / INVALID_ROLE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/inventory": {
       "patch": {
         "tags": [
           "Profile & Admin"
         ],
-        "summary": "Tăng, giảm hoặc đặt lại số lượng tồn kho sản phẩm theo size (chỉ dành cho admin)",
+        "summary": "Tăng, giảm hoặc đặt lại số lượng tồn kho sản phẩm theo size (tech_admin, store_staff)",
         "security": [
           {
             "SessionCookie": []
@@ -4404,7 +4579,9 @@
             "type": "string",
             "enum": [
               "member",
-              "admin"
+              "tech_admin",
+              "store_owner",
+              "store_staff"
             ]
           },
           "provider": {

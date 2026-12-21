@@ -3,7 +3,19 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { byId, registerProduct, unregisterProduct } from '../../../data/catalog.mjs';
-import { measurements, styles, faceShapes, genders, sizeGuide } from '../../../shared/contracts/index.mjs';
+import {
+  measurements,
+  styles,
+  faceShapes,
+  genders,
+  sizeGuide,
+  INTERNAL_ROLES,
+  normalizeRole,
+  isTechAdmin,
+  isAnyAdmin,
+  canManageStore,
+  canManageAccounts,
+} from '../../../shared/contracts/index.mjs';
 import { hashPassword, checkPassword, cleanState, digest, fail, now, uuid } from '../platform/store.mjs';
 import {
   isCognitoEnabled,
@@ -15,6 +27,7 @@ import {
   cognitoConfirmForgotPassword,
   cognitoChangePassword,
   cognitoGlobalSignOut,
+  cognitoAdminCreateUser,
 } from '../platform/cognito.mjs';
 import { providerSettings } from '../modules/tryon/providers.mjs';
 
@@ -261,7 +274,7 @@ export async function handleIdentityRoutes(ctx) {
         if (await get('SELECT id FROM accounts WHERE email=?', email)) throw fail(409, 'EMAIL_EXISTS', 'Email này đã được sử dụng.');
         await run('INSERT INTO accounts VALUES (?,?,?,?,?)', user.id, email, name, user.password, user.role);
       }
-    } else if (cognitoOn && !(demo && email === 'studio@forme.demo' && user?.role === 'admin')) {
+    } else if (cognitoOn && !(demo && email === 'studio@forme.demo' && isTechAdmin(user?.role))) {
       const signedIn = await cognitoSignIn({ email, password });
       cognitoAccessToken = signedIn.accessToken;
       if (!user) {
@@ -271,7 +284,7 @@ export async function handleIdentityRoutes(ctx) {
         await run('UPDATE accounts SET name=?, role=? WHERE id=?', signedIn.name, signedIn.role, user.id);
         user = { ...user, name: signedIn.name, role: signedIn.role };
       }
-    } else if (!(await checkPassword(password, user?.password)) || (!demo && user?.role === 'admin')) {
+    } else if (!(await checkPassword(password, user?.password)) || (!demo && email === 'studio@forme.demo' && isTechAdmin(user?.role))) {
       throw fail(401, 'INVALID_LOGIN', 'Email hoặc mật khẩu chưa đúng.');
     }
 
@@ -364,20 +377,95 @@ export async function handleIdentityRoutes(ctx) {
   }
 
   if (p === '/api/admin/overview' && m === 'GET') {
-    if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
+    if (!isAnyAdmin(s.user?.role)) throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
+    const role = normalizeRole(s.user.role);
+    const [accountsRow, jobsRow, ordersRow, invRow, revRow, paidRevRow, cancelledRow, deliveredRow, pendingRow] = await Promise.all([
+      get('SELECT count(*) AS n FROM accounts'),
+      get('SELECT count(*) AS n FROM jobs WHERE expires>?', now()),
+      get('SELECT count(*) AS n FROM orders'),
+      get('SELECT COALESCE(SUM(quantity), 0) AS n FROM inventory'),
+      get("SELECT COALESCE(SUM(total), 0) AS n FROM orders WHERE status != 'cancelled'"),
+      get("SELECT COALESCE(SUM(total), 0) AS n FROM orders WHERE status != 'cancelled' AND payment_status = 'paid'"),
+      get("SELECT count(*) AS n FROM orders WHERE status = 'cancelled'"),
+      get("SELECT count(*) AS n FROM orders WHERE status = 'delivered'"),
+      get("SELECT count(*) AS n FROM orders WHERE status IN ('pending_payment', 'confirmed', 'shipped')"),
+    ]);
+    const revenue = Number(revRow?.n || 0);
+    const paidRevenue = Number(paidRevRow?.n || 0);
     json(res, {
+      role,
       products: byId.size,
-      accounts: Number((await get('SELECT count(*) AS n FROM accounts')).n),
-      jobs: Number((await get('SELECT count(*) AS n FROM jobs WHERE expires>?', now())).n),
-      orders: Number((await get('SELECT count(*) AS n FROM orders')).n),
-      inventoryUnits: Number((await get('SELECT COALESCE(SUM(quantity), 0) AS n FROM inventory')).n),
-      settings: providerSettings(),
+      accounts: Number(accountsRow?.n || 0),
+      jobs: Number(jobsRow?.n || 0),
+      orders: Number(ordersRow?.n || 0),
+      inventoryUnits: Number(invRow?.n || 0),
+      revenue,
+      paidRevenue,
+      unpaidRevenue: Math.max(0, revenue - paidRevenue),
+      deliveredOrders: Number(deliveredRow?.n || 0),
+      pendingOrders: Number(pendingRow?.n || 0),
+      cancelledOrders: Number(cancelledRow?.n || 0),
+      ...(isTechAdmin(role) ? { settings: providerSettings() } : {}),
     });
     return true;
   }
 
+  if (p === '/api/admin/accounts' && m === 'GET') {
+    if (!canManageAccounts(s.user?.role)) {
+      throw fail(403, 'FORBIDDEN', 'Chức năng này chỉ dành cho Admin Kỹ thuật.');
+    }
+    const rows = await store.all('SELECT id, email, name, role FROM accounts ORDER BY email ASC');
+    const accounts = rows.map(r => ({
+      id: r.id,
+      email: r.email,
+      name: r.name,
+      role: normalizeRole(r.role),
+    }));
+    json(res, { accounts, total: accounts.length });
+    return true;
+  }
+
+  if (p === '/api/admin/accounts' && m === 'POST') {
+    if (!canManageAccounts(s.user?.role)) {
+      throw fail(403, 'FORBIDDEN', 'Chức năng này chỉ dành cho Admin Kỹ thuật.');
+    }
+    const d = await body(req);
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const name = typeof d.name === 'string' ? d.name.trim() : '';
+    const email = typeof d.email === 'string' ? d.email.trim().toLowerCase() : '';
+    const password = typeof d.password === 'string' ? d.password : '';
+    const role = typeof d.role === 'string' ? d.role.trim() : '';
+
+    if (!INTERNAL_ROLES.includes(role)) {
+      throw fail(422, 'INVALID_ROLE', 'Vai trò phải thuộc: tech_admin, store_owner hoặc store_staff.');
+    }
+    if (!emailRegex.test(email) || email.length > 200 || name.length < 2 || name.length > 60 || password.length < 8 || password.length > 128) {
+      throw fail(422, 'INVALID_ACCOUNT', 'Nhập tên (2–60 ký tự), email hợp lệ (≤ 200 ký tự) và mật khẩu (8–128 ký tự).');
+    }
+    if (await get('SELECT id FROM accounts WHERE email=?', email)) {
+      throw fail(409, 'EMAIL_EXISTS', 'Email này đã tồn tại trong hệ thống.');
+    }
+
+    let created;
+    if (isCognitoEnabled()) {
+      const cognitoUser = await cognitoAdminCreateUser({ email, password, name, role });
+      created = { id: cognitoUser.sub, email: cognitoUser.email, name: cognitoUser.name, role: cognitoUser.role };
+      await run('INSERT INTO accounts VALUES (?,?,?,?,?)', created.id, created.email, created.name, 'cognito:' + cognitoUser.sub, created.role);
+    } else {
+      const id = uuid();
+      const hashed = await hashPassword(password);
+      await run('INSERT INTO accounts VALUES (?,?,?,?,?)', id, email, name, hashed, role);
+      created = { id, email, name, role };
+    }
+
+    json(res, { account: created }, 201);
+    return true;
+  }
+
   if (p === '/api/admin/inventory' && m === 'PATCH') {
-    if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
+    if (!canManageStore(s.user?.role)) {
+      throw fail(403, 'FORBIDDEN', 'Chức năng này chỉ dành cho Admin Kỹ thuật hoặc Nhân viên cửa hàng.');
+    }
     const d = await body(req);
     const product = typeof d.productId === 'string' ? byId.get(d.productId.trim()) : null;
     const size = typeof d.size === 'string' ? d.size.trim() : '';
@@ -408,7 +496,9 @@ export async function handleIdentityRoutes(ctx) {
   }
 
   if (p === '/api/admin/products' && m === 'POST') {
-    if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
+    if (!canManageStore(s.user?.role)) {
+      throw fail(403, 'FORBIDDEN', 'Chức năng này chỉ dành cho Admin Kỹ thuật hoặc Nhân viên cửa hàng.');
+    }
     const d = await body(req, 12 * 1024 * 1024);
     const name = typeof d.name === 'string' ? d.name.trim() : '';
     const category = typeof d.category === 'string' ? d.category.trim() : '';
@@ -570,7 +660,9 @@ export async function handleIdentityRoutes(ctx) {
 
   const updateProdMatch = p.match(/^\/api\/admin\/products\/([^/]+)$/);
   if (updateProdMatch && ['PATCH', 'PUT'].includes(m)) {
-    if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
+    if (!canManageStore(s.user?.role)) {
+      throw fail(403, 'FORBIDDEN', 'Chức năng này chỉ dành cho Admin Kỹ thuật hoặc Nhân viên cửa hàng.');
+    }
     const id = decodeURIComponent(updateProdMatch[1]).trim();
     const existing = byId.get(id);
     if (!existing) throw fail(404, 'NOT_FOUND', 'Sản phẩm không tồn tại.');

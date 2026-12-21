@@ -4,6 +4,7 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { byId, products, registerProduct } from '../../data/catalog.mjs';
+import { normalizeRole } from '../../shared/contracts/index.mjs';
 import { createStore, hashPassword, day, digest, fail, now, uuid } from './platform/store.mjs';
 import { isCognitoEnabled } from './platform/cognito.mjs';
 import { createJobs } from './modules/tryon/jobs.mjs';
@@ -68,8 +69,13 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
   const jobs = await createJobs(store);
   const { get, run } = store;
 
-  if (demo && !(await get('SELECT id FROM accounts WHERE email=?', demoEmail))) {
-    await run('INSERT INTO accounts VALUES (?,?,?,?,?)', uuid(), demoEmail, 'Nhóm FORME', await hashPassword(demoPassword), 'admin');
+  if (demo) {
+    const existingDemo = await get('SELECT id, role FROM accounts WHERE email=?', demoEmail);
+    if (!existingDemo) {
+      await run('INSERT INTO accounts VALUES (?,?,?,?,?)', uuid(), demoEmail, 'Nhóm FORME', await hashPassword(demoPassword), 'tech_admin');
+    } else if (existingDemo.role === 'admin') {
+      await run('UPDATE accounts SET role=? WHERE id=?', 'tech_admin', existingDemo.id);
+    }
   }
 
   const attempts = new Map();
@@ -149,7 +155,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
       id: s.user.id,
       name: s.user.name,
       email: s.user.email,
-      role: s.user.role,
+      role: normalizeRole(s.user.role),
       provider: s.cognitoAccessToken ? 'cognito' : 'local',
     };
     return {
