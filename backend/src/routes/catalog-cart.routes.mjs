@@ -317,7 +317,7 @@ export async function handleCatalogCartRoutes(ctx) {
     const fullName = String(rawShip.fullName || '').trim();
     const phone = String(rawShip.phone || '').replace(/\s+/g, '');
     const address = String(rawShip.address || '').trim();
-    const note = String(rawShip.note || '').trim().slice(0, 240);
+    const note = String(rawShip.note || '').trim();
 
     if (fullName.length < 2 || fullName.length > 80) {
       throw fail(422, 'INVALID_SHIPPING', 'Họ tên người nhận cần từ 2 đến 80 ký tự.');
@@ -327,6 +327,9 @@ export async function handleCatalogCartRoutes(ctx) {
     }
     if (address.length < 5 || address.length > 240) {
       throw fail(422, 'INVALID_SHIPPING', 'Địa chỉ giao hàng cần từ 5 đến 240 ký tự.');
+    }
+    if (note.length > 240) {
+      throw fail(422, 'INVALID_SHIPPING', 'Ghi chú giao hàng tối đa 240 ký tự.');
     }
 
     const paymentMethod = String(d.paymentMethod || 'cod').toLowerCase();
