@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build:
+    name: Test, Build & Contract Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate OpenAPI contract JSON
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const spec = JSON.parse(fs.readFileSync('docs/api/openapi.json', 'utf8'));
+            if (!spec.openapi || !spec.paths || Object.keys(spec.paths).length === 0) {
+              throw new Error('Invalid OpenAPI specification');
+            }
+            console.log('OpenAPI OK:', spec.openapi, '| paths:', Object.keys(spec.paths).length, '| schemas:', Object.keys(spec.components?.schemas || {}).length);
+          "
+
+      - name: Build frontend bundle
+        run: npm run build
+
+      - name: Run automated tests with coverage
+        run: node --test --experimental-test-coverage tests/*.test.mjs
+
+      - name: Security dependency audit (advisory)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
