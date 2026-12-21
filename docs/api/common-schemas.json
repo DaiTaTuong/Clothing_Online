@@ -12,6 +12,12 @@
         "in": "cookie",
         "name": "forme_sid",
         "description": "Cookie phiên HttpOnly SameSite=Lax do Gateway cấp tự động cho khách hoặc tài khoản đăng nhập."
+      },
+      "MetricsToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Metrics-Token",
+        "description": "Token bí mật tùy chọn (khớp METRICS_TOKEN) cho phép hệ thống Prometheus scrape /api/metrics không cần cookie Admin."
       }
     },
     "schemas": {
@@ -41,6 +47,14 @@
           "status": {
             "type": "string",
             "example": "ok"
+          },
+          "uptimeSec": {
+            "type": "number",
+            "example": 124.5
+          },
+          "version": {
+            "type": "string",
+            "example": "1.0.0"
           }
         }
       },

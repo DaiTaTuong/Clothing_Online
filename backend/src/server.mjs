@@ -2,11 +2,14 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
 import { byId, products, registerProduct } from '../../data/catalog.mjs';
 import { normalizeRole } from '../../shared/contracts/index.mjs';
 import { createStore, hashPassword, day, digest, fail, now, uuid } from './platform/store.mjs';
 import { isCognitoEnabled } from './platform/cognito.mjs';
+import { createMetrics, detectApiVersion, normalizeRoute } from './platform/metrics.mjs';
+import { modelStatus } from './modules/tryon/client.mjs';
 import { createJobs } from './modules/tryon/jobs.mjs';
 import { providerSettings } from './modules/tryon/providers.mjs';
 import { handleIdentityRoutes } from './routes/identity.routes.mjs';
@@ -14,6 +17,21 @@ import { handleCatalogCartRoutes } from './routes/catalog-cart.routes.mjs';
 import { handleStylistRoutes } from './routes/stylist.routes.mjs';
 import { handleMediaJobsRoutes } from './routes/media-jobs.routes.mjs';
 import { handleAiVisionRoutes } from './routes/ai-vision.routes.mjs';
+
+const APP_VERSION = '1.0.0';
+const CSP_DEFAULT =
+  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+const CSP_SWAGGER =
+  "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'";
+
+function hasValidMetricsToken(req) {
+  const expected = process.env.METRICS_TOKEN?.trim();
+  const provided = typeof req.headers['x-metrics-token'] === 'string' ? req.headers['x-metrics-token'].trim() : '';
+  if (!expected || !provided) return false;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(provided);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const types = {
@@ -63,6 +81,13 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     throw new Error('Thiếu DATABASE_URL (Supabase PostgreSQL) trong file .env.');
   }
   const store = await createStore(file);
+  const metrics = createMetrics({ version: APP_VERSION });
+  const rawSweep = store.sweep;
+  store.sweep = async () => {
+    const result = await rawSweep();
+    metrics.recordSweep(result);
+    return result;
+  };
   await store.seedInventory(products);
   await store.seedProducts(products);
   for (const custom of await store.listCustomProducts()) registerProduct(custom);
@@ -227,7 +252,59 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     const p = url.pathname;
     const params = Object.fromEntries(url.searchParams);
 
-    if (p === '/api/health' && m === 'GET') return json(res, { status: 'ok' });
+    if (p === '/api/health' && m === 'GET') {
+      const snap = metrics.snapshot();
+      return json(res, { status: 'ok', uptimeSec: snap.uptimeSec, version: APP_VERSION });
+    }
+
+    if (p === '/api/health/ready' && m === 'GET') {
+      const snap = metrics.snapshot();
+      let dbStatus;
+      try {
+        const ping = await store.ping();
+        dbStatus = { status: 'ok', kind: ping.kind, latencyMs: ping.latencyMs };
+      } catch {
+        dbStatus = { status: 'down', kind: store.kind, latencyMs: null };
+      }
+      let aiInfo;
+      try {
+        const ai = await modelStatus();
+        aiInfo = {
+          status: ai.ready ? 'ok' : ai.configured ? 'down' : 'unconfigured',
+          engine: ai.engine,
+          ready: Boolean(ai.ready),
+          configured: Boolean(ai.configured),
+          ...(ai.jobsQueued !== undefined ? { queueLength: ai.jobsQueued } : {}),
+        };
+      } catch {
+        aiInfo = { status: 'down', engine: null, ready: false, configured: Boolean(process.env.AI_SERVICE_URL) };
+      }
+      const dbOk = dbStatus.status === 'ok';
+      const overall = !dbOk ? 'down' : aiInfo.ready ? 'ok' : 'degraded';
+      return json(
+        res,
+        {
+          status: overall,
+          uptimeSec: snap.uptimeSec,
+          version: APP_VERSION,
+          cognitoEnabled: isCognitoEnabled(),
+          memory: snap.memory,
+          dependencies: { db: dbStatus, ai: aiInfo },
+        },
+        dbOk ? 200 : 503
+      );
+    }
+
+    if (p === '/api/metrics' && m === 'GET') {
+      if (!hasValidMetricsToken(req)) {
+        const s = await session(req, res);
+        if (s.user?.role !== 'admin') throw fail(403, 'FORBIDDEN', 'Trang này chỉ dành cho quản trị viên.');
+      }
+      if (params.format === 'json') return json(res, metrics.snapshot());
+      res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(metrics.toPrometheus());
+      return;
+    }
 
     if (!['GET', 'HEAD'].includes(m) && req.headers.origin) {
       const protocol = process.env.COOKIE_SECURE === '1' ? 'https' : 'http';
@@ -237,6 +314,12 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     }
 
     const s = await session(req, res);
+    const trackedJson = (response, data, status = 200) => {
+      if (p === '/api/ai/try-on' && m === 'POST' && status < 400 && data && typeof data === 'object') {
+        metrics.recordTryOn({ cached: Boolean(data.cached), status: data.status || null });
+      }
+      return json(response, data, status);
+    };
     const ctx = {
       req,
       res,
@@ -248,10 +331,11 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
       demo,
       store,
       jobs,
+      metrics,
       chatBusy,
       state: () => store.state(s.owner),
       body,
-      json,
+      json: trackedJson,
       rate,
       startSession,
       mergeSession,
@@ -267,10 +351,46 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
   }
 
   server.on('request', async (req, res) => {
+    const startTime = performance.now();
+    const requestId = uuid();
+    let pathname = '/';
+    let errorCode = null;
+    try {
+      pathname = new URL(req.url, 'http://localhost').pathname;
+    } catch {}
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'same-origin');
     res.setHeader('X-Frame-Options', 'DENY');
-    const requestId = uuid();
+    res.setHeader('X-Request-Id', requestId);
+    res.setHeader('Content-Security-Policy', pathname === '/api/docs' ? CSP_SWAGGER : CSP_DEFAULT);
+    res.on('finish', () => {
+      if (!pathname.startsWith('/api/')) return;
+      const durationMs = Math.round((performance.now() - startTime) * 1000) / 1000;
+      const apiVersion = detectApiVersion(pathname, res.getHeader('x-api-version'));
+      metrics.recordRequest({
+        method: req.method,
+        route: pathname,
+        status: res.statusCode,
+        durationMs,
+        apiVersion,
+        errorCode,
+      });
+      if (process.env.LOG_REQUESTS === '1') {
+        console.log(
+          JSON.stringify({
+            ts: new Date().toISOString(),
+            level: res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
+            requestId,
+            method: req.method,
+            route: normalizeRoute(pathname),
+            status: res.statusCode,
+            durationMs,
+            ...(apiVersion ? { apiVersion } : {}),
+            ...(errorCode ? { errorCode } : {}),
+          })
+        );
+      }
+    });
     try {
       const url = new URL(req.url, 'http://localhost');
       if (url.pathname.startsWith('/api/')) return await api(req, res, url);
@@ -298,12 +418,13 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
       });
       res.end(req.method === 'HEAD' ? undefined : data);
     } catch (error) {
+      errorCode = error.code && error.status ? error.code : 'INTERNAL';
       if (!error.status) console.error(requestId, error);
       if (!res.headersSent) {
         json(
           res,
           {
-            code: error.code && error.status ? error.code : 'INTERNAL',
+            code: errorCode,
             message: error.status ? error.message : 'Có lỗi xảy ra. Vui lòng thử lại.',
             requestId,
           },
@@ -320,7 +441,7 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     void vite?.close();
     void store.close();
   });
-  return { server, store };
+  return { server, store, metrics };
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {

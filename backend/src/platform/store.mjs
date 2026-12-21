@@ -260,13 +260,26 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
   const sweep = () =>
     txn(async () => {
       const ts = now();
-      await run('DELETE FROM sessions WHERE expires<=?', ts);
-      await run('DELETE FROM cognito_sessions WHERE expires<=?', ts);
-      await run("DELETE FROM states WHERE owner LIKE 'g:%' AND owner NOT IN (SELECT owner FROM sessions)");
-      await run('DELETE FROM media WHERE expires<=?', ts);
-      await run('DELETE FROM jobs WHERE expires<=?', ts);
+      const sessions = (await run('DELETE FROM sessions WHERE expires<=?', ts))?.changes || 0;
+      const cognitoSessions = (await run('DELETE FROM cognito_sessions WHERE expires<=?', ts))?.changes || 0;
+      const states = (await run("DELETE FROM states WHERE owner LIKE 'g:%' AND owner NOT IN (SELECT owner FROM sessions)"))?.changes || 0;
+      const media = (await run('DELETE FROM media WHERE expires<=?', ts))?.changes || 0;
+      const jobs = (await run('DELETE FROM jobs WHERE expires<=?', ts))?.changes || 0;
       stateCache.clear();
+      return {
+        deletedRows: sessions + cognitoSessions + states + media + jobs,
+        details: { sessions, cognitoSessions, states, media, jobs },
+      };
     });
+  const ping = async () => {
+    const start = performance.now();
+    await get('SELECT 1 AS ok');
+    return {
+      ok: true,
+      kind,
+      latencyMs: Math.round((performance.now() - start) * 1000) / 1000,
+    };
+  };
   const seedInventory = async (catalogProducts, { reset = false } = {}) => {
     await txn(async () => {
       const ts = now();
@@ -663,6 +676,7 @@ function buildHelpers({ get, all, run, txn, close, kind, db }) {
     state,
     put,
     sweep,
+    ping,
     seedInventory,
     seedProducts,
     createProduct,
@@ -707,7 +721,8 @@ export async function createStore(target) {
     const get = async (sql, ...params) => (await query(sql, params)).rows[0];
     const all = async (sql, ...params) => (await query(sql, params)).rows;
     const run = async (sql, ...params) => {
-      await query(sql, params);
+      const res = await query(sql, params);
+      return { changes: Number(res?.rowCount || 0) };
     };
     const txn = async fn => {
       if (txStorage.getStore()) return fn();
@@ -747,7 +762,8 @@ export async function createStore(target) {
   const get = async (sql, ...params) => db.prepare(sql).get(...params);
   const all = async (sql, ...params) => db.prepare(sql).all(...params);
   const run = async (sql, ...params) => {
-    db.prepare(sql).run(...params);
+    const res = db.prepare(sql).run(...params);
+    return { changes: Number(res?.changes || 0) };
   };
   const txn = async fn => {
     if (sqliteTxStorage.getStore()) return fn();

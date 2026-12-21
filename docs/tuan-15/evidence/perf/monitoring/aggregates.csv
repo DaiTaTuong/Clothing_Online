@@ -1,0 +1,4 @@
+scenario,vus,trials,totalRequests,p50MedianMs,p95MedianMs,p95MinMs,p95MaxMs,p99MedianMs,throughputMedianRps,rssPeakMedianMiB,loopLagP95MedianMs,system5xx,rateLimited429,unexpectedResponses
+health,10,3,21519,6.08,11.986,10.672,14.247,14.028,1446.643,205.934,14.762,0,0,0
+health,25,3,23755,14.447,24.144,23.575,26.037,28.066,1588.412,230.832,23.97,0,0,0
+health,50,3,25400,28.129,42.722,36.732,44.667,62.281,1698.302,242.887,36.831,0,0,0
