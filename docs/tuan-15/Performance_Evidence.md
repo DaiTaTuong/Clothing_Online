@@ -105,6 +105,29 @@ Sau khi tích hợp tầng Monitoring (`backend/src/platform/metrics.mjs` & `ser
 
 - **Kết luận:** Ngay cả dưới tải closed-loop liên tục 50 VUs, cả `/api/health/ready` (có `SELECT 1` ping DB) lẫn `/api/metrics?format=json` (tính `p50/p95/p99` + histogram buckets) đều giữ `p95` trong khoảng **`11–46 ms`**, thông lượng **`1.447–1.698 req/s`** và `RSS peak` ổn định ở **`206–243 MiB`** → tầng Monitoring có overhead rất thấp so với tần suất scrape thực tế (15s/lần của Prometheus).
 
+### 4.3. Kiểm thử tải thực tế trên Vercel + Supabase PostgreSQL bằng Locust (22/12/2026)
+
+Bổ sung phép đo trực tiếp lên hạ tầng **Vercel Serverless (Hobby) + Supabase PostgreSQL thật** bằng **Locust `2.47.0`** (`scripts/locustfile.py`, `wait_time = 1–3s`, target `https://shopping-online-miy66js7j-team-cua-tuong.vercel.app`, 5 endpoint đọc an toàn: `/`, `/api/products`, `/api/health`, `/api/session`, `/api/ai/status`). Readiness trước khi đo (`/api/health/ready`): `db.status = ok` (`postgres`), `cognitoEnabled = true`, `rssMb = 107`, `heapUsedMb = 22,46`.
+
+| Kịch bản | Peak VUs | Ramp-up | Thời lượng | Tổng Req | Lỗi (`500`) | Tỉ lệ lỗi | Throughput (RPS) | p50 (ms) | p95 (ms) | p99 (ms) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1. Load | 10 | 2/s | 45s | 166 | 0 | **0,00%** | 3,72 | 490 | 2.000 | 3.200 |
+| 2. Stress | 30 | 3/s | 45s | 459 | 2 | **0,44%** | 10,38 | 480 | 1.900 | 8.700 |
+| 3. Spike | 50 | 10/s | 30s | 544 | 8 | **1,47%** | 18,56 | 470 | 1.100 | 4.000 |
+
+- **Phát hiện bottleneck & hiệu quả bản vá `pg.Pool` (`backend/src/platform/store.mjs`):**
+  - Trước khi vá (`pg.Pool` mặc định `max: 10`/instance): ở mức `30` VUs trên Vercel + Supabase Free, nhiều Serverless instance mở đồng thời làm cạn pool kết nối DB, gây **10–38 lỗi `HTTP 500`** ở `/api/products` cùng lỗi rải rác ở `/api/session` (2) và `/api/ai/status` (2) (~2% lỗi).
+  - Sau khi vá giới hạn **`max: 2` kết nối/instance** trên Vercel (`idleTimeoutMillis: 10_000`, `connectionTimeoutMillis: 10_000`): ở `30` VUs lỗi giảm mạnh xuống còn **2 lỗi (`0,44%`)** trên 459 request (`/api/session` và `/api/ai/status` về **`0` lỗi**), `p50` ổn định ở `480 ms`.
+  - Ở **Spike `50` VUs**: `GET /` (CDN) vẫn đạt `p50 = 47 ms`, `p95 = 220 ms`, `0%` lỗi; toàn hệ thống đạt **`18,56` RPS**, `p50 = 470 ms`, `p95 = 1.100 ms`, chỉ còn `1,47%` lỗi `500` do giới hạn kết nối của gói Supabase Free.
+
+![Locust Load Test 10 VUs trên Vercel](evidence/perf/locust/number_of_users_1797915289.339.png)
+
+![Locust Stress Test 30 VUs trên Vercel](evidence/perf/locust/number_of_users_1797915289.575.png)
+
+![Locust Spike Test 50 VUs trên Vercel](evidence/perf/locust/number_of_users_1797915289.412.png)
+
+- **Raw data & báo cáo HTML Locust:** [locust/summary.md](evidence/perf/locust/summary.md) · [load-10u.html](evidence/perf/locust/load-10u.html) · [stress-30u.html](evidence/perf/locust/stress-30u.html) · [spike-50u.html](evidence/perf/locust/spike-50u.html).
+
 ![p95 và throughput theo workload/VUs](evidence/perf/backend/charts.svg)
 
 Media có nhiều request GET nhỏ, do đó percentile tổng hợp có thể che khuất upload chậm. Breakdown cần trình bày:

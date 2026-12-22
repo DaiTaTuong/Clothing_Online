@@ -23,7 +23,8 @@
 | **PostgreSQL Store Adapter** | `tests/postgres-store.test.mjs` | 1 | 1 | 0 | 0 | 7.73 s | Schema, `toPgSql`, CRUD, transactions & rollback |
 | **RBAC 3 cấp quản trị & UC-35** | `tests/rbac-roles.test.mjs` *(`tech_admin`, `store_owner`, `store_staff` & `POST /api/admin/accounts`)* | 1 | 1 | 0 | 0 | 1.02 s | Phân quyền 3 cấp quản trị và tạo tài khoản nội bộ |
 | **Vercel + Tunnel Gateway** | `tests/vercel-tunnel.test.mjs` *(Token `X-AI-Token`, async job polling, phục hồi mất mạng, đa instance)* | 8 *(1 cha + 7 con)* | 8 | 0 | 0 | 4.69 s | 100% PASS sau `npm install` (`@vercel/functions`) |
-| **TỔNG TOÀN BỘ NODE.JS SUITE (`npm test`)** | `node --test --experimental-test-coverage tests/*.test.mjs` *(12 file `tests/*.test.mjs` trên `HEAD` sau vá `/api/metrics` & truyền `X-Request-Id`)* | **69** | **69** | **0** | **0** | **8.97 s** | **100% PASS — Line 86.62% · Branch 83.49% · Funcs 88.76%** *(gồm cả `cognito.mjs`, `metrics.mjs`, `background.mjs` & `postgres-store`)* |
+| **Cognito RBAC Mock Suite** | `tests/cognito-rbac.test.mjs` *(Ánh xạ `cognito:groups` → `tech_admin`/`admin`/`store_staff`/`store_owner`/`member`, `cognitoAdminCreateUser`, chuẩn hóa lỗi & logout)* | 6 *(1 cha + 5 con)* | 6 | 0 | 0 | 0.04 s | 100% PASS — mock AWS SDK, không cần mạng; nâng coverage `cognito.mjs` từ `18.40%` → `62.27%` |
+| **TỔNG TOÀN BỘ NODE.JS SUITE (`npm test`)** | `node --test --experimental-test-coverage tests/*.test.mjs` *(13 file `tests/*.test.mjs` trên `HEAD` sau vá `/api/metrics`, truyền `X-Request-Id` & thêm Cognito RBAC mock)* | **75** | **75** | **0** | **0** | **8.37 s** | **100% PASS — Line 89.30% · Branch 83.06% · Funcs 90.65%** *(gồm cả `cognito.mjs`, `metrics.mjs`, `background.mjs` & `postgres-store`)* |
 | **AI Python Microservice** | `ai-service/test_*.py` *(An Đức Minh Trí)* | **46** | **46** | **0** | **0** | **4.20 s** | Log: `python-ai-service-tests.txt` — coverage nhánh 65% (`app.py` 80%, `viton/images.py` 97%); MIME giả, pixel bomb, nhiều người (chỉ engine cũ)/thiếu mặt, 503 an toàn. Chi tiết: [AI_Python_Tests_Tri.md](evidence/tests/AI_Python_Tests_Tri.md) |
 | **Performance / Load Test (Backend)** | `scripts/load-test.mjs` *(Nguyễn Phúc Thành)* | **9 lượt × 30s** | **183.402 req** | **0 lỗi** | **0** | **~5 phút** | Log: `evidence/perf/backend/` — 10/25/50 VUs; 0 network/5xx/429; Backoff giảm 82,19% polling |
 | **Frontend Production Build & E2E Smoke** | `npm.cmd run build` + browser smoke | 2 | 2 | 0 | 0 | ~2.88 s | Log: `build.txt` & `evidence/demo/browser-smoke.txt` — 0 lỗi build, 10 ảnh chụp E2E |
@@ -43,9 +44,9 @@
 | `backend/src/modules/tryon/jobs.mjs` | 96.90% | 81.60% | 96.97% | `136-139, 142-144, 180-181` |
 | `backend/src/modules/tryon/providers.mjs` | 100.00% | 80.00% | 100.00% | — |
 | `backend/src/platform/background.mjs` | 100.00% | 100.00% | 100.00% | — |
-| `backend/src/platform/cognito.mjs` | 18.40% | 44.44% | 20.00% | `38-325` *(AWS SDK Cognito live)* |
+| `backend/src/platform/cognito.mjs` | 62.27% | 56.92% | 71.43% | `41-42, 67-117, 130-181, 200-205, 275-316` *(đã mock `cognitoSignIn`/`cognitoAdminCreateUser`/`cognitoGlobalSignOut`)* |
 | `backend/src/platform/metrics.mjs` | 98.43% | 88.52% | 93.75% | `120-123` |
-| `backend/src/platform/store.mjs` | 98.11% | 77.19% | 98.55% | `188-190, 505-506, 588-598, 619-620, 644-645` |
+| `backend/src/platform/store.mjs` | 98.11% | 78.92% | 98.55% | `188-190, 505-506, 588-598, 619-620, 644-645` |
 | `backend/src/routes/ai-vision.routes.mjs` | 92.74% | 95.06% | 80.00% | `13-19, 23-24` |
 | `backend/src/routes/catalog-cart.routes.mjs` | 100.00% | 93.87% | 100.00% | — |
 | `backend/src/routes/identity.routes.mjs` | 79.09% | 87.99% | 60.00% | `147-200, 232-233, 250-270, 339-377, 559-598, 703-750, 798-819` *(Cognito OTP & Supabase Storage)* |
@@ -55,7 +56,7 @@
 | `data/catalog.mjs` | 100.00% | 81.58% | 100.00% | — |
 | `shared/contracts/index.mjs` | 94.12% | 79.37% | 80.95% | `63-64, 66-67, 69-71` |
 | `shared/contracts/mannequin.mjs` | 100.00% | 45.83% | 100.00% | — |
-| **TỔNG NODE.JS (`all files`)** | **86.62%** | **83.49%** | **88.76%** | **69/69 PASS (0 fail, 8.97s)** |
+| **TỔNG NODE.JS (`all files`)** | **89.30%** | **83.06%** | **90.65%** | **75/75 PASS (0 fail, 8.37s)** |
 
 ### 2.2. AI Python Microservice (`docs/tuan-15/evidence/tests/python-ai-service-coverage.txt`)
 
