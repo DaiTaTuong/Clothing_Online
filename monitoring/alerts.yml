@@ -1,0 +1,38 @@
+groups:
+  - name: forme-studio-golden-signals
+    rules:
+      - alert: FormeGatewayDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "FORME Studio Gateway không phản hồi ({{ $labels.instance }})"
+          description: "Prometheus không scrape được /api/metrics trong hơn 1 phút."
+
+      - alert: FormeHigh5xxErrorRate
+        expr: (sum(rate(http_requests_total{status=~"5.."}[5m])) / clamp_min(sum(rate(http_requests_total[5m])), 0.001)) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Tỷ lệ lỗi 5xx vượt 5% trong 5 phút qua"
+          description: "Kiểm tra ngay /api/health/ready, kết nối Supabase PostgreSQL và log X-Request-Id."
+
+      - alert: FormeHighP95Latency
+        expr: histogram_quantile(0.95, sum(rate(http_request_duration_ms_bucket[5m])) by (le)) > 500
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Độ trễ p95 vượt 500ms"
+          description: "Thời gian phản hồi p95 của API Gateway đang cao hơn ngưỡng SLO 500ms."
+
+      - alert: FormeHighMemoryRSS
+        expr: forme_memory_rss_bytes > 536870912
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RAM RSS vượt 512 MiB"
+          description: "Theo dõi nguy cơ rò rỉ bộ nhớ hoặc tải xử lý ảnh sharp tăng cao."
