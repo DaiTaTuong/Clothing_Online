@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="320" style="background:#fff;font-family:system-ui,sans-serif">
+  <text x="410" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#111827">FORME Studio — 5 Performance Scenarios (Blue: RPS | Orange: p95 Latency ms)</text>
+  <line x1="95" y1="275" x2="795" y2="275" stroke="#d1d5db"/>
+  
+      <rect x="109" y="104.08760260401922" width="52" height="170.91239739598078" fill="#2563eb" rx="3"/>
+      <text x="135" y="99.08760260401922" text-anchor="middle" font-size="10" fill="#1e3a8a">404.24</text>
+      <rect x="167" y="233.71238879649428" width="52" height="41.28761120350571" fill="#ea580c" rx="3"/>
+      <text x="193" y="228.71238879649428" text-anchor="middle" font-size="10" fill="#9a3412">65.44ms</text>
+      <text x="164" y="302" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">1. Load</text>
+    
+      <rect x="249" y="94.40127016699691" width="52" height="180.5987298330031" fill="#2563eb" rx="3"/>
+      <text x="275" y="89.40127016699691" text-anchor="middle" font-size="10" fill="#1e3a8a">427.15</text>
+      <rect x="307" y="36" width="52" height="239" fill="#ea580c" rx="3"/>
+      <text x="333" y="31" text-anchor="middle" font-size="10" fill="#9a3412">378.81ms</text>
+      <text x="304" y="302" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">2. Stress</text>
+    
+      <rect x="389" y="45.61022855929804" width="52" height="229.38977144070196" fill="#2563eb" rx="3"/>
+      <text x="415" y="40.61022855929804" text-anchor="middle" font-size="10" fill="#1e3a8a">542.55</text>
+      <rect x="447" y="133.28204112879806" width="52" height="141.71795887120194" fill="#ea580c" rx="3"/>
+      <text x="473" y="128.28204112879806" text-anchor="middle" font-size="10" fill="#9a3412">224.62ms</text>
+      <text x="444" y="302" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">3. Spike</text>
+    
+      <rect x="529" y="36" width="52" height="239" fill="#2563eb" rx="3"/>
+      <text x="555" y="31" text-anchor="middle" font-size="10" fill="#1e3a8a">565.28</text>
+      <rect x="587" y="241.77558670573637" width="52" height="33.22441329426361" fill="#ea580c" rx="3"/>
+      <text x="613" y="236.77558670573637" text-anchor="middle" font-size="10" fill="#9a3412">52.66ms</text>
+      <text x="584" y="302" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">4. Soak</text>
+    
+      <rect x="669" y="49.84244975941127" width="52" height="225.15755024058873" fill="#2563eb" rx="3"/>
+      <text x="695" y="44.84244975941127" text-anchor="middle" font-size="10" fill="#1e3a8a">532.54</text>
+      <rect x="727" y="128.5690451677622" width="52" height="146.4309548322378" fill="#ea580c" rx="3"/>
+      <text x="753" y="123.5690451677622" text-anchor="middle" font-size="10" fill="#9a3412">232.09ms</text>
+      <text x="724" y="302" text-anchor="middle" font-size="11" font-weight="600" fill="#111827">5. Breakpoint</text>
+    
+</svg>

@@ -54,6 +54,9 @@ jobs:
       - name: Run OpenAPI Contract & Fuzz test (145+ fuzzed requests)
         run: npm run test:contract
 
+      - name: Run Frontend Unit Tests & Coverage (Vitest v8)
+        run: npm run test:frontend
+
   devsecops-scan:
     name: DevSecOps (Gitleaks, Trivy & npm audit)
     runs-on: ubuntu-latest
