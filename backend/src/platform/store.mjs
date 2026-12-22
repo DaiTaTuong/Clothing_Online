@@ -707,8 +707,13 @@ export async function createStore(target) {
   const isPg = typeof target === 'string' && /^postgres(ql)?:\/\//i.test(target);
   if (isPg) {
     const isLocalPg = /@(localhost|127\.0\.0\.1)(:|\/)/i.test(target);
+    const isServerless = Boolean(process.env.VERCEL);
+    const poolMax = Number(process.env.PG_POOL_MAX) || (isServerless ? 2 : 10);
     const pool = new Pool({
       connectionString: target,
+      max: poolMax,
+      idleTimeoutMillis: isServerless ? 10_000 : 30_000,
+      connectionTimeoutMillis: 10_000,
       ...(isLocalPg ? {} : { ssl: { rejectUnauthorized: false } }),
     });
     const txStorage = new AsyncLocalStorage();

@@ -205,7 +205,7 @@ export async function handleIdentityRoutes(ctx) {
       const data = await body(req);
       const currentPassword = typeof data.currentPassword === 'string' ? data.currentPassword : '';
       const newPassword = typeof data.newPassword === 'string' ? data.newPassword : '';
-      if (currentPassword.length < 8 || newPassword.length < 8 || newPassword.length > 128) {
+      if (currentPassword.length < 8 || currentPassword.length > 128 || newPassword.length < 8 || newPassword.length > 128) {
         throw fail(422, 'INVALID_PASSWORD', 'Mật khẩu hiện tại và mật khẩu mới cần từ 8 đến 128 ký tự.');
       }
       if (currentPassword === newPassword) {
@@ -347,11 +347,15 @@ export async function handleIdentityRoutes(ctx) {
       throw fail(422, 'INVALID_ADDRESS', 'Danh sách địa chỉ tối đa 10 mục.');
     }
     const cleaned = d.addresses.map((item, idx) => {
-      const fullName = String(item?.fullName || '').trim().slice(0, 80);
-      const phone = String(item?.phone || '').trim().slice(0, 20);
-      const address = String(item?.address || '').trim().slice(0, 240);
-      if (fullName.length < 2 || phone.length < 8 || address.length < 5) {
-        throw fail(422, 'INVALID_ADDRESS', 'Vui lòng nhập đầy đủ họ tên, số điện thoại (tối thiểu 8 số) và địa chỉ.');
+      const fullName = String(item?.fullName || '').trim();
+      const phone = String(item?.phone || '').trim();
+      const address = String(item?.address || '').trim();
+      if (
+        fullName.length < 2 || fullName.length > 80 ||
+        phone.length < 8 || phone.length > 20 ||
+        address.length < 5 || address.length > 240
+      ) {
+        throw fail(422, 'INVALID_ADDRESS', 'Vui lòng nhập họ tên (2–80 ký tự), số điện thoại (8–20 ký tự) và địa chỉ (5–240 ký tự).');
       }
       return {
         id: String(item?.id || `addr_${Date.now()}_${idx}`).slice(0, 48),
@@ -630,11 +634,21 @@ export async function handleIdentityRoutes(ctx) {
       throw fail(422, 'INVALID_IMAGE', 'Ảnh sản phẩm phải là tệp ảnh tải lên hoặc đường dẫn ảnh hợp lệ.');
     }
 
-    const defaultQty = Math.max(0, Math.min(10000, Math.floor(Number(d.defaultStock ?? 5)) || 0));
+    const rawDefaultStock = d.defaultStock !== undefined ? Number(d.defaultStock) : 5;
+    if (!Number.isInteger(rawDefaultStock) || rawDefaultStock < 0 || rawDefaultStock > 10000) {
+      throw fail(422, 'INVALID_PRODUCT', 'Tồn kho khởi tạo phải là số nguyên từ 0 đến 10.000.');
+    }
     const stock = {};
     for (const sz of Object.keys(sizeGuide)) {
-      const v = d.stock && d.stock[sz] !== undefined ? Number(d.stock[sz]) : defaultQty;
-      stock[sz] = Number.isInteger(v) && v >= 0 && v <= 10000 ? v : defaultQty;
+      if (d.stock && d.stock[sz] !== undefined) {
+        const v = Number(d.stock[sz]);
+        if (!Number.isInteger(v) || v < 0 || v > 10000) {
+          throw fail(422, 'INVALID_PRODUCT', `Tồn kho size ${sz} phải là số nguyên từ 0 đến 10.000.`);
+        }
+        stock[sz] = v;
+      } else {
+        stock[sz] = rawDefaultStock;
+      }
     }
 
     const product = registerProduct({

@@ -1,0 +1,23 @@
+{
+  "generatedAt": "2026-12-22T02:57:56.423Z",
+  "scenarios": [
+    {
+      "name": "AI Service Shutdown, Fault Isolation & Recovery",
+      "failClosedStatus": 503,
+      "failClosedCode": "VTON_UNAVAILABLE",
+      "shopStatusDuringOutage": 200,
+      "cartStatusDuringOutage": 200,
+      "recoveredStatus": "ok",
+      "mttrMs": 11,
+      "passed": true
+    },
+    {
+      "name": "Database Outage (Liveness vs Readiness 503)",
+      "livenessStatus": 200,
+      "readinessStatus": 503,
+      "readinessDbState": "down",
+      "statefulErrorCode": "INTERNAL",
+      "passed": true
+    }
+  ]
+}

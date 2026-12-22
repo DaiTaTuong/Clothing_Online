@@ -1,0 +1,13 @@
+title = "FORME Studio Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allowlist demo placeholder files and synthetic test fixtures only"
+paths = [
+  '''^\.env\.example$''',
+  '''^TAI_KHOAN_QUAN_TRONG\.txt$''',
+  '''^tests/.*\.test\.mjs$''',
+  '''^docs/.*\.md$''',
+]
