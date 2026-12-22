@@ -30,9 +30,9 @@ jobs:
       - name: Install Vercel CLI
         run: npm install --global vercel@latest
 
-      - name: Link & Pull Vercel Environment Information
+      - name: Link & Pull Vercel Project
         run: |
-          vercel link --yes --project="${{ secrets.VERCEL_PROJECT_ID }}" --token="${{ secrets.VERCEL_TOKEN }}"
+          vercel link --yes --scope=team-cua-tuong --project=shopping-online --token="${{ secrets.VERCEL_TOKEN }}"
           if [ "${{ inputs.environment }}" = "production" ]; then
             vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
           else
