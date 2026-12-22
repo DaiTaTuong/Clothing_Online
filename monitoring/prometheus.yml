@@ -11,7 +11,7 @@ scrape_configs:
     metrics_path: /api/metrics
     authorization:
       type: Bearer
-      credentials: "forme-metrics-prod-2026"
+      credentials_file: /tmp/metrics_token
     static_configs:
       - targets: ["shopping-online-eight.vercel.app"]
         labels:
