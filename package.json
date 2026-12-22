@@ -13,8 +13,14 @@
     "start": "node --env-file-if-exists=.env backend/src/server.mjs",
     "build": "vite build",
     "test": "node --test tests/*.test.mjs",
+    "test:blackbox": "node --test tests/blackbox/*.test.mjs",
+    "test:contract": "node --test tests/contract-fuzz.test.mjs",
+    "test:newman": "node scripts/run-newman.mjs",
+    "test:frontend": "vitest run --coverage",
+    "test:chaos": "node --test tests/chaos.test.mjs",
     "test:media": "node --test tests/media-jobs.test.mjs",
     "test:load": "node scripts/load-test.mjs",
+    "test:load:5": "node scripts/load-test-5-scenarios.mjs",
     "bench:ai": "node scripts/ai-benchmark.mjs",
     "test:browser": "node scripts/browser-smoke.mjs",
     "test:checkout": "node scripts/checkout-smoke.mjs",
@@ -23,7 +29,8 @@
     "assets": "node scripts/assets.mjs",
     "db:seed": "node --env-file-if-exists=.env scripts/db-seed.mjs",
     "db:upload-images": "node --env-file-if-exists=.env scripts/upload-product-images.mjs",
-    "openapi:export": "node scripts/export-openapi.mjs"
+    "openapi:export": "node scripts/export-openapi.mjs",
+    "lint:openapi": "npx --yes @stoplight/spectral-cli lint docs/api/openapi.json --fail-severity=error"
   },
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "^3.1189.0",
@@ -38,7 +45,12 @@
     "sharp": "^0.34.0"
   },
   "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@vitest/coverage-v8": "^5.1.2",
+    "jsdom": "^31.3.0",
     "playwright": "^1.65.1",
-    "vite": "^7.0.0"
+    "vite": "^7.0.0",
+    "vitest": "^5.1.2"
   }
 }

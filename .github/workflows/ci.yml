@@ -1,4 +1,4 @@
-name: CI
+name: CI & DevSecOps
 
 on:
   push:
@@ -6,9 +6,13 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+  security-events: write
+
 jobs:
-  test-and-build:
-    name: Test, Build & Contract Check
+  test-and-contract:
+    name: Test, Black-Box EP/BVA, Build & Contract Lint
     runs-on: ubuntu-latest
 
     steps:
@@ -35,11 +39,55 @@ jobs:
             console.log('OpenAPI OK:', spec.openapi, '| paths:', Object.keys(spec.paths).length, '| schemas:', Object.keys(spec.components?.schemas || {}).length);
           "
 
+      - name: Spectral OpenAPI Contract Lint
+        run: npm run lint:openapi
+
       - name: Build frontend bundle
         run: npm run build
 
       - name: Run automated tests with coverage
         run: node --test --experimental-test-coverage tests/*.test.mjs
+
+      - name: Run Black-Box EP & BVA test suite (UC-01 -> UC-35)
+        run: npm run test:blackbox
+
+      - name: Run OpenAPI Contract & Fuzz test (145+ fuzzed requests)
+        run: npm run test:contract
+
+      - name: Run Frontend Unit Tests & Coverage (Vitest v8)
+        run: npm run test:frontend
+
+  devsecops-scan:
+    name: DevSecOps (Gitleaks, Trivy & npm audit)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository (full history for Gitleaks)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secret scan with Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+      - name: Vulnerability & Misconfiguration scan with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
+
+      - name: Setup Node.js 24 for npm audit
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
 
       - name: Security dependency audit (advisory)
         continue-on-error: true

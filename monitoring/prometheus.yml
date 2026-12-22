@@ -1,0 +1,30 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # 1. Local Backend Gateway (chạy npm start trên máy ở cổng 5173)
+  - job_name: "forme-studio-local"
+    metrics_path: /api/metrics
+    authorization:
+      type: Bearer
+      credentials: "forme-metrics-local-token"
+    static_configs:
+      - targets: ["host.docker.internal:5173"]
+        labels:
+          env: "local"
+
+  # 2. Live Vercel Production (bỏ comment và thay domain Vercel + METRICS_TOKEN thật của Trí)
+  # - job_name: "forme-studio-vercel"
+  #   scheme: https
+  #   metrics_path: /api/metrics
+  #   authorization:
+  #     type: Bearer
+  #     credentials: "<METRICS_TOKEN_TREN_VERCEL>"
+  #   static_configs:
+  #     - targets: ["<ten-du-an>.vercel.app"]
+  #       labels:
+  #         env: "production-vercel"
