@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-12-22T01:35:41.200Z",
+  "openapiVersion": "3.0.3",
+  "totalPaths": 48,
+  "totalRequests": 145,
+  "unexpected5xx": [],
+  "contractViolations": [],
+  "statusHistogram": {
+    "200": 33,
+    "201": 3,
+    "400": 20,
+    "401": 6,
+    "403": 18,
+    "404": 25,
+    "409": 4,
+    "415": 2,
+    "422": 22,
+    "503": 12
+  }
+}

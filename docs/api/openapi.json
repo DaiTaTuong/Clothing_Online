@@ -1674,7 +1674,7 @@
                 "example": {
                   "code": "NOT_FOUND",
                   "message": "Sản phẩm không tồn tại.",
-                  "requestId": "req-02-404"
+                  "requestId": "550e8400-e29b-41d4-a716-446655440404"
                 }
               }
             }
@@ -1884,7 +1884,7 @@
                 "example": {
                   "code": "INVALID_CART",
                   "message": "Size hoặc số lượng không còn đủ trong kho.",
-                  "requestId": "req-cart-422"
+                  "requestId": "550e8400-e29b-41d4-a716-446655440422"
                 }
               }
             }
@@ -2108,7 +2108,7 @@
                 "example": {
                   "code": "EMPTY_CART",
                   "message": "Giỏ hàng đang trống. Vui lòng thêm sản phẩm trước khi đặt hàng.",
-                  "requestId": "req-order-422"
+                  "requestId": "550e8400-e29b-41d4-a716-446655440423"
                 }
               }
             }

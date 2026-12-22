@@ -14,6 +14,8 @@
     "build": "vite build",
     "test": "node --test tests/*.test.mjs",
     "test:blackbox": "node --test tests/blackbox/*.test.mjs",
+    "test:contract": "node --test tests/contract-fuzz.test.mjs",
+    "test:newman": "node scripts/run-newman.mjs",
     "test:media": "node --test tests/media-jobs.test.mjs",
     "test:load": "node scripts/load-test.mjs",
     "bench:ai": "node scripts/ai-benchmark.mjs",
@@ -24,7 +26,8 @@
     "assets": "node scripts/assets.mjs",
     "db:seed": "node --env-file-if-exists=.env scripts/db-seed.mjs",
     "db:upload-images": "node --env-file-if-exists=.env scripts/upload-product-images.mjs",
-    "openapi:export": "node scripts/export-openapi.mjs"
+    "openapi:export": "node scripts/export-openapi.mjs",
+    "lint:openapi": "npx --yes @stoplight/spectral-cli lint docs/api/openapi.json --fail-severity=error"
   },
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "^3.1189.0",

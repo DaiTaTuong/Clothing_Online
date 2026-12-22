@@ -223,7 +223,7 @@
                 "exec": [
                   "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
                   "const items = pm.response.json().orderedItems;",
-                  "pm.test('Outer layer is last', () => pm.expect(items[items.length - 1].layer_level).to.eql(2));"
+                  "pm.test('Ordered items non-empty and sorted by layer_level', () => { pm.expect(items.length).to.be.at.least(1); for (let i = 1; i < items.length; i++) pm.expect(items[i].layer_level).to.be.at.least(items[i - 1].layer_level); });"
                 ]
               }
             }
@@ -281,7 +281,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
-                  "pm.test('Role is admin', () => pm.expect(pm.response.json().user.role).to.eql('admin'));"
+                  "pm.test('Role is tech_admin', () => pm.expect(pm.response.json().user.role).to.eql('tech_admin'));"
                 ]
               }
             }
@@ -644,7 +644,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"shippingInfo\": {\n    \"fullName\": \"Nguyễn Xuân Tường\",\n    \"phone\": \"0901234567\",\n    \"address\": \"123 Cầu Giấy, Hà Nội\",\n    \"note\": \"Giao giờ hành chính\"\n  },\n  \"paymentMethod\": \"cod\"\n}"
+              "raw": "{\n  \"items\": [{ \"productId\": \"rose-knit\", \"size\": \"M\", \"quantity\": 1 }],\n  \"shippingInfo\": {\n    \"fullName\": \"Nguyễn Xuân Tường\",\n    \"phone\": \"0901234567\",\n    \"address\": \"123 Cầu Giấy, Hà Nội\",\n    \"note\": \"Giao giờ hành chính\"\n  },\n  \"paymentMethod\": \"cod\"\n}"
             },
             "url": "{{baseUrl}}/api/orders"
           }
