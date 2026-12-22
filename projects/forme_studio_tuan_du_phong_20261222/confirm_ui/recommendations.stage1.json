@@ -1,0 +1,36 @@
+{
+  "stage": "stage1",
+  "lang": "en",
+  "primary_language": "vi-VN",
+  "template_options": {
+    "schema_version": 1,
+    "phase": "template",
+    "lang": "en",
+    "default_mode": "free_design",
+    "explicit_workspace_roots": []
+  },
+  "recommend": {
+    "canvas": "ppt169"
+  },
+  "audience": {
+    "value": "Giảng viên môn Kiến trúc Hướng Dịch vụ (SOA) và hội đồng đánh giá đồ án cuối kỳ"
+  },
+  "communication_intent": {
+    "value": "Trình bày báo cáo tổng kết tuần dự phòng cho hệ thống FORME° Studio (Nhóm 8): làm rõ kiến trúc SOA & AI Microservice, hợp đồng OpenAPI 48 paths, kết quả kiểm thử đa tầng (Chức năng EP/BVA, Tích hợp & Fuzz, Bảo mật DevSecOps, Hiệu năng Local & Production Locust, AI GPU Benchmark) và vận hành vòng đời API / Monitoring thực tế."
+  },
+  "audience_outcome": {
+    "value": "Hội đồng nắm vững thiết kế kiến trúc SOA, xác nhận 100% kiểm thử chức năng/tích hợp/bảo mật đạt chuẩn, ghi nhận bằng chứng hiệu năng & giám sát 4 Golden Signals trên Production, và đánh giá cao tư duy đánh đổi kiến trúc của nhóm."
+  },
+  "core_message": {
+    "value": "FORME° Studio hoàn thiện kiến trúc SOA 5 phân hệ kết hợp AI Vision GPU độc lập, đạt 100% pass kiểm thử chức năng/hợp đồng/bảo mật, xử lý >1 triệu request hiệu năng với 0 lỗi 5xx ở Baseline và vận hành live có giám sát Prometheus/Grafana/Uptime Kuma."
+  },
+  "delivery_context": {
+    "value": "Chủ yếu là bài thuyết trình bảo vệ có người trình bày (10–15 phút); thứ yếu là tài liệu đối chiếu số liệu kỹ thuật và bằng chứng kiểm thử sau buổi bảo vệ."
+  },
+  "artifact_afterlife": {
+    "value": "Hồ sơ nghiệm thu môn Kiến trúc Hướng Dịch vụ (SOA), tài liệu đối chiếu kết quả kiểm thử và vận hành Production."
+  },
+  "content_divergence": {
+    "value": ""
+  }
+}

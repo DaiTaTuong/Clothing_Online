@@ -1,0 +1,28 @@
+{
+  "schema": "ppt-master.source_to_md.profile.v1",
+  "converter": "pdf_to_md.py",
+  "conversion_type": "pdf",
+  "source": {
+    "path": "C:/game/HK1_Nam3_2026/KTHDV/SOA_code/BTL/Clothing_Online/docs/tuan-du-phong/Functional test report.pdf",
+    "name": "Functional test report.pdf",
+    "suffix": ".pdf",
+    "kind": "file",
+    "exists": true,
+    "size_bytes": 112628
+  },
+  "outputs": {
+    "markdown": "Functional test report.md",
+    "asset_dir": "Functional test report_files",
+    "image_manifest": "Functional test report_files/image_manifest.json",
+    "image_count": 1
+  },
+  "markdown": {
+    "line_count": 90,
+    "char_count": 5301,
+    "heading_count": 8,
+    "table_count": 5,
+    "image_ref_count": 1,
+    "link_count": 0
+  },
+  "warnings": []
+}

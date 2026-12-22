@@ -1,0 +1,28 @@
+{
+  "schema": "ppt-master.source_to_md.profile.v1",
+  "converter": "pdf_to_md.py",
+  "conversion_type": "pdf",
+  "source": {
+    "path": "C:/game/HK1_Nam3_2026/KTHDV/SOA_code/BTL/Clothing_Online/docs/tuan-du-phong/performance_evidence_group8.pdf",
+    "name": "performance_evidence_group8.pdf",
+    "suffix": ".pdf",
+    "kind": "file",
+    "exists": true,
+    "size_bytes": 1286807
+  },
+  "outputs": {
+    "markdown": "performance_evidence_group8.md",
+    "asset_dir": "performance_evidence_group8_files",
+    "image_manifest": "performance_evidence_group8_files/image_manifest.json",
+    "image_count": 13
+  },
+  "markdown": {
+    "line_count": 142,
+    "char_count": 6951,
+    "heading_count": 6,
+    "table_count": 3,
+    "image_ref_count": 13,
+    "link_count": 0
+  },
+  "warnings": []
+}

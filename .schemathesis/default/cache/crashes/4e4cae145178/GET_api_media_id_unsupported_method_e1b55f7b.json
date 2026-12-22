@@ -1,0 +1,96 @@
+{
+  "operation": "GET /api/media/{id}",
+  "method": "TRACE",
+  "path_template": "/api/media/{id}",
+  "fingerprint": "e1b55f7b",
+  "case_id": "N9UZ3C",
+  "code_sample": "curl -X TRACE https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/media/0",
+  "sequence": [
+    {
+      "method": "TRACE",
+      "url": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/media/0",
+      "url_template": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/media/{id}",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "X-Schemathesis-TestCaseId": "N9UZ3C",
+        "Content-Length": "0"
+      },
+      "response": {
+        "status_code": 405,
+        "headers": {
+          "cache-control": "public, max-age=0, must-revalidate",
+          "content-length": "72",
+          "content-type": "text/plain; charset=utf-8",
+          "date": "Tue, 22 Dec 2026 15:30:33 GMT",
+          "server": "Vercel",
+          "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+          "x-vercel-error": "NOT_ALLOWED",
+          "x-vercel-id": "hkg1::fhrkq-1797953433263-6a9cb704db6f"
+        },
+        "body": "Method not allowed\n\nNOT_ALLOWED\n\nhkg1::fhrkq-1797953433263-6a9cb704db6f\n"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "unsupported_method",
+          "status": "failure",
+          "message": "Wrong response to undeclared method\n\nTRACE returned 405 without required `Allow` header\n\nAdd `Allow` header listing supported methods (required by RFC 9110)"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 4.4000043999403715e-06,
+          "mode": "negative"
+        },
+        "components": {
+          "PATH": "positive"
+        },
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Unspecified HTTP method: TRACE",
+            "location": null,
+            "parameter": null,
+            "parameter_location": null,
+            "scenario": "unspecified_http_method"
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [
+          [
+            "path",
+            "id"
+          ]
+        ],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {
+          "PATH": {
+            "id": "0"
+          }
+        }
+      },
+      "path": "/api/media/{id}",
+      "path_parameters": {
+        "id": "0"
+      },
+      "query": {},
+      "case_headers": {},
+      "cookies": {},
+      "case_body": {
+        "encoding": "none"
+      },
+      "media_type": null,
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "GET /api/media/{id}",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}

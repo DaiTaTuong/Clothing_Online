@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p03" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <g id="p03-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">KIẾN TRÚC DỊCH VỤ 01 / 03 • API GATEWAY • 48 REST PATHS</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">API Gateway &amp; 5 Phân hệ SOA Cốt lõi</text>
+  </g>
+
+  <g id="p03-highlight-card" data-pptx-bounds="64 232 396 300">
+    <rect x="64" y="232" width="396" height="300" rx="14" fill="#F6F8FB" />
+    <use data-icon="tabler-filled/shield-check" x="96" y="266" width="42" height="42" fill="#4F46E5" />
+    <text x="96" y="352" font-size="28" font-weight="bold" fill="#0F172A">48 REST Paths</text>
+    <text x="96" y="388" font-size="18" fill="#475569">Node.js 26 + Supabase PG (10 bảng)<tspan x="96" dy="26">+ Amazon Cognito (ap-southeast-1)</tspan></text>
+    <text x="96" y="468" font-family="Consolas, monospace" font-size="15" font-weight="bold" fill="#059669">Spectral 0 lỗi • 145/145 Fuzz<tspan x="96" dy="24">Newman 51/51 Assertions PASS</tspan></text>
+  </g>
+
+  <g id="p03-spec-list" data-pptx-bounds="504 232 712 360" fill="#0F172A" font-size="21">
+    <text x="504" y="264"><tspan font-weight="bold">Định danh &amp; RBAC 3 tầng:</tspan> Amazon Cognito OTP 6 số, kiểm tra JWT<tspan x="504" dy="30" fill="#475569">aws-jwt-verify, phân quyền A3 (tech_admin), A4 (store_owner), A5.</tspan></text>
+
+    <text x="504" y="346"><tspan font-weight="bold">Danh mục, Giỏ hàng &amp; Đơn hàng:</tspan> 10 bảng PostgreSQL Transaction<tspan x="504" dy="30" fill="#475569">Pooler (pg.Pool max: 2), trừ và hoàn tồn kho nguyên tử trong giao dịch.</tspan></text>
+
+    <text x="504" y="428"><tspan font-weight="bold">AI Stylist (SSE Streaming):</tspan> Chat tiếng Việt đa hội thoại, tư vấn BMI,<tspan x="504" dy="30" fill="#475569">xếp lớp validateAndOrderOutfit, tự fallback mượt llm.mjs ↔ rules.mjs.</tspan></text>
+
+    <text x="504" y="510"><tspan font-weight="bold">Media TTL &amp; Async Jobs:</tspan> Giới hạn ảnh 7 MB xác thực bằng sharp,<tspan x="504" dy="30" fill="#475569">store.sweep() dọn tự động mỗi 60 giây cho phiên &amp; media quá TTL 24h.</tspan></text>
+  </g>
+</svg>

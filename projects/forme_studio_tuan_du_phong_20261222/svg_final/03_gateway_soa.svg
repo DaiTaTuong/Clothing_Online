@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p03" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <g id="p03-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">KIẾN TRÚC DỊCH VỤ 01 / 03 • API GATEWAY • 48 REST PATHS</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">API Gateway &amp; 5 Phân hệ SOA Cốt lõi</text>
+  </g>
+
+  <g id="p03-highlight-card" data-pptx-bounds="64 232 396 300">
+    <rect x="64" y="232" width="396" height="300" rx="14" fill="#F6F8FB" />
+    
+  <g transform="translate(96, 266) scale(1.75)" fill="#4F46E5">
+    <path d="M11.998 2l.118 .007l.059 .008l.061 .013l.111 .034a.993 .993 0 0 1 .217 .112l.104 .082l.255 .218a11 11 0 0 0 7.189 2.537l.342 -.01a1 1 0 0 1 1.005 .717a13 13 0 0 1 -9.208 16.25a1 1 0 0 1 -.502 0a13 13 0 0 1 -9.209 -16.25a1 1 0 0 1 1.005 -.717a11 11 0 0 0 7.531 -2.527l.263 -.225l.096 -.075a.993 .993 0 0 1 .217 -.112l.112 -.034a.97 .97 0 0 1 .119 -.021l.115 -.007zm3.71 7.293a1 1 0 0 0 -1.415 0l-3.293 3.292l-1.293 -1.292l-.094 -.083a1 1 0 0 0 -1.32 1.497l2 2l.094 .083a1 1 0 0 0 1.32 -.083l4 -4l.083 -.094a1 1 0 0 0 -.083 -1.32z" />
+  </g>
+    <text x="96" y="352" font-size="28" font-weight="bold" fill="#0F172A">48 REST Paths</text>
+    <text fill="#475569" font-size="18" x="96" y="388">Node.js 26 + Supabase PG (10 bảng)</text><text fill="#475569" font-size="18" x="96" y="414">+ Amazon Cognito (ap-southeast-1)</text><text font-weight="bold" fill="#059669" font-size="15" font-family="Consolas, monospace" x="96" y="468">Spectral 0 lỗi • 145/145 Fuzz</text><text font-weight="bold" fill="#059669" font-size="15" font-family="Consolas, monospace" x="96" y="492">Newman 51/51 Assertions PASS</text></g>
+
+  <g id="p03-spec-list" data-pptx-bounds="504 232 712 360" fill="#0F172A" font-size="21">
+    <text x="504" y="264"><tspan font-weight="bold">Định danh &amp; RBAC 3 tầng:</tspan> Amazon Cognito OTP 6 số, kiểm tra JWT</text><text x="504" y="294" fill="#475569">aws-jwt-verify, phân quyền A3 (tech_admin), A4 (store_owner), A5.</text><text x="504" y="346"><tspan font-weight="bold">Danh mục, Giỏ hàng &amp; Đơn hàng:</tspan> 10 bảng PostgreSQL Transaction</text><text x="504" y="376" fill="#475569">Pooler (pg.Pool max: 2), trừ và hoàn tồn kho nguyên tử trong giao dịch.</text><text x="504" y="428"><tspan font-weight="bold">AI Stylist (SSE Streaming):</tspan> Chat tiếng Việt đa hội thoại, tư vấn BMI,</text><text x="504" y="458" fill="#475569">xếp lớp validateAndOrderOutfit, tự fallback mượt llm.mjs ↔ rules.mjs.</text><text x="504" y="510"><tspan font-weight="bold">Media TTL &amp; Async Jobs:</tspan> Giới hạn ảnh 7 MB xác thực bằng sharp,</text><text x="504" y="540" fill="#475569">store.sweep() dọn tự động mỗi 60 giây cho phiên &amp; media quá TTL 24h.</text></g>
+</svg>

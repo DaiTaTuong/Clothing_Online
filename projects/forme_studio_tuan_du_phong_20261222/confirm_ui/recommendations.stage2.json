@@ -1,0 +1,167 @@
+{
+  "stage": "stage2",
+  "selection_sha256": "bc89afe4ad2d605e92848449c3958f86cf201566efb6540e323d2ad85bc7cf94",
+  "lang": "en",
+  "recommend": {
+    "delivery_purpose": "balanced",
+    "mode": "custom",
+    "visual_style": "custom",
+    "image_strategy": "custom",
+    "image_usage": [
+      "none"
+    ],
+    "generation_mode": "continuous"
+  },
+  "page_count": {
+    "value": "12"
+  },
+  "image_notes": {
+    "value": "Thuần vector, biểu đồ dữ liệu, bảng kỹ thuật và icon đồng bộ theo đúng phong cách bộ slide mẫu PDF 12 trang; không dùng ảnh minh họa trang trí."
+  },
+  "proactive_speaker_notes": {
+    "value": true
+  },
+  "proactive_custom_animations": {
+    "value": false
+  },
+  "proactive_narration_audio": {
+    "value": false
+  },
+  "refine_spec": {
+    "value": false
+  },
+  "design_spec_depth": {
+    "value": "brief"
+  },
+  "design_directions": {
+    "selected": 0,
+    "candidates": [
+      {
+        "id": "pdf-sample-soa-clean",
+        "name": "Chuẩn Mẫu PDF — Tối giản Kỹ thuật (Khuyên dùng)",
+        "note": "Bám sát ngôn ngữ thị giác của bộ slide mẫu 12 trang: bìa Navy tối tương phản, nội dung nền trắng tinh gọn với thẻ bo góc nhẹ, nhãn kicker monospace và màu nhấn Indigo / Emerald.",
+        "mode": "custom",
+        "mode_behavior": "Kết hợp briefing làm khung trình bày đầy đủ số liệu kiểm thử, kiến trúc và vận hành để dễ tra cứu theo từng chủ đề, cùng pyramid cho các trang chốt hiệu năng, đánh đổi kiến trúc và bảng nghiệm thu cuối để khẳng định kết luận bằng chứng cứ thực đo.",
+        "visual_style": "custom",
+        "visual_style_behavior": "Kết hợp swiss-minimal làm hệ lưới chính xác, khoảng trắng rộng, bảng tối giản kẻ ngang mảnh và phân cấp chữ rõ ràng; soft-rounded cho thẻ nội dung nền xám lạnh bo góc nhẹ, thanh tiến độ bo tròn và huy hiệu icon đồng nhất. Bìa trang 1 dùng nền Navy tối sâu với thanh nhấn Indigo ngắn, toàn bộ trang nội dung giữ nền trắng phẳng tinh gọn, không đổ bóng nặng hay trang trí thừa.",
+        "icons": "tabler-filled",
+        "color": {
+          "name": "Mẫu PDF — Navy / Indigo / Emerald",
+          "palette": {
+            "background": "#FFFFFF",
+            "secondary_bg": "#F6F8FB",
+            "primary": "#4F46E5",
+            "accent": "#059669",
+            "secondary_accent": "#0E1528",
+            "body_text": "#0F172A"
+          }
+        },
+        "typography": {
+          "name": "Segoe UI (Đồng bộ hiện đại)",
+          "heading": {
+            "primary": "Segoe UI",
+            "english": "Segoe UI",
+            "css": "sans-serif"
+          },
+          "body": {
+            "primary": "Segoe UI",
+            "english": "Segoe UI",
+            "css": "sans-serif"
+          },
+          "body_size": 22
+        },
+        "image_strategy": {
+          "name": "Biểu đồ & Sơ đồ Vector Tối giản",
+          "rendering": "custom",
+          "visual": "Khối hình học phẳng sắc nét theo lưới, thanh dữ liệu rõ ràng và sơ đồ kỹ thuật chuẩn xác trên nền sáng",
+          "mood": "Kỹ thuật, minh bạch, sắc nét như tài liệu kiến trúc phần mềm hiện đại",
+          "behavior": "Kết hợp minimalist-swiss cho bố cục lưới phẳng, khoảng trắng lớn và đường nét đồng nhất cùng digital-dashboard cho các cụm thẻ chỉ số gọn gàng bo góc nhẹ; tuân thủ chặt bảng màu Indigo/Emerald/Navy của bộ slide, không gradient trang trí."
+        }
+      },
+      {
+        "id": "editorial-evidence-brief",
+        "name": "Biên tập Chứng cứ & Số liệu (Editorial)",
+        "note": "Phong cách báo cáo phân tích kiểu tạp chí kỹ thuật với đường kẻ mảnh, phân cột chặt chẽ và tương phản font Serif/Sans cho tiêu đề nhận định.",
+        "mode": "custom",
+        "mode_behavior": "Dùng pyramid làm trục lập luận duy nhất: mỗi trang mở bằng tiêu đề khẳng định kết luận kỹ thuật, nối bằng bằng chứng thực đo từ kiểm thử và vận hành để thuyết phục hội đồng theo logic từ kết quả đến căn cứ.",
+        "visual_style": "custom",
+        "visual_style_behavior": "Kết hợp data-journalism cho bố cục đa cột giàu thông tin, bảng đối chiếu sắc nét và đường kẻ hairline phân tách thay vì đóng hộp thẻ lặp lại, cùng editorial cho phân cấp kicker–headline–body và khoảng nghỉ thị giác kiểu ấn phẩm nghiên cứu.",
+        "icons": "tabler-outline",
+        "color": {
+          "name": "Ấn phẩm Phân tích — Slate & Teal",
+          "palette": {
+            "background": "#FAF9F6",
+            "secondary_bg": "#F1F3F5",
+            "primary": "#1E293B",
+            "accent": "#4338CA",
+            "secondary_accent": "#0F766E",
+            "body_text": "#1E293B"
+          }
+        },
+        "typography": {
+          "name": "Georgia + Segoe UI (Tương phản Biên tập)",
+          "heading": {
+            "primary": "Georgia",
+            "english": "Georgia",
+            "css": "serif"
+          },
+          "body": {
+            "primary": "Segoe UI",
+            "english": "Segoe UI",
+            "css": "sans-serif"
+          },
+          "body_size": 22
+        },
+        "image_strategy": {
+          "name": "Đồ họa Thông tin Biên tập",
+          "rendering": "custom",
+          "visual": "Đồ họa phân tích dạng ấn phẩm với đường kẻ mảnh, khối màu tiết chế và cấu trúc cột cân đối",
+          "mood": "Điềm tĩnh, chuẩn mực, đáng tin cậy như báo cáo đánh giá kiến trúc độc lập",
+          "behavior": "Dùng editorial làm nền tảng duy nhất với đường kẻ chính xác, khối phẳng không đổ bóng và phân vùng màu đơn sắc phối một điểm nhấn cấu trúc theo bảng màu Slate/Indigo/Teal của bộ slide."
+        }
+      },
+      {
+        "id": "dark-tech-telemetry",
+        "name": "Hạ tầng Dark-Tech & Telemetry",
+        "note": "Toàn bộ bộ slide dùng nền Navy tối sâu kiểu bảng điều khiển Grafana/Prometheus với điểm nhấn Indigo và Emerald phát sáng rõ nét.",
+        "mode": "custom",
+        "mode_behavior": "Kết hợp showcase để đẩy các chỉ số kiểm thử, thông lượng RPS và tốc độ Cache SHA-256 lên quy mô nổi bật, cùng briefing để giữ đủ chi tiết hợp đồng API, bảo mật và vận hành cho hội đồng đối chiếu.",
+        "visual_style": "custom",
+        "visual_style_behavior": "Dùng dark-tech làm phong cách chủ đạo với nền Navy tối xuyên suốt, panel tối tách lớp bằng viền mảnh sáng nhẹ, nhãn monospace kỹ thuật và điểm nhấn màu sáng cục bộ cho trạng thái PASS/UP và cảnh báo.",
+        "icons": "phosphor-duotone",
+        "color": {
+          "name": "Telemetry Tối — Deep Navy & Luminous",
+          "palette": {
+            "background": "#0B1120",
+            "secondary_bg": "#162033",
+            "primary": "#6366F1",
+            "accent": "#10B981",
+            "secondary_accent": "#38BDF8",
+            "body_text": "#F1F5F9"
+          }
+        },
+        "typography": {
+          "name": "Trebuchet MS + Segoe UI (Kỹ thuật Nổi khối)",
+          "heading": {
+            "primary": "Trebuchet MS",
+            "english": "Trebuchet MS",
+            "css": "sans-serif"
+          },
+          "body": {
+            "primary": "Segoe UI",
+            "english": "Segoe UI",
+            "css": "sans-serif"
+          },
+          "body_size": 22
+        },
+        "image_strategy": {
+          "name": "Giao diện Giám sát & Telemetry",
+          "rendering": "custom",
+          "visual": "Khối giao diện bảng điều khiển tối màu với biểu đồ gọn, đường viền mảnh và điểm nhấn dữ liệu sáng",
+          "mood": "Hiện đại, công nghệ cao, đồng điệu với hệ thống giám sát Grafana/Prometheus",
+          "behavior": "Dùng digital-dashboard trên nền tối với thẻ bo góc sắc nét, bề mặt phẳng phân lớp bằng độ sáng nhẹ và điểm nhấn dữ liệu Indigo/Emerald/Sky bám sát hệ màu của bộ slide."
+        }
+      }
+    ]
+  }
+}

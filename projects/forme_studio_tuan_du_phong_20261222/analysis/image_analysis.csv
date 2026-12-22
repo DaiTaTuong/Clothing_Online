@@ -1,0 +1,20 @@
+No,Filename,Width,Height,AspectRatio,PixelAspectRatio,SourceDisplayRatio,RatioSource,Format,HasTransparentPixels,UsageCount,DisplayRatioVariants,AssetKind,SvgRenderable,PptxNativeSupported,SizeKB,Category
+1,AI_service_p1_0.png,523,191,2.74,2.74,2.74,native,PNG,False,1,,bitmap,True,True,4.5,Ultra-wide
+2,Functional_test_report_p1_0.png,517,163,3.17,3.17,3.17,native,PNG,False,1,,bitmap,True,True,4.5,Ultra-wide
+3,Performance-Test-Report_p1_0.png,523,180,2.91,2.91,2.91,native,PNG,False,1,,bitmap,True,True,4.6,Ultra-wide
+4,Performance-Test-Report_p4_1.png,1440,960,1.50,1.50,1.50,native,PNG,False,1,,bitmap,True,True,688.1,Standard landscape
+5,Security_Test_Report_p1_0.png,517,165,3.13,3.13,3.13,native,PNG,False,1,,bitmap,True,True,3.8,Ultra-wide
+6,integration_test_p1_0.png,517,215,2.40,2.40,2.40,native,PNG,False,1,,bitmap,True,True,7.1,Ultra-wide
+7,performance_evidence_group8_p1_0.png,517,215,2.40,2.40,2.40,native,PNG,False,1,,bitmap,True,True,7.1,Ultra-wide
+8,performance_evidence_group8_p2_1.jpeg,2204,1488,1.48,1.48,1.48,native,JPEG,False,1,,bitmap,True,True,24.6,Standard landscape
+9,performance_evidence_group8_p2_2.png,1440,960,1.50,1.50,1.50,native,PNG,False,1,,bitmap,True,True,688.1,Standard landscape
+10,performance_evidence_group8_p2_3.jpeg,2204,1492,1.48,1.48,1.48,native,JPEG,False,1,,bitmap,True,True,24.5,Standard landscape
+11,performance_evidence_group8_p2_4.png,1440,960,1.50,1.50,1.50,native,PNG,False,1,,bitmap,True,True,28.8,Standard landscape
+12,performance_evidence_group8_p3_5.jpeg,2204,1488,1.48,1.48,1.48,native,JPEG,False,1,,bitmap,True,True,24.6,Standard landscape
+13,performance_evidence_group8_p3_6.png,1440,960,1.50,1.50,1.50,native,PNG,False,1,,bitmap,True,True,24.1,Standard landscape
+14,performance_evidence_group8_p4_7.jpeg,2204,1735,1.27,1.27,1.27,native,JPEG,False,1,,bitmap,True,True,27.7,Standard landscape
+15,performance_evidence_group8_p4_8.png,1440,1125,1.28,1.28,1.28,native,PNG,False,1,,bitmap,True,True,59.8,Standard landscape
+16,performance_evidence_group8_p5_10.png,1440,1124,1.28,1.28,1.28,native,PNG,False,1,,bitmap,True,True,63.2,Standard landscape
+17,performance_evidence_group8_p5_9.jpeg,2204,1732,1.27,1.27,1.27,native,JPEG,False,1,,bitmap,True,True,27.7,Standard landscape
+18,performance_evidence_group8_p6_11.jpeg,2204,1735,1.27,1.27,1.27,native,JPEG,False,1,,bitmap,True,True,27.5,Standard landscape
+19,performance_evidence_group8_p6_12.png,1440,1125,1.28,1.28,1.28,native,PNG,False,1,,bitmap,True,True,66.0,Standard landscape

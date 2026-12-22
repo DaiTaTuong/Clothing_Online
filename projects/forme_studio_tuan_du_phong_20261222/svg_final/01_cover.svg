@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="cover">
+  <rect id="bg-cover" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#0E1528" />
+
+  <g id="cover-hero" data-pptx-bounds="64 210 1020 300">
+    <text x="64" y="238" font-family="Consolas, monospace" font-size="15" font-weight="bold" fill="#818CF8" letter-spacing="1.5">KIẾN TRÚC HƯỚNG DỊCH VỤ • NHÓM 8 • 22/12/2026</text>
+
+    <text font-weight="bold" fill="#FFFFFF" font-size="54" x="64" y="312">Hệ thống FORME° Studio</text><text font-weight="bold" fill="#FFFFFF" font-size="54" x="64" y="380">Kiến trúc SOA &amp; AI</text><text fill="#CBD5E1" font-size="22" x="64" y="426">Nền tảng thương mại điện tử thời trang với 5 phân hệ dịch vụ, hợp đồng OpenAPI</text><text fill="#CBD5E1" font-size="22" x="64" y="458">48 paths, AI Virtual Try-On GPU độc lập và giám sát 4 Golden Signals</text><rect x="64" y="492" width="72" height="5" rx="2.5" fill="#4F46E5" />
+  </g>
+</svg>

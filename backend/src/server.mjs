@@ -365,6 +365,11 @@ export async function createApp({ file = process.env.DATABASE_URL, dev = false, 
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'same-origin');
     res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    if (pathname !== '/api/docs') {
+      res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+    }
     res.setHeader('X-Request-Id', requestId);
     res.setHeader('Content-Security-Policy', pathname === '/api/docs' ? CSP_SWAGGER : CSP_DEFAULT);
     res.on('finish', () => {

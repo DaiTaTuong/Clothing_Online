@@ -1,0 +1,105 @@
+{
+  "operation": "GET /api/metrics",
+  "method": "TRACE",
+  "path_template": "/api/metrics",
+  "fingerprint": "feb851d5",
+  "case_id": "ubMt10",
+  "code_sample": "curl -X TRACE -H 'X-Metrics-Token: [Filtered]' -H 'Cookie: forme_sid=[Filtered]' 'https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/metrics?format=prometheus'",
+  "sequence": [
+    {
+      "method": "TRACE",
+      "url": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/metrics?format=prometheus",
+      "url_template": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/metrics",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "X-Metrics-Token": "[Filtered]",
+        "X-Schemathesis-TestCaseId": "ubMt10",
+        "Cookie": "forme_sid=[Filtered]",
+        "Content-Length": "0"
+      },
+      "response": {
+        "status_code": 405,
+        "headers": {
+          "cache-control": "public, max-age=0, must-revalidate",
+          "content-length": "72",
+          "content-type": "text/plain; charset=utf-8",
+          "date": "Tue, 22 Dec 2026 15:30:34 GMT",
+          "server": "Vercel",
+          "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+          "x-vercel-error": "NOT_ALLOWED",
+          "x-vercel-id": "hkg1::xk6bw-1797953434146-8916e5e8fb6d"
+        },
+        "body": "Method not allowed\n\nNOT_ALLOWED\n\nhkg1::xk6bw-1797953434146-8916e5e8fb6d\n"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "unsupported_method",
+          "status": "failure",
+          "message": "Wrong response to undeclared method\n\nTRACE returned 405 without required `Allow` header\n\nAdd `Allow` header listing supported methods (required by RFC 9110)"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 8.699993486516178e-06,
+          "mode": "negative"
+        },
+        "components": {
+          "HEADER": "positive",
+          "COOKIE": "positive",
+          "QUERY": "positive"
+        },
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Unspecified HTTP method: TRACE",
+            "location": null,
+            "parameter": null,
+            "parameter_location": null,
+            "scenario": "unspecified_http_method"
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {
+          "HEADER": {
+            "X-Metrics-Token": "[Filtered]"
+          },
+          "COOKIE": {
+            "forme_sid": "[Filtered]"
+          },
+          "QUERY": {
+            "format": "prometheus"
+          }
+        }
+      },
+      "path": "/api/metrics",
+      "path_parameters": {},
+      "query": {
+        "format": "prometheus"
+      },
+      "case_headers": {
+        "X-Metrics-Token": "[Filtered]"
+      },
+      "cookies": {
+        "forme_sid": "[Filtered]"
+      },
+      "case_body": {
+        "encoding": "none"
+      },
+      "media_type": null,
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "GET /api/metrics",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}

@@ -1,0 +1,69 @@
+{
+  "primary_language": "vi-VN",
+  "canvas": "ppt169",
+  "audience": "Giảng viên môn Kiến trúc Hướng Dịch vụ (SOA) và hội đồng đánh giá đồ án cuối kỳ",
+  "communication_intent": "Trình bày báo cáo tổng kết tuần dự phòng cho hệ thống FORME° Studio (Nhóm 8): làm rõ kiến trúc SOA & AI Microservice, hợp đồng OpenAPI 48 paths, kết quả kiểm thử đa tầng (Chức năng EP/BVA, Tích hợp & Fuzz, Bảo mật DevSecOps, Hiệu năng Local & Production Locust, AI GPU Benchmark) và vận hành vòng đời API / Monitoring thực tế.",
+  "audience_outcome": "Hội đồng nắm vững thiết kế kiến trúc SOA, xác nhận 100% kiểm thử chức năng/tích hợp/bảo mật đạt chuẩn, ghi nhận bằng chứng hiệu năng & giám sát 4 Golden Signals trên Production, và đánh giá cao tư duy đánh đổi kiến trúc của nhóm.",
+  "core_message": "FORME° Studio hoàn thiện kiến trúc SOA 5 phân hệ kết hợp AI Vision GPU độc lập, đạt 100% pass kiểm thử chức năng/hợp đồng/bảo mật, xử lý >1 triệu request hiệu năng với 0 lỗi 5xx ở Baseline và vận hành live có giám sát Prometheus/Grafana/Uptime Kuma.",
+  "delivery_context": "Chủ yếu là bài thuyết trình bảo vệ có người trình bày (10–15 phút); thứ yếu là tài liệu đối chiếu số liệu kỹ thuật và bằng chứng kiểm thử sau buổi bảo vệ.",
+  "artifact_afterlife": "Hồ sơ nghiệm thu môn Kiến trúc Hướng Dịch vụ (SOA), tài liệu đối chiếu kết quả kiểm thử và vận hành Production.",
+  "content_divergence": "",
+  "delivery_purpose": "balanced",
+  "page_count": "12",
+  "mode": "custom",
+  "mode_behavior": "Kết hợp briefing làm khung trình bày đầy đủ số liệu kiểm thử, kiến trúc và vận hành để dễ tra cứu theo từng chủ đề, cùng pyramid cho các trang chốt hiệu năng, đánh đổi kiến trúc và bảng nghiệm thu cuối để khẳng định kết luận bằng chứng cứ thực đo.",
+  "visual_style": "custom",
+  "visual_style_behavior": "Kết hợp swiss-minimal làm hệ lưới chính xác, khoảng trắng rộng, bảng tối giản kẻ ngang mảnh và phân cấp chữ rõ ràng; soft-rounded cho thẻ nội dung nền xám lạnh bo góc nhẹ, thanh tiến độ bo tròn và huy hiệu icon đồng nhất. Bìa trang 1 dùng nền Navy tối sâu với thanh nhấn Indigo ngắn, toàn bộ trang nội dung giữ nền trắng phẳng tinh gọn, không đổ bóng nặng hay trang trí thừa.",
+  "color": {
+    "name": "Mẫu PDF — Navy / Indigo / Emerald",
+    "palette": {
+      "background": "#FFFFFF",
+      "secondary_bg": "#F6F8FB",
+      "primary": "#4F46E5",
+      "accent": "#059669",
+      "secondary_accent": "#0E1528",
+      "body_text": "#0F172A"
+    }
+  },
+  "icons": "tabler-filled",
+  "typography": {
+    "name": "Segoe UI (Đồng bộ hiện đại)",
+    "heading": {
+      "css": "sans-serif",
+      "english": "Segoe UI",
+      "primary": "Segoe UI",
+      "sample_primary": "",
+      "sample_english": ""
+    },
+    "body": {
+      "css": "sans-serif",
+      "english": "Segoe UI",
+      "primary": "Segoe UI",
+      "sample_primary": "",
+      "sample_english": ""
+    },
+    "body_size": 22,
+    "sizes": {
+      "title": 38,
+      "subtitle": 30,
+      "annotation": 18
+    },
+    "note": "",
+    "body_size_unit": "px"
+  },
+  "image_usage": [
+    "none"
+  ],
+  "image_notes": "Thuần vector, biểu đồ dữ liệu, bảng kỹ thuật và icon đồng bộ theo đúng phong cách bộ slide mẫu PDF 12 trang; không dùng ảnh minh họa trang trí.",
+  "proactive_speaker_notes": true,
+  "proactive_custom_animations": false,
+  "proactive_narration_audio": false,
+  "generation_mode": "continuous",
+  "refine_spec": false,
+  "design_spec_depth": "brief",
+  "stage": "final",
+  "status": "confirmed",
+  "stage1_sha256": "eb0d12b758057de530c9684eb1e31ea50c33335a0880adf4e450f503864e3aee",
+  "selection_sha256": "bc89afe4ad2d605e92848449c3958f86cf201566efb6540e323d2ad85bc7cf94",
+  "confirmed_at": "2026-12-22T22:22:56"
+}

@@ -1,0 +1,914 @@
+{
+  "schema": "ppt-master.svg-quality-report.v1",
+  "stage": "final",
+  "target": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222",
+  "source_fingerprint": {
+    "algorithm": "sha256",
+    "digest": "6c0fbe741c1e162da32344a87419c2559b6104460fd8f519ac4feda20691de03",
+    "file_count": 12,
+    "files": [
+      {
+        "file": "01_cover.svg",
+        "sha256": "3ad7cfffb7d172ec3c4d28697b74a9b6e57257c0694408d8285e54e04d265eab"
+      },
+      {
+        "file": "02_coverage.svg",
+        "sha256": "75e6124da6df62d186fb96eec6fcbf54f7feb60e453a55bfd92254ecbf458bf2"
+      },
+      {
+        "file": "03_gateway_soa.svg",
+        "sha256": "c8503d0595f50302b5fc07969043f5c7c9980e4e249b42f4a3934e70e3de6c4d"
+      },
+      {
+        "file": "04_ai_vision.svg",
+        "sha256": "ff73a6adb1797d8506d43f36a150102ae8d8ee2f8f122476570ee07c350e4afc"
+      },
+      {
+        "file": "05_security_devsecops.svg",
+        "sha256": "73b06438b08b989ca4cca05048d573ff8f62ca298e8aaaf5e8b7d54f43669e17"
+      },
+      {
+        "file": "06_contract_lifecycle.svg",
+        "sha256": "fa1d669fe2f8e4906742f3a21c316d360d5cf98e79a0425cf781d69fd9a72adc"
+      },
+      {
+        "file": "07_monitoring_live.svg",
+        "sha256": "8b05bd996e65cc6d5e295ddf739594d9295eebb16d453bcba983fb1867afa13f"
+      },
+      {
+        "file": "08_testing_5tiers.svg",
+        "sha256": "fd28a798c5f34d578cec9541e7a73c2a8f642ad2678924a4cd286647b73dcf78"
+      },
+      {
+        "file": "09_performance_flow.svg",
+        "sha256": "5edd48cfa63f90d6a773bf5bae69e8e58e31450eecd90dec80f5014530d16b56"
+      },
+      {
+        "file": "10_chaos_resilience.svg",
+        "sha256": "0815440260694aa35f2e6d45a5ce3e80e482d3baa8a18bd5cf51c074c7181e6a"
+      },
+      {
+        "file": "11_tradeoffs.svg",
+        "sha256": "374448c3c9de7af30f620b1e3a698367f85e4559af9bf71959b5827e44420f24"
+      },
+      {
+        "file": "12_summary_matrix.svg",
+        "sha256": "c740f26d0eb65a581c1a3d94829fe3bcc8ecb326ae2d5fed73061abae867a763"
+      }
+    ]
+  },
+  "summary": {
+    "total": 12,
+    "passed": 11,
+    "warnings": 1,
+    "errors": 0
+  },
+  "issue_types": {},
+  "categories": {
+    "blocking": {
+      "count": 0,
+      "issues": []
+    },
+    "introduced": {
+      "count": 3,
+      "issues": [
+        {
+          "file": "02_coverage.svg",
+          "message": "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart companion text is not visible inside the fallback marker and may appear only after --native-charts-and-tables: 'Black-Box EP/BVA: 41/41 PASS (4 lỗi BVA đã vá) • 35 Use Cases'. Keep companion metadata aligned with visible chart annotations. (blocks --native-charts-and-tables export)"
+        },
+        {
+          "file": "02_coverage.svg",
+          "message": "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart data mark fill #F6F8FB deviates from its series color, but series point_colors is absent (blocks --native-charts-and-tables export)"
+        },
+        {
+          "file": "02_coverage.svg",
+          "message": "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart visible text not projected: 'Black-Box EP & BVA: 41/41 PASS (4 lỗi BVA đã vá) • 35 Use Cases', '27/27Vitest', 'FE API', 'Jobs', 'Branch88.5%', 'Shared', '54/54Node', 'SOA', and 5 more. Use categories/data labels/axis labels/legend or companion text. For formatted value labels, set data_labels.number_format to match the fallback. (blocks --native-charts-and-tables export)"
+        }
+      ]
+    },
+    "inherited": {
+      "count": 0,
+      "issues": []
+    },
+    "source-import": {
+      "count": 0,
+      "summary": {
+        "warning_count": 0,
+        "by_code": {}
+      }
+    }
+  },
+  "drift": {
+    "colors": {
+      "#06B6D4": [
+        "02_coverage.svg"
+      ],
+      "#818CF8": [
+        "01_cover.svg"
+      ],
+      "#CBD5E1": [
+        "01_cover.svg",
+        "09_performance_flow.svg"
+      ],
+      "#ECFDF5": [
+        "07_monitoring_live.svg"
+      ],
+      "#EEF2FF": [
+        "07_monitoring_live.svg"
+      ]
+    },
+    "fonts": {},
+    "sizes": {}
+  },
+  "carrier_receipt": {
+    "scope": "informational-not-a-quota",
+    "pages": 12,
+    "totals": {
+      "text_elements": 195,
+      "image_placements": 0,
+      "icons": 10,
+      "svg_geometry_elements": 80,
+      "preset_shapes": 0,
+      "page_frame_elements": 16,
+      "marker_uses": 0,
+      "inline_emphasis_runs": 19,
+      "gradient_uses": 0,
+      "filter_uses": 0,
+      "text_effects": 0
+    },
+    "pages_with": {
+      "images": 0,
+      "icons": 4,
+      "presets": 0,
+      "charts": 1,
+      "tables": 2,
+      "formulas": 0,
+      "inline_emphasis_runs": 4,
+      "gradient_uses": 0,
+      "filter_uses": 0,
+      "text_effects": 0
+    },
+    "relationship_pages": 6,
+    "geometry_elements": {
+      "circle": 4,
+      "ellipse": 0,
+      "line": 20,
+      "path": 0,
+      "polygon": 0,
+      "polyline": 0,
+      "rect": 56
+    },
+    "preset_names": {},
+    "native_objects": {
+      "chart": 1,
+      "formula_block": 0,
+      "formula_inline": 0,
+      "other": 0,
+      "table": 2
+    },
+    "image_page_max_frame_share_range": []
+  },
+  "project_issues": {
+    "template": [],
+    "animation": [],
+    "illustration": [],
+    "communication_trace": [],
+    "pptx_structure": []
+  },
+  "files": [
+    {
+      "file": "01_cover.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\01_cover.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 3,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 2,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 0,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 3,
+        "tspan_elements": 2,
+        "contextual_values": {
+          "colors": [
+            "#818CF8",
+            "#CBD5E1"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "3ad7cfffb7d172ec3c4d28697b74a9b6e57257c0694408d8285e54e04d265eab"
+    },
+    {
+      "file": "02_coverage.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\02_coverage.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [
+        "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart companion text is not visible inside the fallback marker and may appear only after --native-charts-and-tables: 'Black-Box EP/BVA: 41/41 PASS (4 lỗi BVA đã vá) • 35 Use Cases'. Keep companion metadata aligned with visible chart annotations. (blocks --native-charts-and-tables export)",
+        "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart data mark fill #F6F8FB deviates from its series color, but series point_colors is absent (blocks --native-charts-and-tables export)",
+        "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart visible text not projected: 'Black-Box EP & BVA: 41/41 PASS (4 lỗi BVA đã vá) • 35 Use Cases', '27/27Vitest', 'FE API', 'Jobs', 'Branch88.5%', 'Shared', '54/54Node', 'SOA', and 5 more. Use categories/data labels/axis labels/legend or companion text. For formatted value labels, set data_labels.number_format to match the fallback. (blocks --native-charts-and-tables export)"
+      ],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 40,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 3,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 20,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 2,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 1,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 40,
+        "tspan_elements": 10,
+        "contextual_values": {
+          "colors": [
+            "#06B6D4"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "75e6124da6df62d186fb96eec6fcbf54f7feb60e453a55bfd92254ecbf458bf2"
+    },
+    {
+      "file": "03_gateway_soa.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\03_gateway_soa.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 9,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 1,
+          "effects": {
+            "inline_emphasis_runs": 4,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 2,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 0,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 9,
+        "tspan_elements": 10
+      },
+      "passed": true,
+      "source_sha256": "c8503d0595f50302b5fc07969043f5c7c9980e4e249b42f4a3934e70e3de6c4d"
+    },
+    {
+      "file": "04_ai_vision.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\04_ai_vision.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 10,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 4,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 5,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 0,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 10,
+        "tspan_elements": 4
+      },
+      "passed": true,
+      "source_sha256": "ff73a6adb1797d8506d43f36a150102ae8d8ee2f8f122476570ee07c350e4afc"
+    },
+    {
+      "file": "05_security_devsecops.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\05_security_devsecops.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 9,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 1,
+          "effects": {
+            "inline_emphasis_runs": 4,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 2,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 0,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 9,
+        "tspan_elements": 10
+      },
+      "passed": true,
+      "source_sha256": "73b06438b08b989ca4cca05048d573ff8f62ca298e8aaaf5e8b7d54f43669e17"
+    },
+    {
+      "file": "06_contract_lifecycle.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\06_contract_lifecycle.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 12,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 8,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 1,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 1,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 2,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 12,
+        "tspan_elements": 16
+      },
+      "passed": true,
+      "source_sha256": "fa1d669fe2f8e4906742f3a21c316d360d5cf98e79a0425cf781d69fd9a72adc"
+    },
+    {
+      "file": "07_monitoring_live.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\07_monitoring_live.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 10,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 4,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 5,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 0,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 10,
+        "tspan_elements": 4,
+        "contextual_values": {
+          "colors": [
+            "#ECFDF5",
+            "#EEF2FF"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "8b05bd996e65cc6d5e295ddf739594d9295eebb16d453bcba983fb1867afa13f"
+    },
+    {
+      "file": "08_testing_5tiers.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\08_testing_5tiers.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 12,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 11,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 0,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 12,
+        "tspan_elements": 0
+      },
+      "passed": true,
+      "source_sha256": "fd28a798c5f34d578cec9541e7a73c2a8f642ad2678924a4cd286647b73dcf78"
+    },
+    {
+      "file": "09_performance_flow.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\09_performance_flow.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 14,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 1,
+              "circle": 4,
+              "ellipse": 0,
+              "line": 3,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 4,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 14,
+        "tspan_elements": 4,
+        "contextual_values": {
+          "colors": [
+            "#CBD5E1"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "5edd48cfa63f90d6a773bf5bae69e8e58e31450eecd90dec80f5014530d16b56"
+    },
+    {
+      "file": "10_chaos_resilience.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\10_chaos_resilience.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 20,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 1,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 5,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 1,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 20,
+        "tspan_elements": 0
+      },
+      "passed": true,
+      "source_sha256": "0815440260694aa35f2e6d45a5ce3e80e482d3baa8a18bd5cf51c074c7181e6a"
+    },
+    {
+      "file": "11_tradeoffs.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\11_tradeoffs.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 14,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 5,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 0,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 14,
+        "tspan_elements": 0
+      },
+      "passed": true,
+      "source_sha256": "374448c3c9de7af30f620b1e3a698367f85e4559af9bf71959b5827e44420f24"
+    },
+    {
+      "file": "12_summary_matrix.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\12_summary_matrix.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 42,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 1,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 9,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 1,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 42,
+        "tspan_elements": 0
+      },
+      "passed": true,
+      "source_sha256": "c740f26d0eb65a581c1a3d94829fe3bcc8ecb326ae2d5fed73061abae867a763"
+    }
+  ]
+}

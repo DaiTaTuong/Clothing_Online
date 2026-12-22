@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="ending">
+  <rect id="bg-p12" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="p12-header" data-pptx-bounds="64 40 1152 86" font-weight="bold">
+    <text x="64" y="60" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">ĐỐI CHIẾU NGHIỆM THU • TUẦN DỰ PHÒNG (22/12/2026)</text>
+    <text x="64" y="108" font-size="38" fill="#0F172A">Tổng kết đánh giá kết quả triển khai</text>
+  </g>
+
+  <g id="acceptance-summary-table" data-pptx-replace-with="table" data-pptx-bounds="64 164 1152 508" data-pptx-fallback-sha256="2f2c363f53e2991c9f7cc8f55a2c61ebc3f907edb2fb1a5300435eeb1d6eec47">
+    <metadata type="application/json">
+      {
+        "schema": "ppt-master.semantic-table.v2",
+        "name": "acceptance-summary-table",
+        "x": 64,
+        "y": 164,
+        "width": 1152,
+        "height": 508,
+        "column_widths": [244, 300, 444, 164],
+        "row_heights": [44, 51, 51, 51, 51, 51, 51, 51, 51, 56],
+        "defaults": {
+          "cell": {
+            "align": "l",
+            "valign": "middle",
+            "font_size": 15,
+            "color": "#475569",
+            "padding": { "top": 6, "right": 10, "bottom": 6, "left": 10 },
+            "borders": {
+              "left": { "style": "none" },
+              "right": { "style": "none" },
+              "top": { "style": "none" },
+              "bottom": { "style": "solid", "color": "#E2E8F0", "width": 1 }
+            }
+          }
+        },
+        "columns": [
+          { "text": "Hạng mục", "bold": true, "color": "#0F172A", "font_size": 16, "borders": { "bottom": { "style": "solid", "color": "#0F172A", "width": 2 } } },
+          { "text": "Phạm vi &amp; Tiêu chí", "bold": true, "color": "#0F172A", "font_size": 16, "borders": { "bottom": { "style": "solid", "color": "#0F172A", "width": 2 } } },
+          { "text": "Kết quả kiểm chứng thực tế", "bold": true, "color": "#0F172A", "font_size": 16, "borders": { "bottom": { "style": "solid", "color": "#0F172A", "width": 2 } } },
+          { "text": "Đánh giá", "bold": true, "color": "#0F172A", "font_size": 16, "borders": { "bottom": { "style": "solid", "color": "#0F172A", "width": 2 } } }
+        ],
+        "rows": [
+          [
+            { "text": "Hợp đồng OpenAPI 3.0.3", "bold": true, "color": "#0F172A" },
+            { "text": "48 paths, 21 schemas, ErrorResponse" },
+            { "text": "Spectral 0 errors, 145/145 Fuzz (0 lỗi 5xx)" },
+            { "text": "Đạt", "bold": true, "color": "#059669" }
+          ],
+          [
+            { "text": "Kiểm thử Chức năng (35 UC)", "bold": true, "color": "#0F172A" },
+            { "text": "EP/BVA, Backend, Frontend, AI Python" },
+            { "text": "41 EP/BVA, 54 BE, 27 FE, 64 AI PASS; vá 4 bugs" },
+            { "text": "Đạt", "bold": true, "color": "#059669" }
+          ],
+          [
+            { "text": "Tích hợp &amp; Chaos Resilience", "bold": true, "color": "#0F172A" },
+            { "text": "Newman E2E, Fault Isolation, DB outage" },
+            { "text": "51/51 Newman PASS, AI Chaos MTTR = 16 ms" },
+            { "text": "Đạt", "bold": true, "color": "#059669" }
+          ],
+          [
+            { "text": "Bảo mật &amp; DevSecOps CI", "bold": true, "color": "#0F172A" },
+            { "text": "4 trụ cột, RBAC 3 tầng, Gitleaks/Trivy" },
+            { "text": "9/9 Security PASS, 0 IDOR, 0 secret leaks" },
+            { "text": "Vượt phạm vi", "bold": true, "color": "#4F46E5" }
+          ],
+          [
+            { "text": "AI Vision Virtual Try-On", "bold": true, "color": "#0F172A" },
+            { "text": "3 thế hệ model, GPU live, Cache SHA-256" },
+            { "text": "CatVTON RTX 3050 live, Cache ~1,230×, Chunk 3.6×" },
+            { "text": "Vượt phạm vi", "bold": true, "color": "#4F46E5" }
+          ],
+          [
+            { "text": "Hiệu năng Local Baseline", "bold": true, "color": "#0F172A" },
+            { "text": "Ma trận 3 lượt + 5 kịch bản chuẩn" },
+            { "text": "877,553 req (0 lỗi), Breakpoint 1,738 RPS" },
+            { "text": "Đạt", "bold": true, "color": "#059669" }
+          ],
+          [
+            { "text": "Hiệu năng Prod Locust", "bold": true, "color": "#0F172A" },
+            { "text": "Vercel Serverless + Supabase PG thật" },
+            { "text": "Load 10 VU 0% lỗi; Stress 30 VU 0.44% (pg.Pool)" },
+            { "text": "Đạt", "bold": true, "color": "#059669" }
+          ],
+          [
+            { "text": "API Lifecycle v1 → v2", "bold": true, "color": "#0F172A" },
+            { "text": "RFC 8594 Dual-run, Deprecation, Sunset" },
+            { "text": "Đủ headers v1, theo dõi metric v1/v2 Grafana" },
+            { "text": "Mở rộng", "bold": true, "color": "#4F46E5" }
+          ],
+          [
+            { "text": "Giám sát 4 Golden Signals", "bold": true, "color": "#0F172A", "borders": { "bottom": { "style": "none" } } },
+            { "text": "Prometheus, Grafana 10 panels, Kuma", "borders": { "bottom": { "style": "none" } } },
+            { "text": "Target UP, Uptime 98.58%, phát hiện p95 cold start", "borders": { "bottom": { "style": "none" } } },
+            { "text": "Cần tối ưu v1.2", "bold": true, "color": "#D97706", "borders": { "bottom": { "style": "none" } } }
+          ]
+        ]
+      }
+    </metadata>
+
+    <!-- Header -->
+    <text x="74" y="192" font-size="16" font-weight="bold" fill="#0F172A">Hạng mục</text>
+    <text x="318" y="192" font-size="16" font-weight="bold" fill="#0F172A">Phạm vi &amp; Tiêu chí</text>
+    <text x="618" y="192" font-size="16" font-weight="bold" fill="#0F172A">Kết quả kiểm chứng thực tế</text>
+    <text x="1062" y="192" font-size="16" font-weight="bold" fill="#0F172A">Đánh giá</text>
+    <line x1="64" y1="208" x2="1216" y2="208" stroke="#0F172A" stroke-width="2"/>
+
+    <!-- Row 1 -->
+    <text x="74" y="240" font-size="15" font-weight="bold" fill="#0F172A">Hợp đồng OpenAPI 3.0.3</text>
+    <text x="318" y="240" font-size="15" fill="#475569">48 paths, 21 schemas, ErrorResponse</text>
+    <text x="618" y="240" font-size="15" fill="#475569">Spectral 0 errors, 145/145 Fuzz (0 lỗi 5xx)</text>
+    <text x="1062" y="240" font-size="15" font-weight="bold" fill="#059669">Đạt</text>
+    <line x1="64" y1="259" x2="1216" y2="259" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 2 -->
+    <text x="74" y="291" font-size="15" font-weight="bold" fill="#0F172A">Kiểm thử Chức năng (35 UC)</text>
+    <text x="318" y="291" font-size="15" fill="#475569">EP/BVA, Backend, Frontend, AI Python</text>
+    <text x="618" y="291" font-size="15" fill="#475569">41 EP/BVA, 54 BE, 27 FE, 64 AI PASS; vá 4 bugs</text>
+    <text x="1062" y="291" font-size="15" font-weight="bold" fill="#059669">Đạt</text>
+    <line x1="64" y1="310" x2="1216" y2="310" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 3 -->
+    <text x="74" y="342" font-size="15" font-weight="bold" fill="#0F172A">Tích hợp &amp; Chaos Resilience</text>
+    <text x="318" y="342" font-size="15" fill="#475569">Newman E2E, Fault Isolation, DB outage</text>
+    <text x="618" y="342" font-size="15" fill="#475569">51/51 Newman PASS, AI Chaos MTTR = 16 ms</text>
+    <text x="1062" y="342" font-size="15" font-weight="bold" fill="#059669">Đạt</text>
+    <line x1="64" y1="361" x2="1216" y2="361" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 4 -->
+    <text x="74" y="393" font-size="15" font-weight="bold" fill="#0F172A">Bảo mật &amp; DevSecOps CI</text>
+    <text x="318" y="393" font-size="15" fill="#475569">4 trụ cột, RBAC 3 tầng, Gitleaks/Trivy</text>
+    <text x="618" y="393" font-size="15" fill="#475569">9/9 Security PASS, 0 IDOR, 0 secret leaks</text>
+    <text x="1062" y="393" font-size="15" font-weight="bold" fill="#4F46E5">Vượt phạm vi</text>
+    <line x1="64" y1="412" x2="1216" y2="412" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 5 -->
+    <text x="74" y="444" font-size="15" font-weight="bold" fill="#0F172A">AI Vision Virtual Try-On</text>
+    <text x="318" y="444" font-size="15" fill="#475569">3 thế hệ model, GPU live, Cache SHA-256</text>
+    <text x="618" y="444" font-size="15" fill="#475569">CatVTON RTX 3050 live, Cache ~1,230×, Chunk 3.6×</text>
+    <text x="1062" y="444" font-size="15" font-weight="bold" fill="#4F46E5">Vượt phạm vi</text>
+    <line x1="64" y1="463" x2="1216" y2="463" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 6 -->
+    <text x="74" y="495" font-size="15" font-weight="bold" fill="#0F172A">Hiệu năng Local Baseline</text>
+    <text x="318" y="495" font-size="15" fill="#475569">Ma trận 3 lượt + 5 kịch bản chuẩn</text>
+    <text x="618" y="495" font-size="15" fill="#475569">877,553 req (0 lỗi), Breakpoint 1,738 RPS</text>
+    <text x="1062" y="495" font-size="15" font-weight="bold" fill="#059669">Đạt</text>
+    <line x1="64" y1="514" x2="1216" y2="514" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 7 -->
+    <text x="74" y="546" font-size="15" font-weight="bold" fill="#0F172A">Hiệu năng Prod Locust</text>
+    <text x="318" y="546" font-size="15" fill="#475569">Vercel Serverless + Supabase PG thật</text>
+    <text x="618" y="546" font-size="15" fill="#475569">Load 10 VU 0% lỗi; Stress 30 VU 0.44% (pg.Pool)</text>
+    <text x="1062" y="546" font-size="15" font-weight="bold" fill="#059669">Đạt</text>
+    <line x1="64" y1="565" x2="1216" y2="565" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 8 -->
+    <text x="74" y="597" font-size="15" font-weight="bold" fill="#0F172A">API Lifecycle v1 → v2</text>
+    <text x="318" y="597" font-size="15" fill="#475569">RFC 8594 Dual-run, Deprecation, Sunset</text>
+    <text x="618" y="597" font-size="15" fill="#475569">Đủ headers v1, theo dõi metric v1/v2 Grafana</text>
+    <text x="1062" y="597" font-size="15" font-weight="bold" fill="#4F46E5">Mở rộng</text>
+    <line x1="64" y1="616" x2="1216" y2="616" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 9 -->
+    <text x="74" y="648" font-size="15" font-weight="bold" fill="#0F172A">Giám sát 4 Golden Signals</text>
+    <text x="318" y="648" font-size="15" fill="#475569">Prometheus, Grafana 10 panels, Kuma</text>
+    <text x="618" y="648" font-size="15" fill="#475569">Target UP, Uptime 98.58%, phát hiện p95 cold start</text>
+    <text x="1062" y="648" font-size="15" font-weight="bold" fill="#D97706">Cần tối ưu v1.2</text>
+  </g>
+</svg>

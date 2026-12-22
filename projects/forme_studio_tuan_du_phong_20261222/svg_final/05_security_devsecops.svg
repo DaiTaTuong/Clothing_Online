@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p05" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <g id="p05-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">KIẾN TRÚC DỊCH VỤ 03 / 03 • BẢO MẬT &amp; DEVSECOPS</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">Bảo mật 4 Trụ cột &amp; DevSecOps CI/CD</text>
+  </g>
+
+  <g id="p05-spec-list" data-pptx-bounds="64 232 712 360" fill="#0F172A" font-size="21">
+    <text x="64" y="264"><tspan font-weight="bold">Xác thực &amp; Phiên an toàn:</tspan> Cognito OTP + scrypt fallback, cookie</text><text x="64" y="294" fill="#475569">forme_sid 256-bit băm SHA-256, HttpOnly; SameSite=Lax, tự rotate.</text><text x="64" y="346"><tspan font-weight="bold">RBAC 3 tầng &amp; Chống IDOR:</tspan> Ràng buộc owner=? trả</text><text x="64" y="376" fill="#475569">404 NOT_FOUND chống enumeration; chặn 403 đúng A3/A4/A5.</text><text x="64" y="428"><tspan font-weight="bold">Chống SQLi, CSRF &amp; Rate Limit:</tspan> 100% Parameterized SQL, kiểm tra</text><text x="64" y="458" fill="#475569">Origin (403), trả 429 RATE_LIMIT (30 req/15p Auth, 15 req/15p OTP).</text><text x="64" y="510"><tspan font-weight="bold">DevSecOps tự động (GitHub Actions):</tspan> Gitleaks 0 leaks, Trivy</text><text x="64" y="540" fill="#475569">(HIGH/CRITICAL), npm audit, Spectral 0 lỗi, X-AI-Token hmac digest.</text></g>
+
+  <g id="p05-highlight-card" data-pptx-bounds="820 232 396 300">
+    <rect x="820" y="232" width="396" height="300" rx="14" fill="#F6F8FB" />
+    
+  <g transform="translate(852, 266) scale(1.75)" fill="#059669">
+    <path d="M11.998 2l.118 .007l.059 .008l.061 .013l.111 .034a.993 .993 0 0 1 .217 .112l.104 .082l.255 .218a11 11 0 0 0 7.189 2.537l.342 -.01a1 1 0 0 1 1.005 .717a13 13 0 0 1 -9.208 16.25a1 1 0 0 1 -.502 0a13 13 0 0 1 -9.209 -16.25a1 1 0 0 1 1.005 -.717a11 11 0 0 0 7.531 -2.527l.263 -.225l.096 -.075a.993 .993 0 0 1 .217 -.112l.112 -.034a.97 .97 0 0 1 .119 -.021l.115 -.007zm.002 7a2 2 0 0 0 -1.995 1.85l-.005 .15l.005 .15a2 2 0 0 0 .995 1.581v1.769l.007 .117a1 1 0 0 0 1.993 -.117l.001 -1.768a2 2 0 0 0 -1.001 -3.732z" />
+  </g>
+    <text x="852" y="352" font-size="28" font-weight="bold" fill="#0F172A">9 / 9 Kịch bản PASS</text>
+    <text fill="#475569" font-size="18" x="852" y="388">Cognito + scrypt + Gitleaks + Trivy</text><text fill="#475569" font-size="18" x="852" y="414">+ Security Headers &amp; Safe Logging</text><text font-weight="bold" fill="#4F46E5" font-size="15" font-family="Consolas, monospace" x="852" y="468">0 Secret Leaks • 0 IDOR</text><text font-weight="bold" fill="#4F46E5" font-size="15" font-family="Consolas, monospace" x="852" y="492">3 Tầng RBAC • 4 BVA Bugs Fixed</text></g>
+</svg>

@@ -1,0 +1,25 @@
+[
+  {
+    "index": 1,
+    "filename": "Functional_test_report_p1_0.png",
+    "original_filename": "Functional_test_report_p1_0.png",
+    "asset_kind": "bitmap",
+    "svg_renderable": true,
+    "pptx_native_supported": true,
+    "source_kind": "pdf_image",
+    "source_ext": ".png",
+    "page_index": 1,
+    "occurrence_index": 1,
+    "pixel_width": 517,
+    "pixel_height": 163,
+    "pixel_ratio": 3.171779,
+    "display_ratio": 3.171779,
+    "source_sha256": "47f094cb7e789a2d728e4b361efd0a6ad24a40ff150309ab361ebd77661b8632",
+    "bbox": [
+      39.75,
+      45.75,
+      555.66796875,
+      207.75
+    ]
+  }
+]

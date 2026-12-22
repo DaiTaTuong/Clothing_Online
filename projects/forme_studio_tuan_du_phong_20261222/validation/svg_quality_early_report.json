@@ -1,0 +1,483 @@
+{
+  "schema": "ppt-master.svg-quality-report.v1",
+  "stage": "early",
+  "target": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222",
+  "source_fingerprint": {
+    "algorithm": "sha256",
+    "digest": "a4245ad7ad7e24aa18de6e947e9b401c7c51bfda1c786b582709cecb27b6228e",
+    "file_count": 5,
+    "files": [
+      {
+        "file": "01_cover.svg",
+        "sha256": "3ad7cfffb7d172ec3c4d28697b74a9b6e57257c0694408d8285e54e04d265eab"
+      },
+      {
+        "file": "02_coverage.svg",
+        "sha256": "db2c94da12d17bd17e33c369544e6058ef87e332ab0c006818493c7731d44a77"
+      },
+      {
+        "file": "03_gateway_soa.svg",
+        "sha256": "ed72b8960baeffd6466591215630037e5809980fb0d15da7c8a06d27a6b97679"
+      },
+      {
+        "file": "04_ai_vision.svg",
+        "sha256": "acb375f5d363c525a247054e8925e584104a28a91b2075834db3f48327922e46"
+      },
+      {
+        "file": "05_security_devsecops.svg",
+        "sha256": "862aa696a7f0dd4f48283e2d03954ae7f81eee02589d7864beeac678c08b79e9"
+      }
+    ]
+  },
+  "summary": {
+    "total": 5,
+    "passed": 1,
+    "warnings": 4,
+    "errors": 0
+  },
+  "issue_types": {},
+  "categories": {
+    "blocking": {
+      "count": 0,
+      "issues": []
+    },
+    "introduced": {
+      "count": 8,
+      "issues": [
+        {
+          "file": "02_coverage.svg",
+          "message": "Noncanonical compact authoring: Authoring SVG contains noncanonical or redundant inherited style declarations (3 change(s)); examples (group:attr None -> value hoists the shared value onto that group; child:attr value -> None drops the copy the child now inherits): p02-header:font-weight None -> 'bold'; text[4]:font-weight 'bold' -> None; text[5]:font-weight 'bold' -> None (advisory; normalize with `python3 scripts/compact_svg_styles.py <svg_output> --inplace`, re-stamp pages that carry Chart/Table fallbacks, and rerun the final gate, or leave the explicit form)"
+        },
+        {
+          "file": "02_coverage.svg",
+          "message": "<text> (x=664, y=564; text='• viton/images.py: đ…') exceeds <g id=\"line-branch-detail\"> data-pptx-bounds on the horizontal axis: content (664.0, 551.2)-(1217.5, 621.2), container (636.0, 148.0)-(1216.0, 664.0), overflow horizontal 0.3%, vertical 0.0% (error above 5%); expand the root module bounds into available non-overlapping space; otherwise reflow the text; ≈9.4 px per mixed char at 15px incl. headroom; ≈61 chars fit in 580 px"
+        },
+        {
+          "file": "02_coverage.svg",
+          "message": "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart companion text is not visible inside the fallback marker and may appear only after --native-charts-and-tables: 'Black-Box EP/BVA: 41/41 PASS (4 lỗi BVA đã vá) • 35 Use Cases'. Keep companion metadata aligned with visible chart annotations. (blocks --native-charts-and-tables export)"
+        },
+        {
+          "file": "02_coverage.svg",
+          "message": "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart data mark fill #F6F8FB deviates from its series color, but series point_colors is absent (blocks --native-charts-and-tables export)"
+        },
+        {
+          "file": "02_coverage.svg",
+          "message": "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart visible text not projected: 'Black-Box EP & BVA: 41/41 PASS (4 lỗi BVA đã vá) • 35 Use Cases', '27/27Vitest', 'FE API', 'Jobs', 'Branch88.5%', 'Shared', '54/54Node', 'SOA', and 5 more. Use categories/data labels/axis labels/legend or companion text. For formatted value labels, set data_labels.number_format to match the fallback. (blocks --native-charts-and-tables export)"
+        },
+        {
+          "file": "03_gateway_soa.svg",
+          "message": "Noncanonical compact authoring: Authoring SVG contains noncanonical or redundant inherited style declarations (13 change(s)); examples (group:attr None -> value hoists the shared value onto that group; child:attr value -> None drops the copy the child now inherits): p03-header:font-weight None -> 'bold'; text[4]:font-weight 'bold' -> None; text[5]:font-weight 'bold' -> None (advisory; normalize with `python3 scripts/compact_svg_styles.py <svg_output> --inplace`, re-stamp pages that carry Chart/Table fallbacks, and rerun the final gate, or leave the explicit form)"
+        },
+        {
+          "file": "04_ai_vision.svg",
+          "message": "Noncanonical compact authoring: Authoring SVG contains noncanonical or redundant inherited style declarations (3 change(s)); examples (group:attr None -> value hoists the shared value onto that group; child:attr value -> None drops the copy the child now inherits): p04-header:font-weight None -> 'bold'; text[4]:font-weight 'bold' -> None; text[5]:font-weight 'bold' -> None (advisory; normalize with `python3 scripts/compact_svg_styles.py <svg_output> --inplace`, re-stamp pages that carry Chart/Table fallbacks, and rerun the final gate, or leave the explicit form)"
+        },
+        {
+          "file": "05_security_devsecops.svg",
+          "message": "Noncanonical compact authoring: Authoring SVG contains noncanonical or redundant inherited style declarations (13 change(s)); examples (group:attr None -> value hoists the shared value onto that group; child:attr value -> None drops the copy the child now inherits): p05-header:font-weight None -> 'bold'; text[4]:font-weight 'bold' -> None; text[5]:font-weight 'bold' -> None (advisory; normalize with `python3 scripts/compact_svg_styles.py <svg_output> --inplace`, re-stamp pages that carry Chart/Table fallbacks, and rerun the final gate, or leave the explicit form)"
+        }
+      ]
+    },
+    "inherited": {
+      "count": 0,
+      "issues": []
+    },
+    "source-import": {
+      "count": 0,
+      "summary": {
+        "warning_count": 0,
+        "by_code": {}
+      }
+    }
+  },
+  "drift": {
+    "colors": {
+      "#06B6D4": [
+        "02_coverage.svg"
+      ],
+      "#818CF8": [
+        "01_cover.svg"
+      ],
+      "#CBD5E1": [
+        "01_cover.svg"
+      ]
+    },
+    "fonts": {},
+    "sizes": {}
+  },
+  "carrier_receipt": {
+    "scope": "informational-not-a-quota",
+    "pages": 5,
+    "totals": {
+      "text_elements": 71,
+      "image_placements": 0,
+      "icons": 6,
+      "svg_geometry_elements": 33,
+      "preset_shapes": 0,
+      "page_frame_elements": 5,
+      "marker_uses": 0,
+      "inline_emphasis_runs": 11,
+      "gradient_uses": 0,
+      "filter_uses": 0,
+      "text_effects": 0
+    },
+    "pages_with": {
+      "images": 0,
+      "icons": 3,
+      "presets": 0,
+      "charts": 1,
+      "tables": 0,
+      "formulas": 0,
+      "inline_emphasis_runs": 3,
+      "gradient_uses": 0,
+      "filter_uses": 0,
+      "text_effects": 0
+    },
+    "relationship_pages": 6,
+    "geometry_elements": {
+      "circle": 0,
+      "ellipse": 0,
+      "line": 2,
+      "path": 0,
+      "polygon": 0,
+      "polyline": 0,
+      "rect": 31
+    },
+    "preset_names": {},
+    "native_objects": {
+      "chart": 1,
+      "formula_block": 0,
+      "formula_inline": 0,
+      "other": 0,
+      "table": 0
+    },
+    "image_page_max_frame_share_range": []
+  },
+  "project_issues": {
+    "template": [],
+    "animation": [],
+    "illustration": [],
+    "communication_trace": [],
+    "pptx_structure": []
+  },
+  "files": [
+    {
+      "file": "01_cover.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\01_cover.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 3,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 2,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 0,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 3,
+        "tspan_elements": 2,
+        "contextual_values": {
+          "colors": [
+            "#818CF8",
+            "#CBD5E1"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "3ad7cfffb7d172ec3c4d28697b74a9b6e57257c0694408d8285e54e04d265eab"
+    },
+    {
+      "file": "02_coverage.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\02_coverage.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [
+        "Noncanonical compact authoring: Authoring SVG contains noncanonical or redundant inherited style declarations (3 change(s)); examples (group:attr None -> value hoists the shared value onto that group; child:attr value -> None drops the copy the child now inherits): p02-header:font-weight None -> 'bold'; text[4]:font-weight 'bold' -> None; text[5]:font-weight 'bold' -> None (advisory; normalize with `python3 scripts/compact_svg_styles.py <svg_output> --inplace`, re-stamp pages that carry Chart/Table fallbacks, and rerun the final gate, or leave the explicit form)",
+        "<text> (x=664, y=564; text='• viton/images.py: đ…') exceeds <g id=\"line-branch-detail\"> data-pptx-bounds on the horizontal axis: content (664.0, 551.2)-(1217.5, 621.2), container (636.0, 148.0)-(1216.0, 664.0), overflow horizontal 0.3%, vertical 0.0% (error above 5%); expand the root module bounds into available non-overlapping space; otherwise reflow the text; ≈9.4 px per mixed char at 15px incl. headroom; ≈61 chars fit in 580 px",
+        "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart companion text is not visible inside the fallback marker and may appear only after --native-charts-and-tables: 'Black-Box EP/BVA: 41/41 PASS (4 lỗi BVA đã vá) • 35 Use Cases'. Keep companion metadata aligned with visible chart annotations. (blocks --native-charts-and-tables export)",
+        "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart data mark fill #F6F8FB deviates from its series color, but series point_colors is absent (blocks --native-charts-and-tables export)",
+        "data-pptx-replace-with marker module-coverage-bars: Native PPTX chart visible text not projected: 'Black-Box EP & BVA: 41/41 PASS (4 lỗi BVA đã vá) • 35 Use Cases', '27/27Vitest', 'FE API', 'Jobs', 'Branch88.5%', 'Shared', '54/54Node', 'SOA', and 5 more. Use categories/data labels/axis labels/legend or companion text. For formatted value labels, set data_labels.number_format to match the fallback. (blocks --native-charts-and-tables export)"
+      ],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 40,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 0,
+          "effects": {
+            "inline_emphasis_runs": 3,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 20,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 2,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 1,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 40,
+        "tspan_elements": 10,
+        "contextual_values": {
+          "colors": [
+            "#06B6D4"
+          ]
+        }
+      },
+      "passed": true,
+      "source_sha256": "db2c94da12d17bd17e33c369544e6058ef87e332ab0c006818493c7731d44a77"
+    },
+    {
+      "file": "03_gateway_soa.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\03_gateway_soa.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [
+        "Noncanonical compact authoring: Authoring SVG contains noncanonical or redundant inherited style declarations (13 change(s)); examples (group:attr None -> value hoists the shared value onto that group; child:attr value -> None drops the copy the child now inherits): p03-header:font-weight None -> 'bold'; text[4]:font-weight 'bold' -> None; text[5]:font-weight 'bold' -> None (advisory; normalize with `python3 scripts/compact_svg_styles.py <svg_output> --inplace`, re-stamp pages that carry Chart/Table fallbacks, and rerun the final gate, or leave the explicit form)"
+      ],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 9,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 1,
+          "effects": {
+            "inline_emphasis_runs": 4,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 2,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 0,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 9,
+        "tspan_elements": 10
+      },
+      "passed": true,
+      "source_sha256": "ed72b8960baeffd6466591215630037e5809980fb0d15da7c8a06d27a6b97679"
+    },
+    {
+      "file": "04_ai_vision.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\04_ai_vision.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [
+        "Noncanonical compact authoring: Authoring SVG contains noncanonical or redundant inherited style declarations (3 change(s)); examples (group:attr None -> value hoists the shared value onto that group; child:attr value -> None drops the copy the child now inherits): p04-header:font-weight None -> 'bold'; text[4]:font-weight 'bold' -> None; text[5]:font-weight 'bold' -> None (advisory; normalize with `python3 scripts/compact_svg_styles.py <svg_output> --inplace`, re-stamp pages that carry Chart/Table fallbacks, and rerun the final gate, or leave the explicit form)"
+      ],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 10,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 4,
+          "effects": {
+            "inline_emphasis_runs": 0,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 5,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 0,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 10,
+        "tspan_elements": 4
+      },
+      "passed": true,
+      "source_sha256": "acb375f5d363c525a247054e8925e584104a28a91b2075834db3f48327922e46"
+    },
+    {
+      "file": "05_security_devsecops.svg",
+      "path": "C:\\game\\HK1_Nam3_2026\\KTHDV\\SOA_code\\BTL\\Clothing_Online\\projects\\forme_studio_tuan_du_phong_20261222\\svg_output\\05_security_devsecops.svg",
+      "exists": true,
+      "errors": [],
+      "warnings": [
+        "Noncanonical compact authoring: Authoring SVG contains noncanonical or redundant inherited style declarations (13 change(s)); examples (group:attr None -> value hoists the shared value onto that group; child:attr value -> None drops the copy the child now inherits): p05-header:font-weight None -> 'bold'; text[4]:font-weight 'bold' -> None; text[5]:font-weight 'bold' -> None (advisory; normalize with `python3 scripts/compact_svg_styles.py <svg_output> --inplace`, re-stamp pages that carry Chart/Table fallbacks, and rerun the final gate, or leave the explicit form)"
+      ],
+      "info": {
+        "viewbox": "0 0 1280 720",
+        "carrier_receipt": {
+          "text_elements": 9,
+          "images": {
+            "placements": 0,
+            "files": [],
+            "max_frame_share": 0.0
+          },
+          "icons": 1,
+          "effects": {
+            "inline_emphasis_runs": 4,
+            "gradient_uses": 0,
+            "filter_uses": 0,
+            "text_effects": 0
+          },
+          "geometry": {
+            "svg_elements": {
+              "rect": 2,
+              "circle": 0,
+              "ellipse": 0,
+              "line": 0,
+              "polyline": 0,
+              "polygon": 0,
+              "path": 0
+            },
+            "preset_shapes": 0,
+            "preset_names": {},
+            "page_frame_elements": 1,
+            "marker_uses": {
+              "start": 0,
+              "mid": 0,
+              "end": 0
+            }
+          },
+          "native_objects": {
+            "chart": 0,
+            "table": 0,
+            "formula_block": 0,
+            "formula_inline": 0,
+            "other": 0
+          }
+        },
+        "fonts": [
+          "Consolas, monospace",
+          "Segoe UI, sans-serif"
+        ],
+        "text_elements": 9,
+        "tspan_elements": 10
+      },
+      "passed": true,
+      "source_sha256": "862aa696a7f0dd4f48283e2d03954ae7f81eee02589d7864beeac678c08b79e9"
+    }
+  ]
+}

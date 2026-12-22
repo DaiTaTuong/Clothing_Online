@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p10" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="p10-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">NHẤT QUÁN DỮ LIỆU &amp; CÔ LẬP LỖI • CHAOS &amp; INCIDENT RESPONSE</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">Cơ chế Cô lập Lỗi &amp; Phục hồi Sự cố</text>
+  </g>
+
+  <g id="resilience-matrix" data-pptx-replace-with="table" data-pptx-bounds="64 216 1152 392" data-pptx-fallback-sha256="488a5a130599aeb90aa6e2d2de6690504119a3ad3639a9408c32d00e5ee8df8b">
+    <metadata type="application/json">
+      {
+        "schema": "ppt-master.semantic-table.v2",
+        "name": "resilience-matrix",
+        "x": 64,
+        "y": 216,
+        "width": 1152,
+        "height": 392,
+        "column_widths": [350, 422, 380],
+        "row_heights": [52, 68, 68, 68, 68, 68],
+        "defaults": {
+          "cell": {
+            "align": "l",
+            "valign": "middle",
+            "font_size": 17,
+            "color": "#475569",
+            "padding": { "top": 8, "right": 12, "bottom": 8, "left": 12 },
+            "borders": {
+              "left": { "style": "none" },
+              "right": { "style": "none" },
+              "top": { "style": "none" },
+              "bottom": { "style": "solid", "color": "#E2E8F0", "width": 1 }
+            }
+          }
+        },
+        "columns": [
+          { "text": "Kịch bản sự cố", "bold": true, "color": "#0F172A", "font_size": 18, "borders": { "bottom": { "style": "solid", "color": "#0F172A", "width": 2 } } },
+          { "text": "Cơ chế xử lý &amp; bảo vệ", "bold": true, "color": "#0F172A", "font_size": 18, "borders": { "bottom": { "style": "solid", "color": "#0F172A", "width": 2 } } },
+          { "text": "Bằng chứng &amp; Cam kết", "bold": true, "color": "#0F172A", "font_size": 18, "borders": { "bottom": { "style": "solid", "color": "#0F172A", "width": 2 } } }
+        ],
+        "rows": [
+          [
+            { "text": "AI Microservice tắt / đứt tunnel", "bold": true, "color": "#0F172A" },
+            { "text": "Gateway fail-closed, cô lập Shop/Cart" },
+            { "text": "503 VTON_UNAVAILABLE • MTTR 16 ms", "bold": true, "color": "#059669" }
+          ],
+          [
+            { "text": "Database mất kết nối", "bold": true, "color": "#0F172A" },
+            { "text": "Tách Liveness (/health) và Readiness" },
+            { "text": "Liveness 200 vs Readiness 503", "bold": true, "color": "#059669" }
+          ],
+          [
+            { "text": "Đổi model AI giữa lúc chạy job", "bold": true, "color": "#0F172A" },
+            { "text": "So khớp engine + modelVersion &amp; SHA-256" },
+            { "text": "Hủy job VTON_VERSION_MISMATCH", "bold": true, "color": "#4F46E5" }
+          ],
+          [
+            { "text": "LLM (Gemini) hết quota / timeout", "bold": true, "color": "#0F172A" },
+            { "text": "Tự động fallback sang rules.mjs" },
+            { "text": "Chat /api/chat không gián đoạn", "bold": true, "color": "#059669" }
+          ],
+          [
+            { "text": "Cognito lỗi &amp; Rác phiên / Media", "bold": true, "color": "#0F172A", "borders": { "bottom": { "style": "none" } } },
+            { "text": "Fallback scrypt; store.sweep() mỗi 60s", "borders": { "bottom": { "style": "none" } } },
+            { "text": "Xóa sạch phiên/media quá TTL 24h", "bold": true, "color": "#059669", "borders": { "bottom": { "style": "none" } } }
+          ]
+        ]
+      }
+    </metadata>
+
+    <!-- Header row -->
+    <text x="76" y="248" font-size="18" font-weight="bold" fill="#0F172A">Kịch bản sự cố</text>
+    <text x="426" y="248" font-size="18" font-weight="bold" fill="#0F172A">Cơ chế xử lý &amp; bảo vệ</text>
+    <text x="848" y="248" font-size="18" font-weight="bold" fill="#0F172A">Bằng chứng &amp; Cam kết</text>
+    <line x1="64" y1="268" x2="1216" y2="268" stroke="#0F172A" stroke-width="2"/>
+
+    <!-- Row 1 -->
+    <text x="76" y="308" font-size="17" font-weight="bold" fill="#0F172A">AI Microservice tắt / đứt tunnel</text>
+    <text x="426" y="308" font-size="17" fill="#475569">Gateway fail-closed, cô lập Shop/Cart</text>
+    <text x="848" y="308" font-size="17" font-weight="bold" fill="#059669">503 VTON_UNAVAILABLE • MTTR 16 ms</text>
+    <line x1="64" y1="336" x2="1216" y2="336" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 2 -->
+    <text x="76" y="376" font-size="17" font-weight="bold" fill="#0F172A">Database mất kết nối</text>
+    <text x="426" y="376" font-size="17" fill="#475569">Tách Liveness (/health) và Readiness</text>
+    <text x="848" y="376" font-size="17" font-weight="bold" fill="#059669">Liveness 200 vs Readiness 503</text>
+    <line x1="64" y1="404" x2="1216" y2="404" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 3 -->
+    <text x="76" y="444" font-size="17" font-weight="bold" fill="#0F172A">Đổi model AI giữa lúc chạy job</text>
+    <text x="426" y="444" font-size="17" fill="#475569">So khớp engine + modelVersion &amp; SHA-256</text>
+    <text x="848" y="444" font-size="17" font-weight="bold" fill="#4F46E5">Hủy job VTON_VERSION_MISMATCH</text>
+    <line x1="64" y1="472" x2="1216" y2="472" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 4 -->
+    <text x="76" y="512" font-size="17" font-weight="bold" fill="#0F172A">LLM (Gemini) hết quota / timeout</text>
+    <text x="426" y="512" font-size="17" fill="#475569">Tự động fallback sang rules.mjs</text>
+    <text x="848" y="512" font-size="17" font-weight="bold" fill="#059669">Chat /api/chat không gián đoạn</text>
+    <line x1="64" y1="540" x2="1216" y2="540" stroke="#E2E8F0" stroke-width="1"/>
+
+    <!-- Row 5 -->
+    <text x="76" y="580" font-size="17" font-weight="bold" fill="#0F172A">Cognito lỗi &amp; Rác phiên / Media</text>
+    <text x="426" y="580" font-size="17" fill="#475569">Fallback scrypt; store.sweep() mỗi 60s</text>
+    <text x="848" y="580" font-size="17" font-weight="bold" fill="#059669">Xóa sạch phiên/media quá TTL 24h</text>
+  </g>
+</svg>

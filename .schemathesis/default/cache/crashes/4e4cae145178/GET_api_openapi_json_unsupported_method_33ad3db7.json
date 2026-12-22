@@ -1,0 +1,83 @@
+{
+  "operation": "GET /api/openapi.json",
+  "method": "TRACE",
+  "path_template": "/api/openapi.json",
+  "fingerprint": "33ad3db7",
+  "case_id": "6IKoYQ",
+  "code_sample": "curl -X TRACE https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/openapi.json",
+  "sequence": [
+    {
+      "method": "TRACE",
+      "url": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/openapi.json",
+      "url_template": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/openapi.json",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "X-Schemathesis-TestCaseId": "6IKoYQ",
+        "Content-Length": "0"
+      },
+      "response": {
+        "status_code": 405,
+        "headers": {
+          "cache-control": "public, max-age=0, must-revalidate",
+          "content-length": "72",
+          "content-type": "text/plain; charset=utf-8",
+          "date": "Tue, 22 Dec 2026 15:30:34 GMT",
+          "server": "Vercel",
+          "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+          "x-vercel-error": "NOT_ALLOWED",
+          "x-vercel-id": "hkg1::ncfxx-1797953434905-a2fe43567083"
+        },
+        "body": "Method not allowed\n\nNOT_ALLOWED\n\nhkg1::ncfxx-1797953434905-a2fe43567083\n"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "unsupported_method",
+          "status": "failure",
+          "message": "Wrong response to undeclared method\n\nTRACE returned 405 without required `Allow` header\n\nAdd `Allow` header listing supported methods (required by RFC 9110)"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 2.800006768666208e-06,
+          "mode": "negative"
+        },
+        "components": {},
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Unspecified HTTP method: TRACE",
+            "location": null,
+            "parameter": null,
+            "parameter_location": null,
+            "scenario": "unspecified_http_method"
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {}
+      },
+      "path": "/api/openapi.json",
+      "path_parameters": {},
+      "query": {},
+      "case_headers": {},
+      "cookies": {},
+      "case_body": {
+        "encoding": "none"
+      },
+      "media_type": null,
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "GET /api/openapi.json",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}

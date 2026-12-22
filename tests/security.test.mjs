@@ -79,6 +79,9 @@ test('Bộ Kiểm thử Bảo mật', async t => {
     assert.equal(sRes.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(sRes.headers.get('x-frame-options'), 'DENY');
     assert.equal(sRes.headers.get('referrer-policy'), 'same-origin');
+    assert.equal(sRes.headers.get('permissions-policy'), 'camera=(self), microphone=(), geolocation=()');
+    assert.equal(sRes.headers.get('cross-origin-opener-policy'), 'same-origin');
+    assert.equal(sRes.headers.get('cross-origin-embedder-policy'), 'credentialless');
     assert.match(sRes.setCookie || '', /forme_sid=[a-f0-9]{64}/);
     assert.match(sRes.setCookie || '', /HttpOnly/);
     assert.match(sRes.setCookie || '', /SameSite=Lax/);

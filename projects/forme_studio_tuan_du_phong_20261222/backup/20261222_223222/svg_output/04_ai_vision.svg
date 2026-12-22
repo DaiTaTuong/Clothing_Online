@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p04" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <g id="p04-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">KIẾN TRÚC DỊCH VỤ 02 / 03 • FASTAPI GPU • CLOUDFLARE TUNNEL</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">AI Vision Virtual Try-On &amp; Vòng đời 3 Thế hệ</text>
+  </g>
+
+  <g id="p04-card-1" data-pptx-bounds="64 210 562 194">
+    <rect x="64" y="210" width="562" height="194" rx="14" fill="#F6F8FB" />
+    <use data-icon="tabler-filled/sparkles" x="96" y="238" width="34" height="34" fill="#4F46E5" />
+    <text x="96" y="306" font-size="22" font-weight="bold" fill="#0F172A">CatVTON — Current (Thế hệ 3)</text>
+    <text x="96" y="338" font-size="18" fill="#475569">Thử 1–3 món (top/outer/bottom/dress), UNet fp16<tspan x="96" dy="26">+ VAE fp32, DDIM 30 bước trên RTX 3050 CUDA.</tspan></text>
+  </g>
+
+  <g id="p04-card-2" data-pptx-bounds="654 210 562 194">
+    <rect x="654" y="210" width="562" height="194" rx="14" fill="#F6F8FB" />
+    <use data-icon="tabler-filled/stack-2" x="686" y="238" width="34" height="34" fill="#4F46E5" />
+    <text x="686" y="306" font-size="22" font-weight="bold" fill="#0F172A">HR-VITON &amp; VITON-HD (Thế hệ 2 &amp; 1)</text>
+    <text x="686" y="338" font-size="18" fill="#475569">Tự train đạt SSIM 0.8629 (FID 13.75/16.18); rollback tức thì<tspan x="686" dy="26">bằng 1 biến VTON_ENGINE, hỗ trợ dự phòng CPU/GPU.</tspan></text>
+  </g>
+
+  <g id="p04-card-3" data-pptx-bounds="64 432 562 194">
+    <rect x="64" y="432" width="562" height="194" rx="14" fill="#F6F8FB" />
+    <use data-icon="tabler-filled/bolt" x="96" y="460" width="34" height="34" fill="#059669" />
+    <text x="96" y="528" font-size="22" font-weight="bold" fill="#0F172A">Cache SHA-256 nhanh ~1,230×</text>
+    <text x="96" y="560" font-size="18" fill="#475569">Cache Hit 58.5 ms (p95 81 ms, 99/99 req 0 lỗi)<tspan x="96" dy="26">vs 72.2s Miss; chặn trộn VTON_VERSION_MISMATCH.</tspan></text>
+  </g>
+
+  <g id="p04-card-4" data-pptx-bounds="654 432 562 194">
+    <rect x="654" y="432" width="562" height="194" rx="14" fill="#F6F8FB" />
+    <use data-icon="tabler-filled/gauge" x="686" y="460" width="34" height="34" fill="#059669" />
+    <text x="686" y="528" font-size="22" font-weight="bold" fill="#0F172A">Tối ưu ROCm &amp; Luồng Async 202</text>
+    <text x="686" y="560" font-size="18" fill="#475569">Attention Chunking giảm 3.6× (156.7s → 43.4s,<tspan x="686" dy="26">tránh OOM 36 GiB); nhận job Async 202 trong 55 ms.</tspan></text>
+  </g>
+</svg>
