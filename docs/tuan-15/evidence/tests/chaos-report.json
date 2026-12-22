@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T02:57:56.423Z",
+  "generatedAt": "2026-12-22T10:03:53.792Z",
   "scenarios": [
     {
       "name": "AI Service Shutdown, Fault Isolation & Recovery",
@@ -8,7 +8,7 @@
       "shopStatusDuringOutage": 200,
       "cartStatusDuringOutage": 200,
       "recoveredStatus": "ok",
-      "mttrMs": 11,
+      "mttrMs": 16,
       "passed": true
     },
     {
