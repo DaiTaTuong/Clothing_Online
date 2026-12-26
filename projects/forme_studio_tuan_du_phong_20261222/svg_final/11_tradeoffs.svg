@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p11" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="p11-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">QUYẾT ĐỊNH KIẾN TRÚC CÓ CHỦ Ý &amp; LỘ TRÌNH V1.2</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">Phân tích Điểm nghẽn &amp; Đánh đổi Kiến trúc</text>
+  </g>
+
+  <g id="p11-card-1" data-pptx-bounds="64 216 562 184">
+    <rect x="64" y="216" width="562" height="184" rx="14" fill="#F6F8FB"/>
+    <text x="96" y="264" font-size="22" font-weight="bold" fill="#0F172A">1. Giới hạn pg.Pool max: 2 trên Vercel</text>
+    <text x="96" y="306" font-size="18" font-weight="bold" fill="#059669">Đạt được: Giảm lỗi Stress 30 VU từ ~2% xuống 0.44%.</text>
+    <text x="96" y="340" font-size="18" fill="#475569">Đánh đổi: p95 3.85s do DB xuyên vùng → gom region v1.2.</text>
+  </g>
+
+  <g id="p11-card-2" data-pptx-bounds="654 216 562 184">
+    <rect x="654" y="216" width="562" height="184" rx="14" fill="#F6F8FB"/>
+    <text x="686" y="264" font-size="22" font-weight="bold" fill="#0F172A">2. CatVTON 30 bước + Async 202 &amp; Cache</text>
+    <text x="686" y="306" font-size="18" font-weight="bold" fill="#059669">Đạt được: Cache hit 58.5 ms (~1,230×), không khóa web.</text>
+    <text x="686" y="340" font-size="18" fill="#475569">Đánh đổi: Cache miss 72.2s/món → đề xuất Redis + SSE.</text>
+  </g>
+
+  <g id="p11-card-3" data-pptx-bounds="64 428 562 184">
+    <rect x="64" y="428" width="562" height="184" rx="14" fill="#F6F8FB"/>
+    <text x="96" y="476" font-size="22" font-weight="bold" fill="#0F172A">3. Nén ảnh Client 1600px &amp; Sharp Media</text>
+    <text x="96" y="518" font-size="18" font-weight="bold" fill="#059669">Đạt được: Chặn payload &gt;7 MB, xác thực MIME thật.</text>
+    <text x="96" y="552" font-size="18" fill="#475569">Đánh đổi: Media 50 VU đẩy RSS 685 MiB → presigned URL.</text>
+  </g>
+
+  <g id="p11-card-4" data-pptx-bounds="654 428 562 184">
+    <rect x="654" y="428" width="562" height="184" rx="14" fill="#F6F8FB"/>
+    <text x="686" y="476" font-size="22" font-weight="bold" fill="#0F172A">4. Exponential Backoff &amp; Rate-limit Map</text>
+    <text x="686" y="518" font-size="18" font-weight="bold" fill="#059669">Đạt được: Giảm 82.19% GET polling, chặn 429 ổn định.</text>
+    <text x="686" y="552" font-size="18" fill="#475569">Đánh đổi: Trễ +183.9 ms; cần Redis đồng bộ đa instance.</text>
+  </g>
+</svg>

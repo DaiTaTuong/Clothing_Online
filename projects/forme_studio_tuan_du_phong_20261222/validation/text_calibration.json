@@ -1,0 +1,106 @@
+{
+  "roles": {
+    "body": {
+      "family": "Segoe UI, sans-serif",
+      "size": 22.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 4.3,
+      "latin_chars_per_100px": 9.7,
+      "caps_chars_per_100px": 8.2,
+      "digits_chars_per_100px": 8.0,
+      "citation_chars_per_100px": 9.3,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": {
+        "px": 1758.4,
+        "slide": "P07",
+        "text": "Mục 1 (Indigo badge cloud-computing): P…"
+      }
+    },
+    "title": {
+      "family": "Segoe UI, sans-serif",
+      "size": 38.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 2.5,
+      "latin_chars_per_100px": 5.6,
+      "caps_chars_per_100px": 4.7,
+      "digits_chars_per_100px": 4.6,
+      "citation_chars_per_100px": 5.4,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": {
+        "px": 869.5,
+        "slide": "P01",
+        "text": "Hệ thống FORME° Studio — Kiến trúc SOA …"
+      }
+    },
+    "subtitle": {
+      "family": "Segoe UI, sans-serif",
+      "size": 30.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 3.1,
+      "latin_chars_per_100px": 7.1,
+      "caps_chars_per_100px": 6.0,
+      "digits_chars_per_100px": 5.8,
+      "citation_chars_per_100px": 6.8,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": {
+        "px": 2382.5,
+        "slide": "P04",
+        "text": "FastAPI GPU Microservice vận hành live …"
+      }
+    },
+    "annotation": {
+      "family": "Segoe UI, sans-serif",
+      "size": 18.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 5.2,
+      "latin_chars_per_100px": 11.8,
+      "caps_chars_per_100px": 10.0,
+      "digits_chars_per_100px": 9.7,
+      "citation_chars_per_100px": 11.3,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": null
+    },
+    "cover_title": {
+      "family": "Segoe UI, sans-serif",
+      "size": 54.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 1.7,
+      "latin_chars_per_100px": 3.9,
+      "caps_chars_per_100px": 3.3,
+      "digits_chars_per_100px": 3.2,
+      "citation_chars_per_100px": 3.8,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": null
+    },
+    "kicker": {
+      "family": "Consolas, monospace",
+      "size": 14.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 6.7,
+      "latin_chars_per_100px": 12.1,
+      "caps_chars_per_100px": 11.6,
+      "digits_chars_per_100px": 12.3,
+      "citation_chars_per_100px": 12.1,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": null
+    },
+    "table_cell": {
+      "family": "Segoe UI, sans-serif",
+      "size": 16.0,
+      "weight": "normal",
+      "cjk_chars_per_100px": 5.9,
+      "latin_chars_per_100px": 13.3,
+      "caps_chars_per_100px": 11.3,
+      "digits_chars_per_100px": 10.9,
+      "citation_chars_per_100px": 12.7,
+      "script_clusters_per_100px": {},
+      "longest_planned_line": null
+    }
+  },
+  "script_samples": {},
+  "source": "spec_lock.md",
+  "generated_at": "2026-12-22T15:26:20Z",
+  "notes": [
+    "every role is measured at normal weight; recalibrate a role realized as bold deck-wide with --role NAME:FAMILY:SIZE:bold: bold widens Latin and digits about 7%, while the bundled advance table gives CJK one width for both weights"
+  ]
+}

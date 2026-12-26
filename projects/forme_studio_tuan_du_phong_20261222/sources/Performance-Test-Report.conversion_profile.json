@@ -1,0 +1,28 @@
+{
+  "schema": "ppt-master.source_to_md.profile.v1",
+  "converter": "pdf_to_md.py",
+  "conversion_type": "pdf",
+  "source": {
+    "path": "C:/game/HK1_Nam3_2026/KTHDV/SOA_code/BTL/Clothing_Online/docs/tuan-du-phong/Performance-Test-Report.pdf",
+    "name": "Performance-Test-Report.pdf",
+    "suffix": ".pdf",
+    "kind": "file",
+    "exists": true,
+    "size_bytes": 877067
+  },
+  "outputs": {
+    "markdown": "Performance-Test-Report.md",
+    "asset_dir": "Performance-Test-Report_files",
+    "image_manifest": "Performance-Test-Report_files/image_manifest.json",
+    "image_count": 2
+  },
+  "markdown": {
+    "line_count": 95,
+    "char_count": 6401,
+    "heading_count": 9,
+    "table_count": 4,
+    "image_ref_count": 2,
+    "link_count": 0
+  },
+  "warnings": []
+}

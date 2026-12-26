@@ -1,0 +1,107 @@
+{
+  "operation": "GET /api/products/{id}",
+  "method": "TRACE",
+  "path_template": "/api/products/{id}",
+  "fingerprint": "0699f68c",
+  "case_id": "hdgGkP",
+  "code_sample": "curl -X TRACE https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/products/navy-blazer",
+  "sequence": [
+    {
+      "method": "TRACE",
+      "url": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/products/navy-blazer",
+      "url_template": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/products/{id}",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "X-Schemathesis-TestCaseId": "hdgGkP",
+        "Content-Length": "0"
+      },
+      "response": {
+        "status_code": 405,
+        "headers": {
+          "cache-control": "public, max-age=0, must-revalidate",
+          "content-length": "72",
+          "content-type": "text/plain; charset=utf-8",
+          "date": "Tue, 22 Dec 2026 15:31:01 GMT",
+          "server": "Vercel",
+          "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+          "x-vercel-error": "NOT_ALLOWED",
+          "x-vercel-id": "hkg1::wxjv4-1797953461400-170198f0fd03"
+        },
+        "body": "Method not allowed\n\nNOT_ALLOWED\n\nhkg1::wxjv4-1797953461400-170198f0fd03\n"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "unsupported_method",
+          "status": "failure",
+          "message": "Wrong response to undeclared method\n\nTRACE returned 405 without required `Allow` header\n\nAdd `Allow` header listing supported methods (required by RFC 9110)"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 0.000533799990080297,
+          "mode": "negative"
+        },
+        "components": {
+          "PATH": "positive"
+        },
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Unspecified HTTP method: TRACE",
+            "location": null,
+            "parameter": null,
+            "parameter_location": null,
+            "scenario": "unspecified_http_method"
+          }
+        },
+        "pool_draws": [
+          {
+            "location": "path",
+            "parameter_name": "id",
+            "resource_name": "Product",
+            "resource_field": "id",
+            "source_operation": "GET /api/products",
+            "source_status": 200,
+            "source_identity": null,
+            "source_input": false,
+            "source_query": {
+              "page": 1,
+              "limit": 6,
+              "q": "\u00e1o"
+            }
+          }
+        ],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {
+          "PATH": {
+            "id": "navy-blazer"
+          }
+        }
+      },
+      "path": "/api/products/{id}",
+      "path_parameters": {
+        "id": "navy-blazer"
+      },
+      "query": {},
+      "case_headers": {},
+      "cookies": {},
+      "case_body": {
+        "encoding": "none"
+      },
+      "media_type": null,
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "GET /api/products/{id}",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}

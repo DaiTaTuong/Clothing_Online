@@ -1,0 +1,28 @@
+{
+  "schema": "ppt-master.source_to_md.profile.v1",
+  "converter": "pdf_to_md.py",
+  "conversion_type": "pdf",
+  "source": {
+    "path": "C:/game/HK1_Nam3_2026/KTHDV/SOA_code/BTL/Clothing_Online/docs/tuan-du-phong/Security Test Report.pdf",
+    "name": "Security Test Report.pdf",
+    "suffix": ".pdf",
+    "kind": "file",
+    "exists": true,
+    "size_bytes": 289766
+  },
+  "outputs": {
+    "markdown": "Security Test Report.md",
+    "asset_dir": "Security Test Report_files",
+    "image_manifest": "Security Test Report_files/image_manifest.json",
+    "image_count": 1
+  },
+  "markdown": {
+    "line_count": 74,
+    "char_count": 7755,
+    "heading_count": 5,
+    "table_count": 1,
+    "image_ref_count": 1,
+    "link_count": 0
+  },
+  "warnings": []
+}

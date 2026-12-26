@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p09" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="p09-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">HIỆU NĂNG LOCAL BASELINE • PRODUCTION LOCUST • AI GPU</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">Kiểm thử Hiệu năng &amp; Tối ưu Thực chứng</text>
+  </g>
+
+  <line id="p09-conn-1" data-pptx-role="decoration" x1="308" y1="362" x2="364" y2="362" stroke="#CBD5E1" stroke-width="2"/>
+  <line id="p09-conn-2" data-pptx-role="decoration" x1="612" y1="362" x2="668" y2="362" stroke="#CBD5E1" stroke-width="2"/>
+  <line id="p09-conn-3" data-pptx-role="decoration" x1="916" y1="362" x2="972" y2="362" stroke="#CBD5E1" stroke-width="2"/>
+
+  <g id="p09-step-1" data-pptx-bounds="64 320 250 210">
+    <circle cx="189" cy="362" r="32" fill="#4F46E5"/>
+    <text x="189" y="370" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#FFFFFF" text-anchor="middle">01</text>
+    <text x="189" y="432" font-size="21" font-weight="bold" fill="#0F172A" text-anchor="middle">Ma trận Local 3 lượt</text>
+    <text x="189" y="466" font-size="17" fill="#475569" text-anchor="middle">877,553 req (0 lỗi 5xx)<tspan x="189" dy="25">Read 2,198 • Health 7,481 RPS</tspan></text>
+  </g>
+
+  <g id="p09-step-2" data-pptx-bounds="364 320 250 210">
+    <circle cx="489" cy="362" r="32" fill="#4F46E5"/>
+    <text x="489" y="370" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#FFFFFF" text-anchor="middle">02</text>
+    <text x="489" y="432" font-size="21" font-weight="bold" fill="#0F172A" text-anchor="middle">5 Kịch bản &amp; Scrape</text>
+    <text x="489" y="466" font-size="17" fill="#475569" text-anchor="middle">Breakpoint 120 VU: 1,738 RPS<tspan x="489" dy="25">Metrics 50 VU: 1,698 RPS</tspan></text>
+  </g>
+
+  <g id="p09-step-3" data-pptx-bounds="666 320 250 210">
+    <circle cx="791" cy="362" r="32" fill="#059669"/>
+    <text x="791" y="370" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#FFFFFF" text-anchor="middle">03</text>
+    <text x="791" y="432" font-size="21" font-weight="bold" fill="#0F172A" text-anchor="middle">Production Locust</text>
+    <text x="791" y="466" font-size="17" fill="#475569" text-anchor="middle">Load 10 VU: 0.00% lỗi<tspan x="791" dy="25">Stress 30 VU: 0.44% (pg.Pool)</tspan></text>
+  </g>
+
+  <g id="p09-step-4" data-pptx-bounds="966 320 250 210">
+    <circle cx="1091" cy="362" r="32" fill="#0E1528"/>
+    <text x="1091" y="370" font-family="Consolas, monospace" font-size="22" font-weight="bold" fill="#FFFFFF" text-anchor="middle">04</text>
+    <text x="1091" y="432" font-size="21" font-weight="bold" fill="#0F172A" text-anchor="middle">Tối ưu Polling &amp; GPU</text>
+    <text x="1091" y="466" font-size="17" fill="#475569" text-anchor="middle">Backoff giảm 82.19% GET<tspan x="1091" dy="25">AI Cache 58.5 ms (~1,230×)</tspan></text>
+  </g>
+</svg>

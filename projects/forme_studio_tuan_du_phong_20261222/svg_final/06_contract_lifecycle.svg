@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p06" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <g id="p06-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">CONTRACT-FIRST &amp; API LIFECYCLE</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">Hợp đồng API &amp; Vòng đời Versioning v1 → v2</text>
+  </g>
+
+  <g id="p06-left-col" data-pptx-bounds="64 218 544 410">
+    <text x="64" y="250" font-size="28" font-weight="bold" fill="#4F46E5">OpenAPI 3.0.3 &amp; Chuẩn hóa lỗi</text>
+
+    <text fill="#0F172A" font-size="20" x="64" y="308"><tspan font-weight="bold">48 REST paths (21 schemas):</tspan> Spectral CLI 0 lỗi;</text><text fill="#475569" font-size="20" x="64" y="336">145 fuzz requests bao phủ toàn bộ 5 HTTP methods.</text><text fill="#0F172A" font-size="20" x="64" y="388"><tspan font-weight="bold">ErrorResponse thống nhất:</tspan> Trả chuẩn { code,</text><text fill="#475569" font-size="20" x="64" y="416">message, requestId }, 0 vi phạm, không lộ SQL.</text><text fill="#0F172A" font-size="20" x="64" y="468"><tspan font-weight="bold">Vá triệt để 4 lỗi biên BVA:</tspan> Chuyển BUG-01..04 từ</text><text fill="#475569" font-size="20" x="64" y="496">cắt chuỗi/ép ngưỡng âm thầm sang trả chuẩn 422.</text><text fill="#0F172A" font-size="20" x="64" y="548"><tspan font-weight="bold">Đồng bộ Postman / Newman:</tspan> 25 requests luồng</text><text fill="#475569" font-size="20" x="64" y="576">A1→A2→A3 và 51/51 assertions PASS tự động CI.</text></g>
+
+  <line id="p06-divider" data-pptx-role="decoration" x1="640" y1="218" x2="640" y2="612" stroke="#E2E8F0" stroke-width="2" />
+
+  <g id="p06-right-col" data-pptx-bounds="672 218 544 410">
+    <text x="672" y="250" font-size="28" font-weight="bold" fill="#059669">Lộ trình v1 → v2 (RFC 8594)</text>
+
+    <text fill="#0F172A" font-size="20" x="672" y="308"><tspan font-weight="bold">Dual-run song song (T-60):</tspan> GET /api/v1/orders</text><text fill="#475569" font-size="20" x="672" y="336">gắn Deprecation, Sunset 30/06/2027 &amp; Link v2.</text><text fill="#0F172A" font-size="20" x="672" y="388"><tspan font-weight="bold">Chuẩn hóa cấu trúc v2:</tspan> Envelope { data, meta,</text><text fill="#475569" font-size="20" x="672" y="416">links }, chuẩn hóa id, pricing.{...} và status.{...}.</text><text fill="#0F172A" font-size="20" x="672" y="468"><tspan font-weight="bold">Giám sát lưu lượng chuyển đổi:</tspan> Theo dõi metric</text><text fill="#475569" font-size="20" x="672" y="496">api_version_requests_total trên Grafana (T-30).</text><text fill="#0F172A" font-size="20" x="672" y="548"><tspan font-weight="bold">Ngừng phục vụ (30/06/2027):</tspan> Endpoint v1 chuyển</text><text fill="#475569" font-size="20" x="672" y="576">410 Gone kèm hướng dẫn chuyển sang /api/v2/orders.</text></g>
+</svg>

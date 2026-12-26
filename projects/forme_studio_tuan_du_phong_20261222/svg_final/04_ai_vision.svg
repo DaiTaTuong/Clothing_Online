@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p04" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <g id="p04-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">KIẾN TRÚC DỊCH VỤ 02 / 03 • FASTAPI GPU • CLOUDFLARE TUNNEL</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">AI Vision Virtual Try-On &amp; Vòng đời 3 Thế hệ</text>
+  </g>
+
+  <g id="p04-card-1" data-pptx-bounds="64 210 562 194">
+    <rect x="64" y="210" width="562" height="194" rx="14" fill="#F6F8FB" />
+    
+  <g transform="translate(96, 238) scale(1.41667)" fill="#4F46E5">
+    <path d="M16 19a1 1 0 0 1 0 -2a1 1 0 0 0 1 -1c0 -1.333 2 -1.333 2 0a1 1 0 0 0 1 1c1.333 0 1.333 2 0 2a1 1 0 0 0 -1 1c0 1.333 -2 1.333 -2 0a1 1 0 0 0 -1 -1" />
+    <path d="M3 11a5 5 0 0 0 5 -5c0 -1.333 2 -1.333 2 0a5 5 0 0 0 5 5c1.333 0 1.333 2 0 2a5 5 0 0 0 -5 5a1 1 0 0 1 -2 0a5 5 0 0 0 -5 -5c-1.333 0 -1.333 -2 0 -2" />
+    <path d="M16 7a1 1 0 0 1 0 -2a1 1 0 0 0 1 -1c0 -1.333 2 -1.333 2 0a1 1 0 0 0 1 1c1.333 0 1.333 2 0 2a1 1 0 0 0 -1 1c0 1.333 -2 1.333 -2 0a1 1 0 0 0 -1 -1" />
+  </g>
+    <text x="96" y="306" font-size="22" font-weight="bold" fill="#0F172A">CatVTON — Current (Thế hệ 3)</text>
+    <text fill="#475569" font-size="18" x="96" y="338">Thử 1–3 món (top/outer/bottom/dress), UNet fp16</text><text fill="#475569" font-size="18" x="96" y="364">+ VAE fp32, DDIM 30 bước trên RTX 3050 CUDA.</text></g>
+
+  <g id="p04-card-2" data-pptx-bounds="654 210 562 194">
+    <rect x="654" y="210" width="562" height="194" rx="14" fill="#F6F8FB" />
+    
+  <g transform="translate(686, 238) scale(1.41667)" fill="#4F46E5">
+    <path d="M20.894 15.553a1 1 0 0 1 -.447 1.341l-8 4a1 1 0 0 1 -.894 0l-8 -4a1 1 0 0 1 .894 -1.788l7.553 3.774l7.554 -3.775a1 1 0 0 1 1.341 .447m0 -4a1 1 0 0 1 -.447 1.341l-8 4a1 1 0 0 1 -.894 0l-8 -4a1 1 0 0 1 .894 -1.788l7.552 3.775l7.554 -3.775a1 1 0 0 1 1.341 .447m-8.887 -8.552q .056 0 .111 .007l.111 .02l.086 .024l.012 .006l.012 .002l.029 .014l.05 .019l.016 .009l.012 .005l8 4a1 1 0 0 1 0 1.788l-8 4a1 1 0 0 1 -.894 0l-8 -4a1 1 0 0 1 0 -1.788l8 -4l.011 -.005l.018 -.01l.078 -.032l.011 -.002l.013 -.006l.086 -.024l.11 -.02l.056 -.005z" />
+  </g>
+    <text x="686" y="306" font-size="22" font-weight="bold" fill="#0F172A">HR-VITON &amp; VITON-HD (Thế hệ 2 &amp; 1)</text>
+    <text fill="#475569" font-size="18" x="686" y="338">Tự train đạt SSIM 0.8629 (FID 13.75/16.18); rollback tức thì</text><text fill="#475569" font-size="18" x="686" y="364">bằng 1 biến VTON_ENGINE, hỗ trợ dự phòng CPU/GPU.</text></g>
+
+  <g id="p04-card-3" data-pptx-bounds="64 432 562 194">
+    <rect x="64" y="432" width="562" height="194" rx="14" fill="#F6F8FB" />
+    
+  <g transform="translate(96, 460) scale(1.41667)" fill="#059669">
+    <path d="M13 2l.018 .001l.016 .001l.083 .005l.011 .002h.011l.038 .009l.052 .008l.016 .006l.011 .001l.029 .011l.052 .014l.019 .009l.015 .004l.028 .014l.04 .017l.021 .012l.022 .01l.023 .015l.031 .017l.034 .024l.018 .011l.013 .012l.024 .017l.038 .034l.022 .017l.008 .01l.014 .012l.036 .041l.026 .027l.006 .009c.12 .147 .196 .322 .218 .513l.001 .012l.002 .041l.004 .064v6h5a1 1 0 0 1 .868 1.497l-.06 .091l-8 11c-.568 .783 -1.808 .38 -1.808 -.588v-6h-5a1 1 0 0 1 -.868 -1.497l.06 -.091l8 -11l.01 -.013l.018 -.024l.033 -.038l.018 -.022l.009 -.008l.013 -.014l.04 -.036l.028 -.026l.008 -.006a1 1 0 0 1 .402 -.199l.011 -.001l.027 -.005l.074 -.013l.011 -.001l.041 -.002z" />
+  </g>
+    <text x="96" y="528" font-size="22" font-weight="bold" fill="#0F172A">Cache SHA-256 nhanh ~1,230×</text>
+    <text fill="#475569" font-size="18" x="96" y="560">Cache Hit 58.5 ms (p95 81 ms, 99/99 req 0 lỗi)</text><text fill="#475569" font-size="18" x="96" y="586">vs 72.2s Miss; chặn trộn VTON_VERSION_MISMATCH.</text></g>
+
+  <g id="p04-card-4" data-pptx-bounds="654 432 562 194">
+    <rect x="654" y="432" width="562" height="194" rx="14" fill="#F6F8FB" />
+    
+  <g transform="translate(686, 460) scale(1.41667)" fill="#059669">
+    <path d="M17 3.34a10 10 0 1 1 -14.995 8.984l-.005 -.324l.005 -.324a10 10 0 0 1 14.995 -8.336zm-.293 3.953a1 1 0 0 0 -1.414 0l-2.59 2.59l-.083 .094l-.068 .1a2.001 2.001 0 0 0 -2.547 1.774l-.005 .149l.005 .15a2 2 0 1 0 3.917 -.701a.968 .968 0 0 0 .195 -.152l2.59 -2.59l.083 -.094a1 1 0 0 0 -.083 -1.32zm-4.707 -1.293a6 6 0 0 0 -6 6a1 1 0 0 0 2 0a4 4 0 0 1 4 -4a1 1 0 0 0 0 -2z" />
+  </g>
+    <text x="686" y="528" font-size="22" font-weight="bold" fill="#0F172A">Tối ưu ROCm &amp; Luồng Async 202</text>
+    <text fill="#475569" font-size="18" x="686" y="560">Attention Chunking giảm 3.6× (156.7s → 43.4s,</text><text fill="#475569" font-size="18" x="686" y="586">tránh OOM 36 GiB); nhận job Async 202 trong 55 ms.</text></g>
+</svg>

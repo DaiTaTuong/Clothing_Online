@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p08" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="p08-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">BẰNG CHỨNG KIỂM THỬ TOÀN DIỆN • 0 LỖI 5XX BASELINE</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">Kiểm thử 5 tầng &amp; Chỉ số thực đo</text>
+  </g>
+
+  <g id="p08-tier-1" data-pptx-bounds="64 240 1152 46">
+    <text x="64" y="270" font-size="20" font-weight="bold" fill="#0F172A">1. Functional &amp; Unit</text>
+    <rect x="336" y="242" width="880" height="42" rx="6" fill="#F6F8FB"/>
+    <rect x="336" y="242" width="844" height="42" rx="6" fill="#4F46E5"/>
+    <text x="356" y="269" font-size="17" font-weight="bold" fill="#FFFFFF">EP/BVA 41/41 • Backend 54/54 • Frontend 27/27 • AI Python 64/64</text>
+  </g>
+
+  <g id="p08-tier-2" data-pptx-bounds="64 312 1152 46">
+    <text x="64" y="342" font-size="20" font-weight="bold" fill="#0F172A">2. Contract &amp; Fuzz</text>
+    <rect x="336" y="314" width="880" height="42" rx="6" fill="#F6F8FB"/>
+    <rect x="336" y="314" width="790" height="42" rx="6" fill="#4F46E5"/>
+    <text x="356" y="341" font-size="17" font-weight="bold" fill="#FFFFFF">Spectral 0 lỗi • 48 paths • 145/145 Fuzz (0 lỗi 5xx) • Newman 51/51</text>
+  </g>
+
+  <g id="p08-tier-3" data-pptx-bounds="64 384 1152 46">
+    <text x="64" y="414" font-size="20" font-weight="bold" fill="#0F172A">3. Security &amp; CI</text>
+    <rect x="336" y="386" width="880" height="42" rx="6" fill="#F6F8FB"/>
+    <rect x="336" y="386" width="736" height="42" rx="6" fill="#4F46E5"/>
+    <text x="356" y="413" font-size="17" font-weight="bold" fill="#FFFFFF">9/9 Security PASS • RBAC 3 tầng • Gitleaks 0 • Trivy • npm audit</text>
+  </g>
+
+  <g id="p08-tier-4" data-pptx-bounds="64 456 1152 46">
+    <text x="64" y="486" font-size="20" font-weight="bold" fill="#0F172A">4. Local Perf &amp; GPU</text>
+    <rect x="336" y="458" width="880" height="42" rx="6" fill="#F6F8FB"/>
+    <rect x="336" y="458" width="690" height="42" rx="6" fill="#059669"/>
+    <text x="356" y="485" font-size="17" font-weight="bold" fill="#FFFFFF">877,553 Req (0 lỗi) • Breakpoint 1,738 RPS • Backoff -82.19%</text>
+  </g>
+
+  <g id="p08-tier-5" data-pptx-bounds="64 528 1152 46">
+    <text x="64" y="558" font-size="20" font-weight="bold" fill="#0F172A">5. Prod &amp; Chaos</text>
+    <rect x="336" y="530" width="880" height="42" rx="6" fill="#F6F8FB"/>
+    <rect x="336" y="530" width="644" height="42" rx="6" fill="#0E1528"/>
+    <text x="356" y="557" font-size="17" font-weight="bold" fill="#FFFFFF">Vercel 10 VU 0% lỗi • Stress 0.44% • AI Chaos MTTR = 16 ms</text>
+  </g>
+</svg>

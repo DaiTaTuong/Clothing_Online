@@ -1,0 +1,4 @@
+Test locust: python -m locust -f scripts/locustfile.py --host https://shopping-online-miy66js7j-team-cua-tuong.vercel.app
+Web: https://shopping-online-team-cua-tuong.vercel.app/
+docker compose -f docker-compose.monitoring.yml up -d
+& "C:\Users\GF63\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.11_qbz5n2kfra8p0\LocalCache\local-packages\Python311\Scripts\schemathesis.exe" run https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/openapi.json --max-examples 10

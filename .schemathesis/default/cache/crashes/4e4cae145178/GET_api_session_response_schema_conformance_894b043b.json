@@ -1,0 +1,91 @@
+{
+  "operation": "GET /api/session",
+  "method": "GET",
+  "path_template": "/api/session",
+  "fingerprint": "894b043b",
+  "case_id": "HHjO81",
+  "code_sample": "curl -X GET https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/session",
+  "sequence": [
+    {
+      "method": "GET",
+      "url": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/session",
+      "url_template": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/session",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "X-Schemathesis-TestCaseId": "HHjO81"
+      },
+      "response": {
+        "status_code": 200,
+        "headers": {
+          "age": "0",
+          "cache-control": "no-store",
+          "content-encoding": "br",
+          "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+          "content-type": "application/json; charset=utf-8",
+          "date": "Tue, 22 Dec 2026 15:30:55 GMT",
+          "referrer-policy": "same-origin",
+          "server": "Vercel",
+          "set-cookie": "forme_sid=[Filtered]; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800; Secure",
+          "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY",
+          "x-request-id": "ef59001f-213e-48a3-89be-087d09d17a08",
+          "x-robots-tag": "noindex",
+          "x-vercel-cache": "MISS",
+          "x-vercel-id": "hkg1::iad1::qzz4x-1797953454663-20bdddc97606",
+          "transfer-encoding": "chunked"
+        },
+        "body": "{\"user\":null,\"profile\":null,\"profileSetupPending\":false,\"profileVersion\":0,\"faceId\":null,\"conversationId\":\"62fbec21-a3c8-4e90-9ffa-5df89d3e375f\",\"cart\":{\"items\":[],\"count\":0,\"total\":0},\"addresses\":[],\"settings\":{\"aiCategories\":[\"tops\",\"bottoms\",\"dresses\"],\"faceSwap\":false,\"stylist\":\"llm\",\"tryOnMethod\":\"catvton\",\"vtonEngine\":\"catvton\",\"vtonMaxGarments\":3,\"vtonSupportedSlots\":[\"top\",\"outer\",\"bottom\",\"dress\"],\"demoAdmin\":true,\"cognitoEnabled\":true}}"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "response_schema_conformance",
+          "status": "failure",
+          "message": "Response violates schema\n\nnull is not of type \"object\"\n\nValidated against the response schema for status code 200.\n\nSchema at /components/schemas/BodyProfile:\n\n    {\n        \"type\": \"object\",\n        \"required\": [\n            \"height\",\n            \"weight\",\n            \"bust\",\n            \"waist\",\n            \"hip\",\n            \"tone\"\n        ],\n        \"properties\": {\n            \"height\": {\n                \"type\": \"integer\",\n                \"minimum\": 145,\n                \"maximum\": 190,\n                \"example\": 165\n            },\n            \"weight\": {\n                \"type\": \"integer\",\n        // Output truncated...\n    }\n\nValue:\n\n    null"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 4.399989848025143e-06,
+          "mode": "positive"
+        },
+        "components": {},
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Default positive test case",
+            "location": null,
+            "parameter": null,
+            "parameter_location": null,
+            "scenario": "default_positive_test"
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {}
+      },
+      "path": "/api/session",
+      "path_parameters": {},
+      "query": {},
+      "case_headers": {},
+      "cookies": {},
+      "case_body": {
+        "encoding": "none"
+      },
+      "media_type": null,
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "GET /api/session",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}

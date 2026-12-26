@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p07" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF"/>
+
+  <g id="p07-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">OBSERVABILITY &amp; PRODUCTION LIVE • VERCEL + SUPABASE</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">Giám sát Live 4 Golden Signals (22/12/2026)</text>
+  </g>
+
+  <g id="p07-item-1" data-pptx-bounds="64 290 544 110">
+    <rect x="64" y="294" width="60" height="60" rx="14" fill="#EEF2FF"/>
+    <use data-icon="tabler-filled/cloud-computing" x="78" y="308" width="32" height="32" fill="#4F46E5"/>
+    <text x="144" y="318" font-size="22" font-weight="bold" fill="#0F172A">Prometheus (:9090) — Target 1/1 UP</text>
+    <text x="144" y="348" font-size="18" fill="#475569">Scrape /api/metrics mỗi 15s (Bearer Token),<tspan x="144" dy="25">scrape_duration = 0.280s, 25 samples/scrape.</tspan></text>
+  </g>
+
+  <g id="p07-item-2" data-pptx-bounds="656 290 560 110">
+    <rect x="656" y="294" width="60" height="60" rx="14" fill="#ECFDF5"/>
+    <use data-icon="tabler-filled/chart-area-line" x="670" y="308" width="32" height="32" fill="#059669"/>
+    <text x="736" y="318" font-size="22" font-weight="bold" fill="#0F172A">Grafana (:3000) — 4 Golden Signals</text>
+    <text x="736" y="348" font-size="18" fill="#475569">10 panels realtime: RSS 103.57 MiB, Heap 19.34 MiB,<tspan x="736" dy="25">p50 = 6.39 ms và tỷ lệ lỗi HTTP 5xx = 0%.</tspan></text>
+  </g>
+
+  <g id="p07-item-3" data-pptx-bounds="64 446 544 110">
+    <rect x="64" y="450" width="60" height="60" rx="14" fill="#EEF2FF"/>
+    <use data-icon="tabler-filled/clock" x="78" y="464" width="32" height="32" fill="#4F46E5"/>
+    <text x="144" y="474" font-size="22" font-weight="bold" fill="#0F172A">Uptime Kuma (:3001) — Uptime 98.58%</text>
+    <text x="144" y="504" font-size="18" fill="#475569">Kiểm tra /api/health/ready mỗi 60 giây;<tspan x="144" dy="25">giám sát SSL Certificate hợp lệ đến 2027-01-29.</tspan></text>
+  </g>
+
+  <g id="p07-item-4" data-pptx-bounds="656 446 560 110">
+    <rect x="656" y="450" width="60" height="60" rx="14" fill="#ECFDF5"/>
+    <use data-icon="tabler-filled/bell-ringing" x="670" y="464" width="32" height="32" fill="#059669"/>
+    <text x="736" y="474" font-size="22" font-weight="bold" fill="#0F172A">Alert FormeHighP95Latency FIRING</text>
+    <text x="736" y="504" font-size="18" fill="#475569">Đo thực chứng p95 = 3,850 ms (cold start + DB<tspan x="736" dy="25">xuyên vùng); 3 alert còn lại đều INACTIVE.</tspan></text>
+  </g>
+</svg>

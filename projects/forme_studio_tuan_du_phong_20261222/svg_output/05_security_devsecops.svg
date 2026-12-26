@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" font-family="Segoe UI, sans-serif" data-pptx-page-role="content">
+  <rect id="bg-p05" data-pptx-role="background" x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  <g id="p05-header" data-pptx-bounds="64 44 1152 88" font-weight="bold">
+    <text x="64" y="64" font-family="Consolas, monospace" font-size="14" fill="#4F46E5" letter-spacing="1.2">KIẾN TRÚC DỊCH VỤ 03 / 03 • BẢO MẬT &amp; DEVSECOPS</text>
+    <text x="64" y="112" font-size="38" fill="#0F172A">Bảo mật 4 Trụ cột &amp; DevSecOps CI/CD</text>
+  </g>
+
+  <g id="p05-spec-list" data-pptx-bounds="64 232 712 360" fill="#0F172A" font-size="21">
+    <text x="64" y="264"><tspan font-weight="bold">Xác thực &amp; Phiên an toàn:</tspan> Cognito OTP + scrypt fallback, cookie<tspan x="64" dy="30" fill="#475569">forme_sid 256-bit băm SHA-256, HttpOnly; SameSite=Lax, tự rotate.</tspan></text>
+
+    <text x="64" y="346"><tspan font-weight="bold">RBAC 3 tầng &amp; Chống IDOR:</tspan> Ràng buộc owner=? trả<tspan x="64" dy="30" fill="#475569">404 NOT_FOUND chống enumeration; chặn 403 đúng A3/A4/A5.</tspan></text>
+
+    <text x="64" y="428"><tspan font-weight="bold">Chống SQLi, CSRF &amp; Rate Limit:</tspan> 100% Parameterized SQL, kiểm tra<tspan x="64" dy="30" fill="#475569">Origin (403), trả 429 RATE_LIMIT (30 req/15p Auth, 15 req/15p OTP).</tspan></text>
+
+    <text x="64" y="510"><tspan font-weight="bold">DevSecOps tự động (GitHub Actions):</tspan> Gitleaks 0 leaks, Trivy<tspan x="64" dy="30" fill="#475569">(HIGH/CRITICAL), npm audit, Spectral 0 lỗi, X-AI-Token hmac digest.</tspan></text>
+  </g>
+
+  <g id="p05-highlight-card" data-pptx-bounds="820 232 396 300">
+    <rect x="820" y="232" width="396" height="300" rx="14" fill="#F6F8FB" />
+    <use data-icon="tabler-filled/shield-lock" x="852" y="266" width="42" height="42" fill="#059669" />
+    <text x="852" y="352" font-size="28" font-weight="bold" fill="#0F172A">9 / 9 Kịch bản PASS</text>
+    <text x="852" y="388" font-size="18" fill="#475569">Cognito + scrypt + Gitleaks + Trivy<tspan x="852" dy="26">+ Security Headers &amp; Safe Logging</tspan></text>
+    <text x="852" y="468" font-family="Consolas, monospace" font-size="15" font-weight="bold" fill="#4F46E5">0 Secret Leaks • 0 IDOR<tspan x="852" dy="24">3 Tầng RBAC • 4 BVA Bugs Fixed</tspan></text>
+  </g>
+</svg>

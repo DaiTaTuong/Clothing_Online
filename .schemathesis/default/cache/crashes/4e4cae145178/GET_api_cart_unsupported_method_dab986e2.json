@@ -1,0 +1,83 @@
+{
+  "operation": "GET /api/cart",
+  "method": "TRACE",
+  "path_template": "/api/cart",
+  "fingerprint": "dab986e2",
+  "case_id": "yJLv7d",
+  "code_sample": "curl -X TRACE https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/cart",
+  "sequence": [
+    {
+      "method": "TRACE",
+      "url": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/cart",
+      "url_template": "https://shopping-online-miy66js7j-team-cua-tuong.vercel.app/api/cart",
+      "headers": {
+        "User-Agent": "schemathesis/4.36.5",
+        "Accept-Encoding": "gzip, deflate, br",
+        "Accept": "*/*",
+        "Connection": "keep-alive",
+        "X-Schemathesis-TestCaseId": "yJLv7d",
+        "Content-Length": "0"
+      },
+      "response": {
+        "status_code": 405,
+        "headers": {
+          "cache-control": "public, max-age=0, must-revalidate",
+          "content-length": "72",
+          "content-type": "text/plain; charset=utf-8",
+          "date": "Tue, 22 Dec 2026 15:30:29 GMT",
+          "server": "Vercel",
+          "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
+          "x-vercel-error": "NOT_ALLOWED",
+          "x-vercel-id": "hkg1::j8gs2-1797953429869-1f0bf0108068"
+        },
+        "body": "Method not allowed\n\nNOT_ALLOWED\n\nhkg1::j8gs2-1797953429869-1f0bf0108068\n"
+      },
+      "link": null,
+      "checks": [
+        {
+          "name": "unsupported_method",
+          "status": "failure",
+          "message": "Wrong response to undeclared method\n\nTRACE returned 405 without required `Allow` header\n\nAdd `Allow` header listing supported methods (required by RFC 9110)"
+        }
+      ],
+      "meta": {
+        "generation": {
+          "time": 1.0999938240274787e-06,
+          "mode": "negative"
+        },
+        "components": {},
+        "phase": {
+          "name": "coverage",
+          "data": {
+            "type": "CoveragePhaseData",
+            "description": "Unspecified HTTP method: TRACE",
+            "location": null,
+            "parameter": null,
+            "parameter_location": null,
+            "scenario": "unspecified_http_method"
+          }
+        },
+        "pool_draws": [],
+        "pool_misses": [],
+        "semantic_draws": [],
+        "dictionary_draws": [],
+        "constants_draws": [],
+        "raw_containers": {}
+      },
+      "path": "/api/cart",
+      "path_parameters": {},
+      "query": {},
+      "case_headers": {},
+      "cookies": {},
+      "case_body": {
+        "encoding": "none"
+      },
+      "media_type": null,
+      "parent_index": null,
+      "auth_identity": null,
+      "operation": "GET /api/cart",
+      "sent_by_check": false
+    }
+  ],
+  "aliases": []
+}
